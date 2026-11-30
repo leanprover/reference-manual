@@ -166,7 +166,7 @@ Lean tactics and other meta-code can perform arbitrary actions when run.
 Importing libraries created by a determined {tech}[malicious] attacker and building them without further protection can compromise the user's system, after which no further meaningful checks are possible.
 
 We recommend running {executable}`leanchecker` as part of CI for the additional protection against bugs in Lean's handling of declaration and as a deterrent against simple attacks.
-The [lean-action](https://github.com/leanprover/lean-action) GitHub Action provides this functionality by setting `lean4checker: true`.
+The [lean-action](https://github.com/leanprover/lean-action) GitHub Action provides this functionality by setting `leanchecker: true`.
 
 Without the `--fresh` flag the tool can be instructed to only check some modules, and assume others to be correct (e.g. trusted libraries), for faster processing.
 
