@@ -43,7 +43,7 @@ Furthermore it is important to distinguish the question “does the theorem have
 Lean can establish that a statement has been proven, but not whether it is the intended statement.
 
 Below, an escalating sequence of checks are presented, with instructions on how to perform them, an explanation of what they entail and the mistakes or attacks they guard against.
-If there's a chance that a purported proof may be {tech}[malicious], we recommend always using {ref "validating-comparator"}[`comparator`] to check it.
+If there's a chance that a purported proof may be {tech}[malicious], we recommend always using {ref "validating-comparator"}[{executable}`comparator`] to check it.
 
 # The Blue Double Check Marks
 %%%
@@ -129,7 +129,7 @@ This check is meaningful if one believes the formal theorem statement correspond
 * Custom axioms
 :::
 
-# Re-Checking Proofs with `lean4checker`
+# Re-Checking Proofs with {executable}`leanchecker`
 %%%
 tag := "validating-lean4checker"
 %%%
@@ -138,11 +138,11 @@ There is a small class of bugs and some dishonest ways of presenting proofs that
 
 ## Instructions
 
-Build your project using {lake}`build`, run `lean4checker --fresh` on the module that contains the theorem of interest, and check that no error is reported.
+Build your project using {lake}`build`, run {executable}`leanchecker`{lit}` --fresh` on the module that contains the theorem of interest, and check that no error is reported.
 
 ## Significance
 
-The `lean4checker` tool reads the declarations and proofs as they are stored by `lean` during building (the {tech}[`.olean` files]), and replays them through the kernel.
+The {executable}`leanchecker` tool reads the declarations and proofs as they are stored by {executable}`lean` during building (the {tech}[`.olean` files]), and replays them through the kernel.
 It trusts that the {tech}[`.olean` files] are structurally correct.
 
 ## Trust
@@ -160,17 +160,17 @@ This check is meaningful if one believes the formal theorem statement correspond
 
 ## Comments
 
-Since `lean4checker` reads the {tech}[`.olean` files] without validating their format, this check is  prone to an attacker crafting invalid `.olean` files (e.g. invalid pointers, invalid data in strings).
+Since {executable}`leanchecker` reads the {tech}[`.olean` files] without validating their format, this check is  prone to an attacker crafting invalid `.olean` files (e.g. invalid pointers, invalid data in strings).
 
 Lean tactics and other meta-code can perform arbitrary actions when run.
 Importing libraries created by a determined {tech}[malicious] attacker and building them without further protection can compromise the user's system, after which no further meaningful checks are possible.
 
-We recommend running `lean4checker` as part of CI for the additional protection against bugs in Lean's handling of declaration and as a deterrent against simple attacks.
+We recommend running {executable}`leanchecker` as part of CI for the additional protection against bugs in Lean's handling of declaration and as a deterrent against simple attacks.
 The [lean-action](https://github.com/leanprover/lean-action) GitHub Action provides this functionality by setting `lean4checker: true`.
 
 Without the `--fresh` flag the tool can be instructed to only check some modules, and assume others to be correct (e.g. trusted libraries), for faster processing.
 
-# Gold Standard: `comparator` and external checkers
+# Gold Standard: {executable}`comparator` and external checkers
 %%%
 tag := "validating-comparator"
 %%%
@@ -180,7 +180,7 @@ This should only be necessary for high risk scenarios (proof marketplaces, high-
 
 ## Instructions
 
-The first step in using `comparator` is to specify the task that the proof is to be judged against.
+The first step in using {executable}`comparator` is to specify the task that the proof is to be judged against.
 This task is called a {tech}_challenge_, and it should be written in a trusted environment.
 A challenge is a Lean file that contains the theorem statements for the proofs to be checked.
 The challenge file does not contain proofs; instead, each proof to be checked is a {lean}`sorry`.
@@ -194,7 +194,7 @@ In a {tech}[malicious] situation it should always be invoked with the `--paranoi
 
 ## Significance
 
-If the invocation satisfies the {ref "lake-comparator-requirements"}[requirements] for using {lake}`comparator`, a positive judgment by `comparator` establishes the following facts:
+If the invocation satisfies the {ref "lake-comparator-requirements"}[requirements] for using {lake}`comparator`, a positive judgment by {executable}`comparator` establishes the following facts:
 
 1. The theorem statements of the challenge and solution match exactly, including all transitively used definitions.
    In particular, attempts at cheating in the solution by changing notation are caught.
@@ -202,7 +202,7 @@ If the invocation satisfies the {ref "lake-comparator-requirements"}[requirement
    In particular, tricks like injecting theorems without passing them by the kernel are caught.
 3. The proofs in the solution do not use any axioms other than the permitted ones.
 
-`comparator` builds the proof in a {ref "lake-comparator-sandbox"}[sandboxed environment] to protect against {tech}[malicious] code in the build step.
+{executable}`comparator` builds the proof in a {ref "lake-comparator-sandbox"}[sandboxed environment] to protect against {tech}[malicious] code in the build step.
 The proof term is then exported to a serialized format, which is validated outside the sandbox, out of the reach of possibly-{tech}[malicious] code.
 Thus, attempts to cheat by executing malicious metaprograms are prevented by design.
 
@@ -235,14 +235,14 @@ The [Lean Kernel Arena](https://arena.lean-lang.org/) features more external che
 
 # Remaining Issues
 
-When following the gold standard of checking proofs using `comparator`, some assumptions remain:
+When following the gold standard of checking proofs using {executable}`comparator`, some assumptions remain:
 
 * The soundness of Lean’s logic.
-* The plumbing provided by the `comparator` tool is correct.
-* The sandbox used by `comparator` is secure.
+* The plumbing provided by the {executable}`comparator` tool is correct.
+* The sandbox used by {executable}`comparator` is secure.
 * There is no implementation bug affecting all of the used checkers simultaneously.
 * No human error or misleading presentation of the theorem statement in the trusted challenge file.
-* All {ref "lake-comparator-requirements"}[requirements] for using `comparator` have been met.
+* All {ref "lake-comparator-requirements"}[requirements] for using {executable}`comparator` have been met.
 
   If there are doubts that the theorem means what it appears to mean, its statement and all referenced definitions must be investigated carefully, in particular with regard to custom notation and type classes.
   Some external checkers offer raw pretty-printing capabilities that are not affected by changes to parser or notation in the source file.
@@ -262,7 +262,7 @@ In general, native computation ({tactic}`decide`{keywordOf Lean.Parser.Tactic.de
 In particular, for every {attr}`implemented_by`/{attr}`extern` attribute in libraries it becomes part of the trusted code base that the replacement is semantically equivalent.
 
 All these uses show up as an axiom {lit}`Lean.trustCompiler` in {keywordOf Lean.Parser.Command.printAxioms}`#print axioms`.
-External checkers (`lean4checker`, `comparator`) cannot check such proofs, as they do not have access to the Lean compiler.
+External checkers ({executable}`leanchecker`, {executable}`comparator`) cannot check such proofs, as they do not have access to the Lean compiler.
 When that level of checking is needed, proofs have to avoid using native evaluation.
 
 Since Lean 4.29.0, the {tactic}`decide`{keywordOf Lean.Parser.Tactic.decide}` +native` and {tactic}`bv_decide` tactics introduce one dedicated axiom for each computation that is asserted by native computation.

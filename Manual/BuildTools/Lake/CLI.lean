@@ -880,7 +880,7 @@ The {lakeMeta}`options` may be:
 tag := "lake-comparator"
 %%%
 
-Lake supports invoking {ref "validating-comparator"}[`comparator`] and {ref "validating-lean4checker"}[`lean4checker`] as part of {ref "validating-proofs"}[performing extra validation on proofs].
+Lake supports invoking {ref "validating-comparator"}[{executable}`comparator`] and {ref "validating-lean4checker"}[{executable}`leanchecker`] as part of {ref "validating-proofs"}[performing extra validation on proofs].
 This should only be necessary in high-risk scenarios, such as proof marketplaces, high-reward competitions, or when dealing with potentially unaligned AI systems.
 
 ```lakeHelp comparator
