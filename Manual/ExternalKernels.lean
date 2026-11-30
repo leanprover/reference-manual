@@ -106,7 +106,8 @@ Line breaks are included for readability; note that the NDJSON format requires t
 
 :::paragraph
 The export format uses explicit indices to refer to names, levels, and expressions.
-Each kind of object occupies its own table, and indices may be reused between tables. For each kind of object, the indices are used consecutively.
+Each kind of object occupies its own table, and indices may be reused between tables.
+For each kind of object, the indices are used consecutively.
 Within a table, each index is unique.
 The spec uses the following types to describe natural numbers that refer to entries in the table:
 
