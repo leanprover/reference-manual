@@ -162,7 +162,7 @@ This check is meaningful if one believes the formal theorem statement correspond
 * Custom axioms
 :::
 
-# Re-Checking Proofs with {executable}`leanchecker`
+# Re-Checking Proofs
 %%%
 tag := "validating-lean4checker"
 %%%
@@ -171,8 +171,9 @@ There is a small class of bugs and some dishonest ways of presenting proofs that
 
 ## Instructions
 
-Build your project using {lake}`build`, export the theorem using {executable}`leanexport`, run {executable}`leanchecker`{lit}` --from-export` on the exported content, and check that no error is reported.
-By default, {executable}`leanexport` exports complete contents of the transitive import closure of a set of modules; this can be restricted to theorems of interest by passing them after `--`.
+Run {lake}`check` in your project root.
+This builds the project in a sandbox and re-checks its proofs using {executable}`leanchecker`, which invokes Lean's default kernel on a JSON representation of the declarations and proofs in the proejct.
+The `--paranoid` flag causes the check to be run using every {ref "external-kernels"}[included kernel], instead of just {executable}`leanchecker`.
 
 ::::example "Re-Checking an Unchecked Theorem"
 :::lakeSession
@@ -202,30 +203,37 @@ run_meta
 
 public theorem oops : False := falseIsTrue
 
+/--
+info: 'oops' does not depend on any axioms
+-/
+#guard_msgs in
 #print axioms oops
 ```
-Lean accepts the module, and it reports that {name}`oops` does not depend on any axioms:
-```lakeCmd "lake env lean Unchecked.lean"
-'oops' does not depend on any axioms
+```lakeCmd "lake update" +ignoreOutput -show
 ```
-```lakeCmd "lake build" +ignoreOutput -show
-```
-Exporting {name}`oops` together with everything that it depends on and replaying the export through the kernel reveals the problem:
-```lakeCmd "lake env leanexport Unchecked -- oops | lake env leanchecker --from-export /dev/stdin" +error
-Lean default kernel rejects the solution: while replaying declaration 'falseIsTrue':
-(kernel) declaration type mismatch, 'falseIsTrue' has type
-  True
-but it is expected to have type
-  False
+Lean accepts the module.
+Running {lake}`check` builds the project, exports it, and replays the export through the kernel, which rejects it:
+```lakeCmd "env LAKE_ARTIFACT_CACHE=false lake check --inadvisably-no-sandbox" +error (display := "lake check") (hide := "WARNING: Sandbox disabled")
+Resolving dependencies
+Building and exporting
+Uses axioms: propext, Classical.choice, Quot.sound
+Running Lean default kernel on solution
+Lean default kernel rejected the solution
+✔ [3/5] Built Unchecked
+error: Lean default exited with 1
 ```
 :::
 ::::
 
 ## Significance
 
-The {executable}`leanexport` tool produces a {ref "export-format"}[well-defined JSON representation] of Lean declarations and proofs.
-The {executable}`leanchecker` tool reads these exported values and re-checks them using the Lean kernel.
+Internally, {lake}`check` carries out the following steps:
+ 1. It begins by building the project's {tech}[`.olean` files] in a sandbox.
+ 2. In a separate sandbox, it uses the {executable}`leanexport` tool to produce a {ref "export-format"}[well-defined JSON representation] of Lean declarations and proofs from the {tech}[`.olean` files].
+ 3. In yet another sandbox, it uses the {executable}`leanchecker` tool reads these exported values and re-checks them using the Lean kernel. In `--paranoid` mode, it additionally checks the exported values with {ref "external-kernels"}[external kernels].
+
 This ensures that the kernel was not bypassed by dishonest language extensions.
+In addition, the `--paranoid` ensures that the proof is accepted by all the included kernels, greatly reducing the risk that it might rely on a previously-unknown kernel implementation bug.
 
 ## Trust
 
@@ -252,7 +260,7 @@ Re-enable this line when it works with the latest version again.
 The [lean-action](https://github.com/leanprover/lean-action) GitHub Action provides this functionality by setting `leanchecker: true`.
 :::
 
-# Gold Standard: {executable}`comparator` and external checkers
+# Gold Standard: {executable}`comparator` and External Checkers
 %%%
 tag := "validating-comparator"
 %%%
