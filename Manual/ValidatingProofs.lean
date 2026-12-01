@@ -171,12 +171,61 @@ There is a small class of bugs and some dishonest ways of presenting proofs that
 
 ## Instructions
 
-Build your project using {lake}`build`, run {executable}`leanchecker`{lit}` --fresh` on the module that contains the theorem of interest, and check that no error is reported.
+Build your project using {lake}`build`, export the theorem using {executable}`leanexport`, run {executable}`leanchecker`{lit}` --from-export` on the exported content, and check that no error is reported.
+By default, {executable}`leanexport` exports complete contents of the transitive import closure of a set of modules; this can be restricted to theorems of interest by passing them after `--`.
+
+::::example "Re-Checking an Unchecked Theorem"
+:::lakeSession
+```toml -show
+name = "unchecked"
+defaultTargets = ["Unchecked"]
+
+[[lean_lib]]
+name = "Unchecked"
+```
+This module includes a dishonest presentation of a proof.
+It uses a metaprogram to add an incorrect “theorem” named {lit}`falseIsTrue` to the environment.
+A debugging option called {option}`debug.skipKernelTC` causes the kernel check to be skipped when {name}`falseIsTrue` it is added:
+```lean (file := "Unchecked.lean")
+module
+meta import Lean.AddDecl
+
+open Lean in
+set_option debug.skipKernelTC true in
+run_meta
+  addDecl <| .thmDecl {
+    name := `falseIsTrue
+    levelParams := []
+    type := mkConst ``False
+    value := mkConst ``True.intro
+  }
+
+public theorem oops : False := falseIsTrue
+
+#print axioms oops
+```
+Lean accepts the module, and it reports that {name}`oops` does not depend on any axioms:
+```lakeCmd "lake env lean Unchecked.lean"
+'oops' does not depend on any axioms
+```
+```lakeCmd "lake build" +ignoreOutput -show
+```
+Exporting {name}`oops` together with everything that it depends on and replaying the export through the kernel reveals the problem:
+```lakeCmd "lake env leanexport Unchecked -- oops | lake env leanchecker --from-export /dev/stdin" +error
+Lean default kernel rejects the solution: while replaying declaration 'falseIsTrue':
+(kernel) declaration type mismatch, 'falseIsTrue' has type
+  True
+but it is expected to have type
+  False
+```
+:::
+::::
 
 ## Significance
 
-The {executable}`leanchecker` tool reads the declarations and proofs as they are stored by {executable}`lean` during building (the {tech}[`.olean` files]), and replays them through the kernel.
-It trusts that the {tech}[`.olean` files] are structurally correct.
+The {executable}`leanexport` tool produces a {ref "export-format"}[well-defined JSON representation] of Lean declarations and proofs.
+The {executable}`leanchecker` tool reads these exported values and re-checks them using the Lean kernel.
+This ensures that the kernel was not bypassed by dishonest language extensions.
 
 ## Trust
 
@@ -193,15 +242,15 @@ This check is meaningful if one believes the formal theorem statement correspond
 
 ## Comments
 
-Since {executable}`leanchecker` reads the {tech}[`.olean` files] without validating their format, this check is  prone to an attacker crafting invalid `.olean` files (e.g. invalid pointers, invalid data in strings).
-
 Lean tactics and other meta-code can perform arbitrary actions when run.
 Importing libraries created by a determined {tech}[malicious] attacker and building them without further protection can compromise the user's system, after which no further meaningful checks are possible.
 
-We recommend running {executable}`leanchecker` as part of CI for the additional protection against bugs in Lean's handling of declaration and as a deterrent against simple attacks.
-The [lean-action](https://github.com/leanprover/lean-action) GitHub Action provides this functionality by setting `leanchecker: true`.
+We recommend running {executable}`leanchecker` as part of CI for the additional protection against bugs in Lean's handling of declarations and as a deterrent against simple attacks.
+:::TODO
+Re-enable this line when it works with the latest version again.
 
-Without the `--fresh` flag the tool can be instructed to only check some modules, and assume others to be correct (e.g. trusted libraries), for faster processing.
+The [lean-action](https://github.com/leanprover/lean-action) GitHub Action provides this functionality by setting `leanchecker: true`.
+:::
 
 # Gold Standard: {executable}`comparator` and external checkers
 %%%
