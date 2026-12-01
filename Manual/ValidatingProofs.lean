@@ -173,7 +173,7 @@ There is a small class of bugs and some dishonest ways of presenting proofs that
 
 Run {lake}`check` in your project root.
 This builds the project in a sandbox and re-checks its proofs using {executable}`leanchecker`, which invokes Lean's default kernel on a JSON representation of the declarations and proofs in the project.
-The `--paranoid` flag causes the check to be run using every {ref "external-kernels"}[included kernel], instead of just {executable}`leanchecker`.
+The {lakeOpt}`--paranoid` flag causes the check to be run using every {ref "external-kernels"}[included kernel], instead of just {executable}`leanchecker`.
 
 ::::example "Re-Checking an Unchecked Theorem"
 :::lakeSession
@@ -280,7 +280,7 @@ The contents of this file and everything it (transitively) imports must either b
 Another, potentially {tech}[malicious], party can then submit a {tech}_solution_ file which contains the same theorems with proofs.
 These proofs may rely on other imported results.
 The solution can be judged against the challenge using {lake}`comparator`, which requires a {ref "lake-comparator-config"}[configuration file] that specifies the challenge and solution modules, the theorems to compare, and the axioms that the solution may use.
-In a {tech}[malicious] situation it should always be invoked with the `--paranoid` flag, which checks the result using several independently-written kernels, as opposed to just Lean's built-in kernel.
+In a {tech}[malicious] situation it should always be invoked with the {lakeOpt}`--paranoid` flag, which checks the result using several independently-written kernels, as opposed to just Lean's built-in kernel.
 
 ::::example "Judging a Solution Against a Challenge"
 :::lakeSession
