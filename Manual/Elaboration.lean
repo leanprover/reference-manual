@@ -460,7 +460,7 @@ After elaborating a module, having checked each addition to the environment with
 In these files, Lean terms and values are represented just as they are in memory; thus the file can be directly memory-mapped.
 All code paths that lead to Lean adding to the environment involve the new type or definition first being checked by the kernel.
 However, Lean is a very open, flexible system.
-To guard against the possibility of poorly-written metaprograms jumping through hoops to add unchecked values to the environment, a separate tool {executable}`leanchecker` can be used to validate that the entire environment in a `.olean` file satisfies the kernel.
+To guard against the possibility of poorly-written metaprograms jumping through hoops to add unchecked values to the environment, {lake}`check` can be used to export the entire environment of a project and validate that it satisfies the kernel.
 
 In addition to the `.olean` file, the elaborator produces a `.ilean` file, which is an index used by the language server.
 This file contains information needed to work interactively with the module without fully loading it, such as the source positions of definitions.
