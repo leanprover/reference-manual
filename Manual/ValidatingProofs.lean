@@ -230,10 +230,10 @@ error: Lean default exited with 1
 Internally, {lake}`check` carries out the following steps:
  1. It begins by building the project's {tech}[`.olean` files] in a sandbox.
  2. In a separate sandbox, it uses the {executable}`leanexport` tool to produce a {ref "export-format"}[well-defined JSON representation] of Lean declarations and proofs from the {tech}[`.olean` files].
- 3. In yet another sandbox, it uses the {executable}`leanchecker` tool reads these exported values and re-checks them using the Lean kernel. In `--paranoid` mode, it additionally checks the exported values with {ref "external-kernels"}[external kernels].
+ 3. In yet another sandbox, it uses the {executable}`leanchecker` tool to read these exported values and re-checks them using the Lean kernel. In {lakeOpt}`--paranoid` mode, it additionally checks the exported values with {ref "external-kernels"}[external kernels].
 
 This ensures that the kernel was not bypassed by dishonest language extensions.
-In addition, the `--paranoid` ensures that the proof is accepted by all the included kernels, greatly reducing the risk that it might rely on a previously-unknown kernel implementation bug.
+In addition, the {lakeOpt}`--paranoid` ensures that the proof is accepted by all the included kernels, greatly reducing the risk that it might rely on a previously-unknown kernel implementation bug.
 
 ## Trust
 
