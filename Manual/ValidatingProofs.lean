@@ -172,7 +172,7 @@ There is a small class of bugs and some dishonest ways of presenting proofs that
 ## Instructions
 
 Run {lake}`check` in your project root.
-This builds the project in a sandbox and re-checks its proofs using {executable}`leanchecker`, which invokes Lean's default kernel on a JSON representation of the declarations and proofs in the proejct.
+This builds the project in a sandbox and re-checks its proofs using {executable}`leanchecker`, which invokes Lean's default kernel on a JSON representation of the declarations and proofs in the project.
 The `--paranoid` flag causes the check to be run using every {ref "external-kernels"}[included kernel], instead of just {executable}`leanchecker`.
 
 ::::example "Re-Checking an Unchecked Theorem"
