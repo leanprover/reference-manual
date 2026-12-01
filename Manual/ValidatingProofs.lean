@@ -106,6 +106,39 @@ Write {leanCommand}`#print axioms thmName` after the theorem declaration, with {
 
 :::
 
+:::example "Printing the Axioms of a Theorem"
+This theorem states that adding zero to each element of a list of numbers results in the same list:
+```lean
+theorem map_zero_add (xs : List Nat) :
+    xs.map (0 + ·) = xs := by
+  simp
+```
+The proof found by {tactic}`simp` relies on two of the three standard axioms:
+```lean (name := printAxMapZeroAdd)
+#print axioms map_zero_add
+```
+```leanOutput printAxMapZeroAdd
+'map_zero_add' depends on axioms: [propext, Quot.sound]
+```
+
+This theorem uses both {tactic}`native_decide`, and {tactic}`sorry`:
+```lean
+theorem sums :
+    (List.range 1_001).sum = 500_500 ∧
+    (List.range 101).sum = 5_050 := by
+  constructor
+  · native_decide
+  · sorry
+```
+Both are visible in the axiom list:
+```lean (name := printAxSums)
+#print axioms sums
+```
+```leanOutput printAxSums
+'sums' depends on axioms: [sorryAx, sums._native.native_decide.ax_1]
+```
+:::
+
 ## Significance
 
 This command prints the set of axioms used by the theorem and the theorems it depends on.
