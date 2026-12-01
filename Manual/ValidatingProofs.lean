@@ -271,8 +271,67 @@ The contents of this file and everything it (transitively) imports must either b
 
 Another, potentially {tech}[malicious], party can then submit a {tech}_solution_ file which contains the same theorems with proofs.
 These proofs may rely on other imported results.
-The solution can be judged against the challenge using {lake}`comparator`.
+The solution can be judged against the challenge using {lake}`comparator`, which requires a {ref "lake-comparator-config"}[configuration file] that specifies the challenge and solution modules, the theorems to compare, and the axioms that the solution may use.
 In a {tech}[malicious] situation it should always be invoked with the `--paranoid` flag, which checks the result using several independently-written kernels, as opposed to just Lean's built-in kernel.
+
+::::example "Judging a Solution Against a Challenge"
+:::lakeSession
+This Lake project contains two libraries, one for the challenge and one for the solution:
+```toml
+name = "assoc"
+defaultTargets = ["Challenge", "Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+```
+The challenge states that addition of natural numbers is associative.
+Its proof is {lean}`sorry`, which indicates that the solution should provide a proof:
+```lean (file := "Challenge.lean")
+theorem add_assoc (x y z : Nat) :
+    (x + y) + z = x + (y + z) := by
+  sorry
+```
+The solution states the same theorem and also includes a proof:
+```lean (file := "Solution.lean")
+theorem add_assoc (x y z : Nat) :
+    (x + y) + z = x + (y + z) := by
+  induction z with
+  | zero => rfl
+  | succ z ih => simp only [Nat.add_succ, ih]
+```
+The configuration file `comparator.json` specifies the challenge and solution modules, the theorem to be judged, and the axioms that the solution may use:
+```json (file := "comparator.json")
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["add_assoc"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
+```
+```lakeCmd "lake update" +ignoreOutput -show
+```
+
+Running {lake}`comparator` in the project builds and exports both modules, compares the statements of the theorem, and replays the solution through the kernel:
+```lakeCmd "env LAKE_ARTIFACT_CACHE=false lake comparator --inadvisably-no-sandbox" (display := "lake comparator") (hide := "WARNING: Sandbox disabled")
+Resolving dependencies
+Building Challenge
+⚠ [3/5] Built Challenge
+warning: Challenge.lean:1:8: declaration uses `sorry`
+Build completed successfully (5 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, add_assoc, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
+Building Solution
+✔ [3/5] Built Solution
+Build completed successfully (5 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, add_assoc, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
+```
+:::
+::::
 
 ## Significance
 
@@ -285,7 +344,7 @@ If the invocation satisfies the {ref "lake-comparator-requirements"}[requirement
 3. The proofs in the solution do not use any axioms other than the permitted ones.
 
 {executable}`comparator` builds the proof in a {ref "lake-comparator-sandbox"}[sandboxed environment] to protect against {tech}[malicious] code in the build step.
-The proof term is then exported to a serialized format, which is validated outside the sandbox, out of the reach of possibly-{tech}[malicious] code.
+The proof term is then exported to a serialized format, which is validated in a separate sandbox, out of the reach of possibly-{tech}[malicious] code.
 Thus, attempts to cheat by executing malicious metaprograms are prevented by design.
 
 ## Trust
