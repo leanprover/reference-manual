@@ -214,9 +214,9 @@ To avoid normalization, interpolate a string with the desired whitespace.
 
 Similarly, a {lit}`script` or {lit}`style` element that contains a {lit}`<` character parses as if an element is being opened.
 Likewise, the brace characters {lit}`{` and {lit}`}` are interpolation syntax and cannot be written directly in a text node.
-Unlike preformatted text, interpolating a string is not sufficient to correctly include JavaScript and CSS content because the string is rendered as a text node with escaping.
-In particular, {lit}`<` characters that occur in a script are rendered as {lit}`&lt;` in the HTML output, which is invalid JavaScript.
-Instead, use an interpolation of {name}`Html.raw` to include JavaScript and CSS content that includes characters that otherwise cannot be written in the HTML syntax.
+Interpolating a string, which creates a {name}`Html.text` value, is not sufficient to correctly include JavaScript and CSS content because {name}`Html.text` is rendered with escaping.
+In particular, {lit}`<` characters are rendered as {lit}`&lt;` in the HTML output, which would be invalid JavaScript.
+Instead, use an interpolation of {name}`Html.raw` to include JavaScript and CSS content.
 
 :::example "Preformatted Text in HTML Literals"
 ```imports -show
