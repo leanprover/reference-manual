@@ -201,10 +201,10 @@ element "ul" #[]
     #[element "li" #[] (text "Item 1"), element "li" #[] (text "Item 2"),
       element "li" #[] (seq #[text "Item ", element "b" #[] (text "3")])])
 ```
-The first list item is {lean}`"Item 1"` with only a single space.
-Because the first item's whitespace does not contain a newline, it is collapsed.
-The second list item is {lean}`"Item 2"`, in which the newline and indentation are collapsed to a single space because they have text on both sides.
-The space at the end of {lean}`"Item "` is retained in the third item because it does not contain a newline; collapsing it to a single space does not change it.
+The first list item has been normalized to {lean}`"Item 1"`, with only a single space.
+Because the first item's whitespace does not contain a newline, it has been collapsed.
+The second list item has been normalized to {lean}`"Item 2"`, in which the newline and indentation have been collapsed to a single space because they have text on both sides.
+The space at the end of {lean}`"Item "` has been retained in the third item because it does not contain a newline; collapsing it to a single space did not change it.
 All other whitespace has been eliminated.
 :::
 
