@@ -102,13 +102,14 @@ These are included for the benefit of other tools that want all constants with t
 The construction of these elements is as described below.
 Line breaks are included for readability; note that the NDJSON format requires these JSON objects to be rendered without any line breaks.
 
+Strings must be valid UTF-8. A `\u` escape of a high surrogate (`\uD800`–`\uDBFF`) must be immediately followed by one of a low surrogate (`\uDC00`–`\uDFFF`), and a low surrogate escape may only appear there. Otherwise, the kernel should reject the code.
+
 ## Indices
 
 :::paragraph
 The export format uses explicit indices to refer to names, levels, and expressions.
 Each kind of object occupies its own table, and indices may be reused between tables.
-For each kind of object, the indices are used consecutively.
-Within a table, each index is unique.
+For each kind of object, the indices are defined in increasing consecutive order, starting from 0 for expressions and 1 for levels and names.
 The spec uses the following types to describe natural numbers that refer to entries in the table:
 
 : {exportType +def}`NameIdx`
@@ -144,7 +145,7 @@ Every definition of an index must precede all uses; if an undefined index is enc
 
 Other integer fields represent integer values.
 They may be de Bruijn indices ({exportField}`bvar`), numeric name components ({exportField}`i`), field indices ({exportField}`idx`), definition heights ({exportField}`regular`), constructor positions ({exportField}`cidx`), or counts ({exportField}`numParams`, {exportField}`numIndices`, {exportField}`numNested`, {exportField}`numFields`, {exportField}`numMotives`, {exportField}`numMinors`, {exportField}`nfields`).
-Natural number literals are encoded as JSON string literals instead of JSON numbers to reduce the risk of parsers truncating values at limits such as $`2^{53}`.
+Natural number literals are encoded as JSON string literals consisting of only digits (`0|[1-9][0-9]*`) instead of JSON numbers to reduce the risk of parsers truncating values at limits such as $`2^{53}`.
 
 
 ## Names
@@ -433,10 +434,10 @@ Independent kernels may either trust the included derived recursor information o
   "isRec": boolean,
   "isUnsafe": boolean,
   "isImpredicative" : boolean,
-  "isK" : boolean,
-  "hasProjections" : boolean,
-  "hasEta" : boolean,
-  "hasLargeElim" : boolean
+  "isK": boolean,
+  "hasProjections": boolean,
+  "hasEta": boolean,
+  "hasLargeElim": boolean
 }
 ```
 
