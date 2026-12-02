@@ -194,6 +194,7 @@ lean_lib MyLibrary where
       releaseRepo := none,
       buildArchive := ELIDED,
       preferReleaseBuild := false,
+      downloadCacheService? := none,
       testDriver := "",
       testDriverArgs := #[],
       lintDriver := "",
