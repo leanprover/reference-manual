@@ -7,6 +7,8 @@ Author: Leo de Moura, Kim Morrison
 import VersoManual
 
 import Lean.Parser.Term
+import LeanExport.Basic
+import LeanExport.Parse
 
 import Manual.Meta
 
@@ -470,4 +472,102 @@ Independent kernels may either trust the included derived recursor information o
   "nfields": integer,
   "rhs": ExprIdx
 }
+```
+
+```lean -show
+/-
+This test catches changes to the export format. When it fails, update the description of the format
+in this chapter before accepting the new output.
+
+The declarations contain one of each kind of name, level, expression, and declaration, apart from
+string literals.
+-/
+namespace Exported
+
+universe u v
+
+structure Pair (α : Type u) (β : Type v) where
+  fst : α
+  snd : β
+
+def Fn (α : Sort u) (β : Sort v) : Sort (imax u v) := α → β
+
+axiom start : Nat
+
+def twice (f : Nat → Nat) (n : Nat) : Nat :=
+  let m := f n
+  f (no_index m)
+
+opaque two : Nat := nat_lit 2
+
+private theorem same (p : Prop) (h : p) : p := h
+
+def classOf (r : Nat → Nat → Prop) (n : Nat) : Quot r := Quot.mk r n
+
+/-- Summarizes a JSON value by its fields and the types of its atoms. -/
+partial def shape : Lean.Json → String
+  | .obj fields =>
+    let fields := fields.toArray.toList.map fun (key, value) => s!"{key}: {shape value}"
+    "{" ++ ", ".intercalate fields ++ "}"
+  | .arr values => "[" ++ " | ".intercalate (values.toList.map shape).eraseDups ++ "]"
+  | .str _ => "string"
+  | .num _ => "number"
+  | .bool _ => "boolean"
+  | .null => "null"
+
+end Exported
+
+/--
+info: format version: 3.1.0
+{app: {arg: number, fn: number}, ie: number}
+{axiom: {isUnsafe: boolean, levelParams: [], name: number, type: number}}
+{bvar: number, ie: number}
+{const: {name: number, us: []}, ie: number}
+{const: {name: number, us: [number]}, ie: number}
+{def: {all: [number], hints: string, levelParams: [number], name: number, safety: string, type: number, value: number}}
+{def: {all: [number], hints: {regular: number}, levelParams: [], name: number, safety: string, type: number, value: number}}
+{def: {all: [number], hints: {regular: number}, levelParams: [number], name: number, safety: string, type: number, value: number}}
+{forallE: {binderInfo: string, body: number, name: number, type: number}, ie: number}
+{ie: number, lam: {binderInfo: string, body: number, name: number, type: number}}
+{ie: number, letE: {body: number, name: number, nondep: boolean, type: number, value: number}}
+{ie: number, mdata: {data: {noindex: string}, expr: number}}
+{ie: number, natVal: string}
+{ie: number, proj: {idx: number, struct: number, typeName: number}}
+{ie: number, sort: number}
+{il: number, imax: [number]}
+{il: number, max: [number]}
+{il: number, param: number}
+{il: number, succ: number}
+{in: number, num: {i: number, pre: number}}
+{in: number, str: {pre: number, str: string}}
+{inductive: {ctors: [{cidx: number, induct: number, isUnsafe: boolean, levelParams: [], name: number, numFields: number, numParams: number, type: number}], recs: [{all: [number], isUnsafe: boolean, k: boolean, levelParams: [number], name: number, numIndices: number, numMinors: number, numMotives: number, numParams: number, rules: [{ctor: number, nfields: number, rhs: number}], type: number}], types: [{all: [number], ctors: [number], isRec: boolean, isReflexive: boolean, isUnsafe: boolean, levelParams: [], name: number, numIndices: number, numNested: number, numParams: number, type: number}]}}
+{inductive: {ctors: [{cidx: number, induct: number, isUnsafe: boolean, levelParams: [number], name: number, numFields: number, numParams: number, type: number}], recs: [{all: [number], isUnsafe: boolean, k: boolean, levelParams: [number], name: number, numIndices: number, numMinors: number, numMotives: number, numParams: number, rules: [{ctor: number, nfields: number, rhs: number}], type: number}], types: [{all: [number], ctors: [number], isRec: boolean, isReflexive: boolean, isUnsafe: boolean, levelParams: [number], name: number, numIndices: number, numNested: number, numParams: number, type: number}]}}
+{meta: {exporter: {name: string, version: string}, format: {version: string}, lean: {githash: string, version: string}}}
+{opaque: {all: [number], isUnsafe: boolean, levelParams: [], name: number, type: number, value: number}}
+{quot: {kind: string, levelParams: [number], name: number, type: number}}
+{thm: {all: [number], levelParams: [], name: number, type: number, value: number}}
+parsed 21 constants
+-/
+#guard_msgs in
+#eval show Lean.CoreM Unit from do
+  let constants := [
+    ``Exported.Pair, ``Exported.Pair.fst, ``Exported.Fn, ``Exported.start, ``Exported.twice,
+    ``Exported.two, ``Exported.same, ``Exported.classOf
+  ]
+  let (out, _) ← IO.FS.withIsolatedStreams <|
+    LeanExport.dumpEnv (← Lean.getEnv) (some constants) ["--export-mdata"]
+  let lines ← out.splitOn "\n" |>.filter (· ≠ "") |>.mapM fun line =>
+    IO.ofExcept (Lean.Json.parse line)
+  let some metadata := lines.head?
+    | throwError "The export is empty"
+  let version ← IO.ofExcept do
+    let format ← (← metadata.getObjVal? "meta").getObjVal? "format"
+    format.getObjValAs? String "version"
+  IO.println s!"format version: {version}"
+  let shapes := lines.map Exported.shape |>.eraseDups |>.toArray.qsort (· < ·)
+  for shape in shapes do
+    IO.println shape
+  let stream := IO.FS.Stream.ofBuffer (← IO.mkRef { data := out.toUTF8 })
+  let parsed ← LeanExport.parseStream stream
+  IO.println s!"parsed {parsed.constOrder.size} constants"
 ```
