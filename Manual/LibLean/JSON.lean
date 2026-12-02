@@ -1,3 +1,4 @@
+
 /-
 Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -30,9 +31,9 @@ Beware that if decoded in JavaScript, these numbers may [lose precision](https:/
 
 To parse JSON text into a {name}`Json` value, use {name}`Json.parse`.
 Note that {name}`Json.parse` is not necessarily robust against adversarial inputs.
-For example, objects with duplicate keys (`{ "a": 1, "a": 2 }`) have unspecified decodings.
+For example, a number with a large exponent, such as `1e100000`, occupies eight bytes of input but parses to a value that takes up about 41 kilobytes of memory.
 
-{docstring +allowMissing Json.parse}
+{docstring Json.parse}
 
 In the other direction, there are two ways to render {name}`Json` values as text.
 To optimize for compact representation, invoke {name}`Json.compress`.
