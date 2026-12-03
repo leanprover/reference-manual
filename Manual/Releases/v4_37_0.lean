@@ -13,7 +13,7 @@ open Verso.Genre
 open Verso.Genre.Manual
 open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Lean 4.37.0-rc1 (2026-11-18)" =>
+#doc (Manual) "Lean 4.37.0-rc2 (2026-12-02)" =>
 %%%
 tag := "release-v4.37.0"
 file := "v4.37.0"
@@ -24,14 +24,14 @@ These release notes describe a _release candidate_, not the final release.
 They may be incomplete and are subject to change.
 :::
 
-For this release, 370 changes landed.
+For this release, 374 changes landed.
 In addition to the 71 feature additions
-and 159 fixes listed below,
+and 160 fixes listed below,
 there were 7 refactoring changes,
 1 documentation improvement,
-108 performance improvements,
+109 performance improvements,
 4 improvements to the test suite,
-and 20 other changes.
+and 22 other changes.
 
 # Language
 
@@ -1051,6 +1051,12 @@ and 20 other changes.
 
 ```markdown
 
+- [#13519](https://github.com/leanprover/lean4/pull/13519)
+  refactors `Lake.BuildTrace.inputs`  into a `List` in reverse order. Profiling indicated that significant time in a no-op build was spent copying the `inputs` array (due to its use across threads). A `List` avoids this cost.
+
+- [#16518](https://github.com/leanprover/lean4/pull/16518)
+  fixes a "missing data file for module" error that the language server reported when opening a file while the Lake artifact cache was in use. The error occurred when a dependency of the file imported another module privately and there were no suitable oleans in the build directory from a e.g. a prior non-cached build.
+
 - [#16514](https://github.com/leanprover/lean4/pull/16514)
   passes `LEAN_NUM_THREADS` to relevant Lean based child processes of comparator.
 
@@ -1119,6 +1125,9 @@ and 20 other changes.
 # Other
 
 ````markdown
+
+- [#16915](https://github.com/leanprover/lean4/pull/16915)
+  updates bundled Lean Beam with improved diagnostic handling, speculative command checks, and toolchain setup.
 
 - [#16473](https://github.com/leanprover/lean4/pull/16473)
   updates bundled `lean-beam` with speculative profiling and improvements to Lean language server compatibility, cancellation, and error reporting.
