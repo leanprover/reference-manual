@@ -241,6 +241,12 @@ def elanMeta.descr : InlineDescr := withHighlighting {
 }
 
 
+/--
+Renders an Elan command line as code that links to the command's documentation.
+
+The code is a subcommand name, optionally followed by arguments, such as `override set stable`. The
+link target is the longest prefix of the code that is a documented subcommand.
+-/
 @[role_expander elan]
 meta def elanInline : RoleExpander
   | args, inlines => do
@@ -281,10 +287,13 @@ a.elan-command:hover {
         | _ => none
 
       if let some n := name then
-        if let some dest := (← read).traverseState.getDomainObject? elanCommandDomain n then
-          for id in dest.ids do
-            if let some dest := (← read).traverseState.externalTags[id]? then
-              return html%{<a href={dest.link} class="elan-command"><code>{s!"elan {n}"}</code></a>}
+        let words := n.splitOn " " |>.filter (!·.isEmpty)
+        for len in (List.range words.length).reverse do
+          let cmd := " ".intercalate (words.take (len + 1))
+          if let some dest := (← read).traverseState.getDomainObject? elanCommandDomain cmd then
+            for id in dest.ids do
+              if let some dest := (← read).traverseState.externalTags[id]? then
+                return html%{<a href={dest.link} class="elan-command"><code>{s!"elan {n}"}</code></a>}
 
       reportError s!"No name/dest for elan command {name}"
       is.mapM goI
