@@ -180,12 +180,14 @@ is not definitionally equal to the right-hand side
 
 However, the {tactic}`native_decide` tactic can invoke the underlying platform's floating-point primitives that are used by Lean for run-time programs:
 ```lean
+set_option trustEvalAsAxioms true in
 theorem Float.sin_zero_eq_zero :
     ((0.0 : Float).sin == (0.0 : Float)) = true := by
   native_decide
 ```
 This tactic executes a decision procedure as compiled native code.
 This requires trusting the Lean compiler, interpreter and the low-level implementations of built-in operators in addition to the kernel.
+For this reason, Lean reports an error unless the option {option}`trustEvalAsAxioms` is enabled.
 To make this dependency precisely clear, the tactic creates the axiom {name}`Float.sin_zero_eq_zero._native.native_decide.ax_1`:
 ```lean (name := ofRed)
 #print axioms Float.sin_zero_eq_zero

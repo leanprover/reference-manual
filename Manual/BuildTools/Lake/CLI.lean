@@ -932,7 +932,7 @@ OPTIONS:
                              building and exporting `solution_module`
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `lean4lean`, `nanoda`, `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -1055,7 +1055,7 @@ The challenge author writes the {ref "lake-comparator-config"}[configuration fil
 By default, the configuration is read from `comparator.json` in the current directory.
 The {lakeOptDef option}`--config=FILE` option specifies a different file.
 
-The {lakeOptDef flag}`--paranoid` flag adds every external checker that is distributed with Lean: `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, and `con-ron`.
+The {lakeOptDef flag}`--paranoid` flag adds every external checker that is distributed with Lean: `leanchecker-paranoid`, `con-leche`, and `con-ron`.{TODO}[Lean temporarily stopped bundling `lean4lean` and `nanoda` in lean4#16903, until they catch up with the kernel renovation (lean4#14977). When they are bundled again, restore them to this list: `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, and `con-ron`.]
 The solution must be accepted by each of these external checkers, in addition to the configured external kernels and Lean's kernel.
 
 :::paragraph
@@ -1106,7 +1106,7 @@ OPTIONS:
                              exporting the project (see below)
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `lean4lean`, `nanoda`, `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -1264,6 +1264,7 @@ The challenge configuration is a JSON file that contains an object with the foll
 
   A Boolean for which `true` is equivalent to an `external_kernels` entry that maps `"nanoda"` to `["nanoda_bin"]`.
   It may be `true` only when `external_kernels` is empty or omitted.
+  Nanoda is not distributed with Lean, so {executable}`nanoda_bin` must be installed separately and available via {envVar}`PATH`.{TODO}[Lean temporarily stopped bundling Nanoda in lean4#16903. Remove the preceding sentence when it is bundled again.]
 
 :::
 
