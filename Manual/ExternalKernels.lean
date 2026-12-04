@@ -442,7 +442,7 @@ The export format includes the data of these generated declarations for convenie
 ### Inductive Declaration:
 
 The official Lean kernel expects a {name}`Lean.Declaration.inductDecl`, which contains a (mutual) group of inductive declarations with their constructors.
-From that the kernel derives the {tech}[recursors] and informational fields like {name Lean.InductiveVal.isRec}`isRec`, {name Lean.InductiveVal.isReflexive}`isReflexive` or {name Lean.ConstructorVal.cidx}`cidx`.
+From that the kernel derives the {tech}[recursors] and informational fields like {name Lean.InductiveVal.isRec}`isRec`, {name Lean.InductiveVal.numNested}`numNested` or {name Lean.ConstructorVal.cidx}`cidx`.
 The export format includes the data of these generated declarations for convenience.
 {tech}[ι-reductions] are specified by {exportType}`RecursorRule` entries.
 Independent kernels may either trust the included derived recursor information or regenerate and check it for extra assurance.
@@ -554,7 +554,7 @@ partial def shape : Lean.Json → String
 end Exported
 
 /--
-info: format version: 3.1.0
+info: format version: 3.2.0
 {app: {arg: number, fn: number}, ie: number}
 {axiom: {isUnsafe: boolean, levelParams: [], name: number, type: number}}
 {bvar: number, ie: number}
@@ -576,8 +576,8 @@ info: format version: 3.1.0
 {il: number, succ: number}
 {in: number, num: {i: number, pre: number}}
 {in: number, str: {pre: number, str: string}}
-{inductive: {ctors: [{cidx: number, induct: number, isUnsafe: boolean, levelParams: [], name: number, numFields: number, numParams: number, type: number}], recs: [{all: [number], isUnsafe: boolean, k: boolean, levelParams: [number], name: number, numIndices: number, numMinors: number, numMotives: number, numParams: number, rules: [{ctor: number, nfields: number, rhs: number}], type: number}], types: [{all: [number], ctors: [number], isRec: boolean, isReflexive: boolean, isUnsafe: boolean, levelParams: [], name: number, numIndices: number, numNested: number, numParams: number, type: number}]}}
-{inductive: {ctors: [{cidx: number, induct: number, isUnsafe: boolean, levelParams: [number], name: number, numFields: number, numParams: number, type: number}], recs: [{all: [number], isUnsafe: boolean, k: boolean, levelParams: [number], name: number, numIndices: number, numMinors: number, numMotives: number, numParams: number, rules: [{ctor: number, nfields: number, rhs: number}], type: number}], types: [{all: [number], ctors: [number], isRec: boolean, isReflexive: boolean, isUnsafe: boolean, levelParams: [number], name: number, numIndices: number, numNested: number, numParams: number, type: number}]}}
+{inductive: {ctors: [{cidx: number, induct: number, isUnsafe: boolean, levelParams: [], name: number, numFields: number, numParams: number, type: number}], recs: [{all: [number], isUnsafe: boolean, k: boolean, levelParams: [number], name: number, numIndices: number, numMinors: number, numMotives: number, numParams: number, rules: [{ctor: number, nfields: number, rhs: number}], type: number}], types: [{all: [number], ctors: [number], hasEta: boolean, hasLargeElim: boolean, hasProjections: boolean, isImpredicative: boolean, isK: boolean, isRec: boolean, isUnsafe: boolean, levelParams: [], name: number, numIndices: number, numNested: number, numParams: number, type: number}]}}
+{inductive: {ctors: [{cidx: number, induct: number, isUnsafe: boolean, levelParams: [number], name: number, numFields: number, numParams: number, type: number}], recs: [{all: [number], isUnsafe: boolean, k: boolean, levelParams: [number], name: number, numIndices: number, numMinors: number, numMotives: number, numParams: number, rules: [{ctor: number, nfields: number, rhs: number}], type: number}], types: [{all: [number], ctors: [number], hasEta: boolean, hasLargeElim: boolean, hasProjections: boolean, isImpredicative: boolean, isK: boolean, isRec: boolean, isUnsafe: boolean, levelParams: [number], name: number, numIndices: number, numNested: number, numParams: number, type: number}]}}
 {meta: {exporter: {name: string, version: string}, format: {version: string}, lean: {githash: string, version: string}}}
 {opaque: {all: [number], isUnsafe: boolean, levelParams: [], name: number, type: number, value: number}}
 {quot: {kind: string, levelParams: [number], name: number, type: number}}
