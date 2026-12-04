@@ -284,6 +284,8 @@ Executables have a single `exe` facet that consists of the executable binary.
 
 ```lean -show
 -- Always keep this in sync with the description below. It ensures that the list is complete.
+-- The description omits `importInfo`, `elabImportInfo`, `exportInfo`, and `metaExportInfo`
+-- because Lake documents them as internal.
 /--
 info: module.bc
 module.bc.o
@@ -296,6 +298,7 @@ module.depTrace
 module.deps
 module.dynlib
 module.elabArts
+module.elabImportInfo
 module.exportInfo
 module.header
 module.ilean
