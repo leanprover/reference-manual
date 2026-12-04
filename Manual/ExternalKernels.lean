@@ -46,6 +46,40 @@ This provides an extra layer of assurance.
 :::paragraph
 Lean distributions include the following independently implemented kernels:
 
+: {executable +def}`con-leche`
+
+  An implementation of the Lean kernel in Lean by the Lean FRO ([source](https://github.com/leanprover/con-leche)).
+  It includes a machine-checked proof that every environment it accepts has a model in set theory, so it never accepts a proof of {name}`False`.
+
+: {executable +def}`con-ron`
+
+  A port of {executable}`con-leche` to Rust by the Lean FRO ([source](https://github.com/leanprover/con-ron)).
+
+:::
+
+:::paragraph
+Other independently implemented kernels are developed outside of the Lean project and must be installed separately, including:
+
+: Nanoda ({executable +def}`nanoda_bin`)
+
+  An implementation of the Lean kernel in Rust by Chris Bailey ([source](https://github.com/ammkrn/nanoda_lib)).
+
+: {executable +def}`lean4lean`
+
+  A port of the official kernel to Lean by Mario Carneiro ([source](https://github.com/digama0/lean4lean)).
+  Significant parts of it are formally verified against a specification of Lean's type theory.
+
+The [Lean Kernel Arena](https://arena.lean-lang.org/) lists further external kernels.
+:::
+
+:::TODO
+Lean temporarily stopped bundling Nanoda and `lean4lean` in lean4#16903, until they catch up with the kernel renovation (lean4#14977).
+When they are bundled again, replace the two lists above with the original text:
+
+```
+:::paragraph
+Lean distributions include the following independently implemented kernels:
+
 : Nanoda ({executable +def}`nanoda_bin`)
 
   An implementation of the Lean kernel in Rust by Chris Bailey ([source](https://github.com/ammkrn/nanoda_lib)).
@@ -64,6 +98,8 @@ Lean distributions include the following independently implemented kernels:
 
   A port of {executable}`con-leche` to Rust by the Lean FRO ([source](https://github.com/leanprover/con-ron)).
 
+:::
+```
 :::
 
 Kernels do not need to be able to call any particular external API or use any particular data structures.
