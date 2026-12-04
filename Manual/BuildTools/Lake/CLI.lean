@@ -1264,7 +1264,7 @@ The challenge configuration is a JSON file that contains an object with the foll
 
   A Boolean for which `true` is equivalent to an `external_kernels` entry that maps `"nanoda"` to `["nanoda_bin"]`.
   It may be `true` only when `external_kernels` is empty or omitted.
-  Nanoda is not distributed with Lean, so `nanoda_bin` must be installed separately and available via {envVar}`PATH`.{TODO}[Lean temporarily stopped bundling Nanoda in lean4#16903. Remove the preceding sentence when it is bundled again.]
+  Nanoda is not distributed with Lean, so {executable}`nanoda_bin` must be installed separately and available via {envVar}`PATH`.{TODO}[Lean temporarily stopped bundling Nanoda in lean4#16903. Remove the preceding sentence when it is bundled again.]
 
 :::
 
