@@ -79,10 +79,13 @@ If specified, an origin should precede the channel, with a colon, so `stable` is
 When installing nightly releases, `-nightly` is appended to the origin, so `leanprover/lean4:nightly-2025-03-25` consults the [`leanprover/lean4-nightly`](https://github.com/leanprover/lean4-nightly/releases) repository to download releases.
 Origins are not used for custom toolchain names.
 
-If the {envVar +def}`GH_TOKEN` or {envVar +def}`GITHUB_TOKEN` environment variable is set, Elan uses its value as a GitHub access token when it looks up or installs toolchains from origins other than the default.
+Elan uses a GitHub access token, if one is available, when it looks up or installs toolchains from origins other than the default.
 A token is required to access origins that are private repositories.
 Using a token also avoids the rate limits that GitHub applies to unauthenticated requests.
+If the {envVar +def}`GH_TOKEN` or {envVar +def}`GITHUB_TOKEN` environment variable is set, Elan uses its value as the token.
 If both variables are set, then {envVar}`GH_TOKEN` takes precedence.
+If neither variable is set, then Elan requests a token from the [GitHub CLI](https://cli.github.com/) using `gh auth token`, provided that `gh` is installed and logged in.
+Elan doesn't consult the GitHub CLI if the {envVar}`ELAN_GITHUB_TOKEN_SOURCE` environment variable is set to `none` or if `github_token_source` is set to `none` in Elan's {ref "elan-settings-file"}[configuration file].
 
 ## Determining the Current Toolchain
 %%%
@@ -115,6 +118,71 @@ tag := "elan-dir"
 By default, Elan stores installed toolchains in `.elan/toolchains` in the user's home directory, and its proxies are kept in `.elan/bin`, which is added to the path when Elan is installed.
 The environment variable {envVar +def}`ELAN_HOME` can be used to change this location.
 It should be set both prior to installing Elan and in all sessions that use Lean in order to ensure that Elan's files are found.
+
+# Configuration File
+%%%
+tag := "elan-settings-file"
+%%%
+
+Elan's configuration file is named `settings.toml`, located in the {ref "elan-dir"}[Elan directory].
+This directory is determined by the {envVar}`ELAN_HOME` environment variable; it defaults to `.elan` in the user's home directory.
+While the file is a human-readable TOML file, it is primarily maintained by Elan itself.
+Elan creates the file when it first runs, and it rewrites the file when {elan}`default`, {elan}`override set`, or {elan}`override unset` change its settings.
+When Elan rewrites the file, comments and unknown keys are eliminated and the keys are sorted alphabetically.
+Users should generally change settings using Elan's commands rather than by editing the file.
+The exception is `github_token_source`, which can only be set by editing the file.
+
+:::paragraph
+The file contains the following keys:
+
+: `version`
+
+  The `version` field is a mandatory file format version number.
+  It should not be edited by end users.
+
+: `default_toolchain`
+
+  The {tech}[default toolchain], which is used when the current directory has neither a `lean-toolchain` file nor a {tech}[toolchain override].
+  This value should be changed using {elan}`default`.
+
+: `telemetry`
+
+  A Boolean value that Elan doesn't use.
+
+: `github_token_source`
+
+  This setting controls whether Elan requests a GitHub access token from the GitHub CLI when neither {envVar}`GH_TOKEN` nor {envVar}`GITHUB_TOKEN` is set.
+  If it is `"gh"`, which is the default, then Elan runs `gh auth token`.
+  If it is `"none"`, then Elan doesn't consult the GitHub CLI.
+  The environment variable {envVar +def}`ELAN_GITHUB_TOKEN_SOURCE` takes precedence over this setting.
+
+: `[overrides]`
+
+  This table maps absolute directory paths to toolchain identifiers for {tech}[toolchain overrides].
+  It should be managed using {elan}`override set` and {elan}`override unset`.
+:::
+
+:::example "Setting a Default Toolchain"
+Starting with no existing configuration, running {elan}`default leanprover/lean4:v4.17.0` results in the following `settings.toml` file:
+```elanSettings "default" "leanprover/lean4:v4.17.0"
+default_toolchain = "leanprover/lean4:v4.17.0"
+telemetry = false
+version = "12"
+
+[overrides]
+```
+:::
+
+:::example "Adding an Override"
+Starting with no existing configuration, running {elan}`override set leanprover/lean4:v4.18.0` in a project located at `/path/to/project` results in the following `settings.toml` file:
+```elanSettings "override" "set" "leanprover/lean4:v4.18.0"
+telemetry = false
+version = "12"
+
+[overrides]
+"/path/to/project" = "leanprover/lean4:v4.18.0"
+```
+:::
 
 # Command-Line Interface
 %%%
@@ -304,10 +372,14 @@ DISCUSSION:
     the toolchain is downloaded from the archive for that date.
     'origin' can be used to refer to custom forks of Lean on Github;
     the default is 'leanprover/lean4'. For nightly versions, '-nightly'
-    is appended to the value of 'origin'. If the environment variable
-    'GH_TOKEN' (or 'GITHUB_TOKEN') is set to a GitHub access token, it
-    is used for accessing such forks, which is required for forks in
-    private repositories.
+    is appended to the value of 'origin'. Such forks are accessed
+    using a GitHub access token if one is available, which is required
+    for forks in private repositories. The token is taken from the
+    environment variable 'GH_TOKEN' (or 'GITHUB_TOKEN') or else from
+    the GitHub CLI ('gh auth token') if it is installed and logged in.
+    To never ask the GitHub CLI, set 'github_token_source' to 'none'
+    in elan's 'settings.toml' or 'ELAN_GITHUB_TOKEN_SOURCE=none' in
+    the environment.
 
     elan can also manage symlinked local toolchain builds, which are
     often used to for developing Lean itself. For more information see
