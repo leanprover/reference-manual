@@ -44,10 +44,13 @@ def process_html_file(filepath, output_filepath):
         ):
             # Replace <code>XYZ</code>th with '5th'
             code_tag.replace_with("5")
-        elif code_tag.attrs and 'class' in code_tag.attrs and 'hl' in code_tag['class'] and 'lean' in code_tag['class'] and 'block' in code_tag['class']:
-            code_tag.decompose()
-        # Inline TOML nests its text in spans, which Vale's IgnoredScopes doesn't reach
-        elif code_tag.attrs and 'class' in code_tag.attrs and 'toml' in code_tag['class']:
+        elif (
+            code_tag.attrs
+            and "class" in code_tag.attrs
+            and "hl" in code_tag["class"]
+            and "lean" in code_tag["class"]
+            and "block" in code_tag["class"]
+        ):
             code_tag.decompose()
         # Inline TOML nests its text in spans, which Vale's IgnoredScopes doesn't reach
         elif (
@@ -63,6 +66,10 @@ def process_html_file(filepath, output_filepath):
     for element in soup.find_all("svg"):
         element.decompose()
 
+    # Delete Lean messages that are shown inline in code. They are output, not prose.
+    for element in soup.find_all(class_="hover-info"):
+        element.decompose()
+
     # Delete all content in error explanation pages. This comes from the lean4 repo
     # and shouldn't be linted here.
     for element in soup.find_all(class_="error-example-container"):
@@ -72,7 +79,7 @@ def process_html_file(filepath, output_filepath):
 
     # Delete the table of error explanations. Its summaries come from the
     # lean4 repo.
-    for element in soup.find_all(id='error-explanation-table'):
+    for element in soup.find_all(id="error-explanation-table"):
         element.decompose()
 
     # Delete docstring content (for now)
@@ -101,14 +108,6 @@ def process_html_file(filepath, output_filepath):
 
     # Delete C code
     for element in soup.find_all(class_="c"):
-        element.decompose()
-
-    # Delete SVG diagrams.
-    for element in soup.find_all("svg"):
-        element.decompose()
-
-    # Delete Lean messages that are shown inline in code. They are output, not prose.
-    for element in soup.find_all(class_="hover-info"):
         element.decompose()
 
     # Replace citations with their text
