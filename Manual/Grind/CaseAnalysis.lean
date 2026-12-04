@@ -56,6 +56,7 @@ This case analysis is not exhaustive: {tactic}`grind` only splits cases up to a 
 : Global limits
 
   The {tactic}`grind` option `branches := n` caps the number of search branches.
+  The default budget is 1024 branches.
   A case split with `k` cases consumes `k - 1` branches from the overall budget (`k` for a recursive type).
   When all `n` branches have been taken, {tactic}`grind` stops splitting, and if the goal stays open it reports that the branch threshold has been reached.
 
