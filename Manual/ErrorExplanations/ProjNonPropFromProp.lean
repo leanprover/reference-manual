@@ -12,15 +12,8 @@ open Verso.Genre Manual InlineLean
 #doc (Manual) "About: `projNonPropFromProp`" =>
 %%%
 shortTitle := "projNonPropFromProp"
-draft := true
 %%%
 
-:::TODO
-Lean removed the error explanation `lean.projNonPropFromProp` in lean4#16595, which elaborates projections from propositions into recursor calls.
-Projecting data from a proof, such as `h.1` for `h : ∃ x : Nat, x > a + 1`, now produces an ill-typed recursor application that the kernel rejects with an application type mismatch.
-When Lean reports an explained error for this case again, restore the page text below, update it to match that error, and remove `draft := true` from the metadata.
-
-````
 {errorExplanationHeader lean.projNonPropFromProp}
 This error occurs when attempting to project a piece of data from a proof of a proposition using an
 index projection. For example, if `h` is a proof of an existential proposition, attempting to
@@ -67,6 +60,4 @@ example (a : Nat) (h : ∃ x : Nat, x > a + 1) : ∃ x : Nat, x > a := by
 The witness associated with a proof of an existential proposition cannot be extracted using an
 index projection. Instead, it is necessary to use a pattern match: either a term like a
 {keywordOf Lean.Parser.Term.let}`let` binding or a tactic like {tactic}`cases`.
-:::
-````
 :::
