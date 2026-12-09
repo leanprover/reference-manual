@@ -400,11 +400,11 @@ Because bitvectors are understood as two's complement numbers, addition, subtrac
 
 The standard library contains a number of helper implementations that are useful to implement bit blasting, which is the technique used by {tactic}`bv_decide` to encode propositions as Boolean satisfiability problems for external solvers.
 
+{docstring BitVec.carry}
+
 {docstring BitVec.Bitblast.adc}
 
-{docstring BitVec.Bitblast.adcb}
-
-{docstring BitVec.carry}
+{docstring BitVec.Bitblast.adc}
 
 {docstring BitVec.Bitblast.mulRec}
 
