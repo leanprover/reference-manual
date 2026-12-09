@@ -148,7 +148,7 @@ meta def mkMonotonicityLemmas : TermElabM Name := do
 
             let hlCall ← withOptions (·.setBool `pp.tagAppFns true) do
               let fmt ← Lean.Widget.ppExprTagged call'
-              highlightCodeWithInfos (← mkHighlightingContext) fmt
+              highlightCodeWithInfos (`monotonicityTable ++ name) (← mkHighlightingContext) fmt
             let n ← mkFreshUserName `monotonicity.hl
 
             -- This used to be a call to quote in the next quasiquotation, but that led to stack overflows in CI (but not locally)
