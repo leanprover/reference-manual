@@ -7,11 +7,19 @@ Author: Joscha Mennicken
 import VersoManual
 import Manual.Meta
 import Manual.Meta.Markdown
+import Std.WP
+import Std.Tactic.BVDecide
 
 open Manual
 open Verso.Genre
 open Verso.Genre.Manual
 open Verso.Genre.Manual.InlineLean
+
+open Lean.MessageSeverity
+open Std.WP Lean.Order
+
+set_option experimental.intrinsic true
+set_option experimental.vcgen true
 
 #doc (Manual) "Lean 4.37.0-rc2 (2026-12-02)" =>
 %%%
@@ -32,6 +40,343 @@ there were 7 refactoring changes,
 109 performance improvements,
 4 improvements to the test suite,
 and 22 other changes.
+
+# Highlights
+
+Lean 4.37.0 improves program verification and proof automation, and makes Lean noticeably faster.
+The experimental {tactic}`vcgen` tactic can now optionally verify the code that follows a conditional a single time, instead of once for each branch.
+A new tactic, `epr`, uses {tactic}`bv_decide` to prove statements in a decidable fragment of first-order logic.
+{tactic}`grind` now bounds case splitting by the total number of branches instead of the depth of the search, and its failure messages are much shorter.
+Almost a third of the changes are performance improvements, among them cheaper imports, more reuse of type class resolution results, and proofs from {tactic}`lia` and {tactic}`grind` that are faster for the kernel to check.
+Building Mathlib now takes about 24% less time than with Lean 4.36, with the largest gains in importing modules and in the interpreter.
+
+_This highlights section was contributed by Juanjo Madrigal._
+
+## Experimental: Join Points and Simplification in `vcgen`
+
+When a `do` block contains an `if` or a `match`, the code that follows it is shared by all of its branches, and the `do` elaborator puts this shared code in a _join point_.
+Until now, {tactic}`vcgen` verified that code once for each branch, so `k` consecutive two-way conditionals led to `2ᵏ` copies of the code after them.
+[#14398](https://github.com/leanprover/lean4/pull/14398) adds the option `+jp`, with which {tactic}`vcgen` verifies the shared code only once.
+For the following program with two conditionals, the default produces one verification condition for each of the four paths:
+
+```lean (name := vcgenNoJp)
+def twoIfs (b c : Bool) (n : Nat) : Id Nat := do
+  let x ← if b then pure (n + 1) else pure (n + 2)
+  let y ← if c then pure (x + 1) else pure (x + 2)
+  return x + y
+
+example (b c : Bool) (n : Nat) :
+    ⦃ ⊤ ⦄ twoIfs b c n ⦃ fun r => 2 * n + 3 ≤ r ⦄ := by
+  vcgen [twoIfs]
+  trace_state
+  all_goals omega
+```
+```leanOutput vcgenNoJp
+case vc1
+b c : Bool
+n : Nat
+h✝¹ : b = true
+h✝ : c = true
+⊢ 2 * n + 3 ≤ n + 1 + (n + 1 + 1)
+
+case vc2
+b c : Bool
+n : Nat
+h✝¹ : b = true
+h✝ : ¬c = true
+⊢ 2 * n + 3 ≤ n + 1 + (n + 1 + 2)
+
+case vc3
+b c : Bool
+n : Nat
+h✝¹ : ¬b = true
+h✝ : c = true
+⊢ 2 * n + 3 ≤ n + 2 + (n + 2 + 1)
+
+case vc4
+b c : Bool
+n : Nat
+h✝¹ : ¬b = true
+h✝ : ¬c = true
+⊢ 2 * n + 3 ≤ n + 2 + (n + 2 + 2)
+```
+
+With `+jp`, there is a single verification condition.
+For each conditional, it gets a hypothesis with one disjunct per branch, stating what is known at the end of that branch.
+Here, `x✝¹` and `x✝` stand for the values of `x` and `y`:
+
+```lean (name := vcgenJp)
+example (b c : Bool) (n : Nat) :
+    ⦃ ⊤ ⦄ twoIfs b c n ⦃ fun r => 2 * n + 3 ≤ r ⦄ := by
+  vcgen +jp [twoIfs]
+  trace_state
+  lia
+```
+```leanOutput vcgenJp
+case vc1
+b c : Bool
+n x✝¹ : Nat
+h✝¹ : b = true ∧ x✝¹ = n + 1 ∨ ¬b = true ∧ x✝¹ = n + 2
+x✝ : Nat
+h✝ : c = true ∧ x✝ = x✝¹ + 1 ∨ ¬c = true ∧ x✝ = x✝¹ + 2
+⊢ 2 * n + 3 ≤ x✝¹ + x✝
+```
+
+With `k` consecutive conditionals, the number of verification conditions grows like `2ᵏ` by default, while with `+jp` it stays the same, and each verification condition gets one more hypothesis per conditional.
+
+Splitting the disjunctions in these hypotheses would bring back the `2ᵏ` cases.
+[#16143](https://github.com/leanprover/lean4/pull/16143) often avoids this by making {tactic}`lia` and {tactic}`grind` derive the linear bounds that hold in every disjunct, without splitting the disjunction.
+For example, from `(b = true ∧ y = x + 1) ∨ (b = false ∧ y = x + 2)` they get `x + 1 ≤ y` and `y ≤ x + 2`.
+For `+jp` to work on definitions such as `twoIfs`, equation lemmas now keep their `have`s ([#16208](https://github.com/leanprover/lean4/pull/16208), [#16235](https://github.com/leanprover/lean4/pull/16235), see the breaking changes below), and `Sym`, the engine behind {tactic}`vcgen`, now handles `let` and `have` ([#16203](https://github.com/leanprover/lean4/pull/16203)).
+In addition, the join point hypotheses are smaller ([#16216](https://github.com/leanprover/lean4/pull/16216), [#16484](https://github.com/leanprover/lean4/pull/16484)), and definitions with many join points are unfolded much faster ([#16507](https://github.com/leanprover/lean4/pull/16507)).
+
+[#15961](https://github.com/leanprover/lean4/pull/15961) makes {tactic}`vcgen` simplify the verification conditions it produces, using the theorems tagged with the new attribute {attr}`vcgen_simp` ([#15955](https://github.com/leanprover/lean4/pull/15955)) and evaluating ground terms.
+For example, `(a, b).snd = 7` becomes `b = 7`, and a branch whose condition evaluates to `False` no longer leaves a goal.
+With [#16102](https://github.com/leanprover/lean4/pull/16102), the simplification also replaces the lattice operations `⊓`, `⊔`, `⨆`, `⨅` and `⊑` with `∧`, `∨`, `∃`, `∀` and `→`.
+`vcgen [...] simp [h₁, h₂]` adds theorems for a single call, in place of the removed `simplifying_assumptions [...]`, and `vcgen -simp` turns the simplification off.
+
+Other changes to {tactic}`vcgen`:
+
+* [#15796](https://github.com/leanprover/lean4/pull/15796) substitutes equations `x = t` that it learns from postconditions into the rest of the goal.
+  If a call `let r ← fetch` has the postcondition `r = 41`, then a specification for `incr 41` applies to a later call `incr r`.
+* [#14753](https://github.com/leanprover/lean4/pull/14753) makes `with finish` prove that a loop measure decreases when the measure is a pair, such as `decreasing (i, j)` for a loop that counts `j` down and, when `j` reaches zero, decreases `i` and resets `j`.
+* [#16291](https://github.com/leanprover/lean4/pull/16291) adds the attribute `@[vcgen_rintro]`, which tells {tactic}`vcgen` how to take apart a binder.
+  With rules for list membership, for example, `∀ n, n ∈ [1, 2, 3] → G n` becomes the three goals `G 1`, `G 2` and `G 3`.
+
+{tactic}`vcgen` is still experimental, and each use reports a warning unless `set_option experimental.vcgen true` is set.
+
+## Case Splitting and Failure Messages in `grind`
+
+Until now, {tactic}`grind`, {tactic}`lia` and the other tactics built on {tactic}`grind` allowed at most 9 {ref "grind-split"}[case splits] along each branch of the search.
+A goal that needed a long chain of case splits failed, even when each split was refuted immediately.
+[#16147](https://github.com/leanprover/lean4/pull/16147) replaces the option `splits` with {name Lean.Grind.Config.branches}`branches`, which limits the total number of branches that case splitting may create (1024 by default).
+This example needs 10 case splits in a row, and it failed in Lean 4.36:
+
+```lean
+example (x : Int)
+    (h : x = 2 ∨ x = 4 ∨ x = 6 ∨ x = 8 ∨ x = 10 ∨ x = 12 ∨
+      x = 14 ∨ x = 16 ∨ x = 18 ∨ x = 20 ∨ x = 22)
+    (h' : x % 2 = 1) : False := by
+  grind
+```
+
+Failure messages are now a single line ([#15906](https://github.com/leanprover/lean4/pull/15906), [#16073](https://github.com/leanprover/lean4/pull/16073)).
+The goal and the diagnostics are only shown with `+verbose`, which also saves time: collecting and printing them took about 38% of the time spent on easy goals where {tactic}`lia` fails.
+The message names the tactic that was called instead of always saying `grind` ([#16073](https://github.com/leanprover/lean4/pull/16073)), and lists the limits that were reached ([#16075](https://github.com/leanprover/lean4/pull/16075)):
+
+```lean (name := grindBranches) +error
+example (x : Int)
+    (h : x = 2 ∨ x = 4 ∨ x = 6 ∨ x = 8 ∨ x = 10 ∨ x = 12 ∨
+      x = 14 ∨ x = 16 ∨ x = 18 ∨ x = 20 ∨ x = 22)
+    (h' : x % 2 = 1) : False := by
+  grind (branches := 5)
+```
+```leanOutput grindBranches
+`grind` has failed after reaching the threshold `(branches := 5)`, use `+verbose` to obtain diagnostic information
+```
+
+[#16057](https://github.com/leanprover/lean4/pull/16057) makes {tactic}`grind?` check each suggestion before showing it.
+Several bugs that made its suggestions fail when pasted are also fixed ([#15854](https://github.com/leanprover/lean4/pull/15854), [#16040](https://github.com/leanprover/lean4/pull/16040), [#16041](https://github.com/leanprover/lean4/pull/16041), [#16042](https://github.com/leanprover/lean4/pull/16042), [#16048](https://github.com/leanprover/lean4/pull/16048), [#16050](https://github.com/leanprover/lean4/pull/16050), [#16051](https://github.com/leanprover/lean4/pull/16051), [#16052](https://github.com/leanprover/lean4/pull/16052), [#16054](https://github.com/leanprover/lean4/pull/16054), [#16056](https://github.com/leanprover/lean4/pull/16056)).
+
+## First-Order Logic with `epr`
+
+[#16468](https://github.com/leanprover/lean4/pull/16468) adds the tactic `epr`, which is available after `import Std.Tactic.BVDecide`.
+It proves statements in _effectively propositional logic_ (EPR).
+In this fragment of first-order logic, the only symbols are constants of uninterpreted types, predicates on them and equality, and the quantifiers have the form `∃ … ∀ …`.
+`epr` also tries to bring other statements into this form.
+EPR is decidable, because if a statement has a counterexample, it has one with a bounded number of elements.
+`epr` encodes these elements as bit vectors and solves the resulting problem with {tactic}`bv_decide` ([#16452](https://github.com/leanprover/lean4/pull/16452), [#16453](https://github.com/leanprover/lean4/pull/16453), [#16455](https://github.com/leanprover/lean4/pull/16455), [#16456](https://github.com/leanprover/lean4/pull/16456)).
+It is meant in particular for protocol verifiers such as [Veil](https://github.com/verse-lab/veil): of the 792 verification conditions from Veil's examples that are in EPR, `epr` proves 769.
+
+In the following example, every element is either `a` or `b`, so `p c` cannot differ from both `p a` and `p b`.
+{tactic}`grind` fails on this goal:
+
+```lean
+example {α : Type} (a b c : α) (p : α → Prop)
+    (h₁ : ∀ x, x = a ∨ x = b) (h₂ : p a ≠ p c) (h₃ : p b ≠ p c) :
+    False := by
+  epr
+```
+
+If the statement does not hold, `epr` shows a counterexample as a finite model.
+Here, `a` and `b` are the same element `α₀`, and `P` holds for it:
+
+```lean (name := eprCex) +error
+example {α : Type} (a b : α) (P : α → Prop)
+    (h₁ : ∀ x, P x → x = a) (h₂ : P b) : False := by
+  epr
+```
+```leanOutput eprCex
+The prover found a counterexample, consider the following assignment:
+P b = True
+b = α₀
+a = α₀
+```
+
+[#16118](https://github.com/leanprover/lean4/pull/16118) lets {tactic}`bv_decide` work with propositional variables directly, instead of only with `decide p = true`.
+This example failed in Lean 4.36:
+
+```lean
+example (q : Prop) (x : BitVec 4)
+    (h₁ : x < 3 → q) (h₂ : x = 2) : q := by
+  bv_decide
+```
+
+## Other Language Improvements
+
+[#15806](https://github.com/leanprover/lean4/pull/15806) lets `deprecated_syntax` take rules, written like those of a macro, that compute a replacement for the deprecated syntax.
+The suggested replacement appears in the warning and as a code action:
+
+```lean -keep (name := deprecatedSyntax)
+syntax (name := oldExact) "old_exact " term : tactic
+macro_rules
+  | `(tactic| old_exact $e) => `(tactic| exact $e)
+
+deprecated_syntax oldExact "use `exact` instead" (since := "2026-10-19")
+  | `(tactic| old_exact $e) => `(tactic| exact $e)
+
+example (h : 1 = 1) : 1 = 1 := by
+  old_exact h
+```
+```leanOutput deprecatedSyntax (severity := warning)
+syntax 'oldExact' has been deprecated: use `exact` instead
+
+Hint: Replace the deprecated syntax:
+  o̵l̵d̵_̵exact h
+
+Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
+```
+
+In addition, `@[deprecated]` on `syntax`, `macro`, `elab`, `notation` and the mixfix commands now deprecates the syntax they declare ([#15898](https://github.com/leanprover/lean4/pull/15898)).
+Previously, the attribute was accepted there but had no effect.
+
+The term after `return` can now start on a later line, if it is indented further than the `return` ([#15959](https://github.com/leanprover/lean4/pull/15959)).
+Previously, a `return` at the end of a line meant `return ()`, so this example did not type check:
+
+```lean
+def offset (x : Nat) : Id Nat := do
+  if x = 0 then
+    return
+      x + 5
+  return x
+```
+
+[#16215](https://github.com/leanprover/lean4/pull/16215) fixes `match` on {name}`Float` and {name}`Float32` literals, which treated literals with the same value, such as `5` and `5.0`, as different patterns and could skip an alternative that matched.
+
+## Performance
+
+Some of the improvements with the largest effect on big projects:
+
+* [#14362](https://github.com/leanprover/lean4/pull/14362) makes imports cheaper by storing a prefix tree of each module's constants in its `.olean` file, instead of rebuilding a hash map of all imported constants on every import.
+  Mathlib builds 3.0% faster, and importing all of Mathlib takes 128 MB less memory.
+* [#15889](https://github.com/leanprover/lean4/pull/15889) reuses the results of type class resolution across local contexts that have the same relevant local instances, and keeps them when an unrelated instance is declared.
+  Mathlib builds 2.7% faster.
+* [#15740](https://github.com/leanprover/lean4/pull/15740) makes resolving the names of local variables faster, because global names are no longer looked up while the local context is searched.
+  Lean itself builds 3.4% faster, and Mathlib 0.9% faster.
+* [#16153](https://github.com/leanprover/lean4/pull/16153) and [#16148](https://github.com/leanprover/lean4/pull/16148) speed up the interpreter, which runs code that is not compiled to native code, such as the tactics defined in Mathlib.
+  With [#16153](https://github.com/leanprover/lean4/pull/16153) alone, a Mathlib build executes 3.7% fewer instructions.
+* [#15863](https://github.com/leanprover/lean4/pull/15863) makes terms with many pending type class problems, such as long sums of numerals, take linear instead of quadratic time to elaborate.
+
+The proofs produced by {tactic}`lia`, {tactic}`grind`'s ring solver and the arithmetic normalizer of `Sym.simp` are now much cheaper for the kernel to check.
+On the {tactic}`lia` benchmarks, kernel checking is 38–46% cheaper, and on goals with many case splits, the kernel checks {tactic}`lia` proofs up to 200 times faster.
+PRs: [#15905](https://github.com/leanprover/lean4/pull/15905), [#15911](https://github.com/leanprover/lean4/pull/15911), [#15917](https://github.com/leanprover/lean4/pull/15917), [#15943](https://github.com/leanprover/lean4/pull/15943), [#15944](https://github.com/leanprover/lean4/pull/15944), [#15970](https://github.com/leanprover/lean4/pull/15970), [#15981](https://github.com/leanprover/lean4/pull/15981), [#15983](https://github.com/leanprover/lean4/pull/15983), [#15984](https://github.com/leanprover/lean4/pull/15984), [#15986](https://github.com/leanprover/lean4/pull/15986), [#15988](https://github.com/leanprover/lean4/pull/15988), [#15990](https://github.com/leanprover/lean4/pull/15990), [#15995](https://github.com/leanprover/lean4/pull/15995), [#15999](https://github.com/leanprover/lean4/pull/15999).
+
+Generating the equation lemmas of a `match` on many `String` literals is several times faster; with 64 literal patterns, it previously ran out of heartbeats.
+PRs: [#16354](https://github.com/leanprover/lean4/pull/16354), [#16460](https://github.com/leanprover/lean4/pull/16460), [#16465](https://github.com/leanprover/lean4/pull/16465), [#16474](https://github.com/leanprover/lean4/pull/16474), [#16477](https://github.com/leanprover/lean4/pull/16477), [#16480](https://github.com/leanprover/lean4/pull/16480), [#16503](https://github.com/leanprover/lean4/pull/16503), [#16505](https://github.com/leanprover/lean4/pull/16505), [#16519](https://github.com/leanprover/lean4/pull/16519).
+
+## Lake
+
+A package can now declare {ref "lake-cache-services"}[cache services] in its configuration ([#16302](https://github.com/leanprover/lean4/pull/16302)) and choose one of them as its {ref "lake-cache-download-services"}[download cache service] ([#16351](https://github.com/leanprover/lean4/pull/16351)), which must be configured with `hasPackageScopes = false`.
+When the package is used as a dependency and the artifact cache is enabled, Lake downloads the package's build artifacts from this service as the build needs them.
+`lake cache get` also uses this service by default:
+
+```
+name = "mylib"
+downloadCacheService = "mylib-cache"
+
+[[cache_service]]
+name = "mylib-cache"
+kind = "s3"
+hasPackageScopes = false
+artifactEndpoint = "https://cache.example.com/a0"
+revisionEndpoint = "https://cache.example.com/r0"
+```
+
+`lake check` and `lake comparator` accept `--json` to print a machine-readable report ([#16019](https://github.com/leanprover/lean4/pull/16019)).
+A module build now fails if its source file changes while it is being built, which previously could leave wrong results in the build store ([#16457](https://github.com/leanprover/lean4/pull/16457)).
+
+## Library Highlights
+
+[#16418](https://github.com/leanprover/lean4/pull/16418) reimplements {name}`IO.Process.spawn` on top of libuv.
+Spawning a process is much faster when the parent uses a lot of memory, and a number of bugs are fixed on all platforms, several of them on Windows.
+[#16360](https://github.com/leanprover/lean4/pull/16360) makes {name}`IO.Process.output` and {name}`IO.Process.run` write the input of the child process in a separate task, so they no longer hang when the child writes a lot of output before it has read all of its input.
+The new {name}`IO.Process.binOutput` works with {name}`ByteArray`s instead of strings, for programs whose input or output is not text.
+
+Following the HTML type added in Lean 4.36, the new `#html` command shows an HTML value in the infoview ([#15550](https://github.com/leanprover/lean4/pull/15550)).
+Outside the infoview, as in the output below, the message contains the HTML source:
+
+```lean (name := htmlCmd)
+open Lean in
+#html html%{<p>Lean <b>{"4.37"}</b></p>}
+```
+```leanOutput htmlCmd
+<p>Lean <b>4.37</b></p>
+```
+
+New number-theoretic functions include {name}`Nat.extendedGcd`, which also returns the coefficients of Bézout's identity ([#15160](https://github.com/leanprover/lean4/pull/15160)), modular arithmetic on {name}`UInt64` that does not overflow ({name}`UInt64.mulMod`, {name}`UInt64.powMod` and {name}`UInt64.invMod?`, [#15077](https://github.com/leanprover/lean4/pull/15077)), and {name}`Nat.trailingZeros` ([#15265](https://github.com/leanprover/lean4/pull/15265)):
+
+```lean (name := extendedGcd)
+-- 2 = 240 * (-9) + 46 * 47
+#eval Nat.extendedGcd 240 46
+```
+```leanOutput extendedGcd
+{ gcd := 2, coeffA := -9, coeffB := 47 }
+```
+
+The HTTP library received many fixes for compliance with the HTTP and URI standards ([#16282](https://github.com/leanprover/lean4/pull/16282), [#16328](https://github.com/leanprover/lean4/pull/16328), [#16400](https://github.com/leanprover/lean4/pull/16400), [#16417](https://github.com/leanprover/lean4/pull/16417)), and `Std.Time` can now parse what it formats with the same pattern in many more cases ([#16119](https://github.com/leanprover/lean4/pull/16119), [#16258](https://github.com/leanprover/lean4/pull/16258)).
+
+## Breaking Changes
+
+- [#16147](https://github.com/leanprover/lean4/pull/16147) deprecates the {tactic}`grind` option `splits` in favor of {name Lean.Grind.Config.branches}`branches`, as described above.
+  `splits := 0` still turns case splitting off, and is the same as `branches := 0`.
+  Other values of `splits` are ignored; if a proof needs more case splits than the default allows, use `branches := n`.
+  `grobner (splits := n)` no longer turns on case splitting, so use `grobner (branches := n)` instead.
+
+- [#16208](https://github.com/leanprover/lean4/pull/16208) and [#16235](https://github.com/leanprover/lean4/pull/16235) make the equation lemmas `f.eq_<i>` keep the `have`s and `let`s of the definition instead of inlining their values, which could duplicate them many times.
+  After `rw [f]`, the goal may therefore contain `have`s, and {tactic}`split` cannot split an `if` or `match` whose condition mentions them.
+  Use `dsimp only` after `rw [f]`, or `simp only [f]` instead of `rw [f]`.
+
+- [#14892](https://github.com/leanprover/lean4/pull/14892) redefines {name}`WellFounded.fix` so that it no longer eliminates an accessibility proof into data.
+  Compiled code and the equations of definitions by well-founded recursion are unchanged, but these definitions now depend on the axiom `Classical.choice`, which `#print axioms` reports.
+  The PR also adds {name}`Acc.rec'` and its variants for code that eliminates {name}`Acc` into data, so that such code can move to them before a planned change restricts {name}`Acc.rec` to propositions.
+
+- [#16099](https://github.com/leanprover/lean4/pull/16099) removes the instance `instInhabitedForallOfMonad`, which gave `Inhabited (α → m α)` the default value `pure`.
+  For example, `(default : Nat → Option Nat) 3` is now `none` instead of `some 3`.
+  Code that needs a default function `α → m α` for a type `α` without an `Inhabited` instance now has to provide one.
+
+- [#16404](https://github.com/leanprover/lean4/pull/16404) makes it an error to reassign, in a `finally` block, a `mut` variable that was declared before the `try`.
+  Such assignments used to be silently lost, so they can be removed, or moved after the `try … finally` if the new value is needed.
+  Variables declared inside the `finally` block can still be reassigned.
+
+- [#16418](https://github.com/leanprover/lean4/pull/16418) makes {name}`IO.Process.spawn` throw an error if the command does not exist or cannot be run, or if the working directory does not exist.
+  Previously, on Linux and macOS, the child process exited with code 255 instead, so code that checked for this exit code needs to catch the error.
+  See the PR description for other changes in behavior, especially on Windows.
+
+- [#15740](https://github.com/leanprover/lean4/pull/15740) changes which declaration a dotted name refers to when it could be both a `where` or `let rec` declaration and a field of a local variable.
+  For example, if the structure `Point` has a field `g`, then in `def area (area : Point) : Nat := area.g where g : Nat := 100`, `area.g` now means the field `g` of the parameter `area` instead of the `where` declaration.
+  The PR description lists the other, rarer cases.
+
+- [#15961](https://github.com/leanprover/lean4/pull/15961) removes the `simplifying_assumptions [...]` clause of {tactic}`vcgen`.
+  Use `vcgen [...] simp [...]` instead.
+
+- [#16408](https://github.com/leanprover/lean4/pull/16408) removes a duplicate induction hypothesis from the functional induction principles of functions with nested recursive calls such as `f (f x)`.
+  Proofs that name these hypotheses by position need to drop one name.
+
+- [#16487](https://github.com/leanprover/lean4/pull/16487) makes {name}`Lean.Order.PredTrans` carry a proof of monotonicity.
+  `WP` instances build their transformers with `PredTrans.mk` instead of the anonymous constructor.
+
+- [#15269](https://github.com/leanprover/lean4/pull/15269) changes the definitions of leading and trailing zero counting on bit vectors.
+  Proofs that unfold them can use `BitVec.clz_eq_clzAuxRec` or `BitVec.ctz_eq_reverse_clz` to recover the previous definitions.
 
 # Language
 
