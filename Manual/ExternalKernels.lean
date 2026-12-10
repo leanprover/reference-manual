@@ -345,6 +345,25 @@ There are no predefined expressions.
 }
 ```
 
+```exportFormat "Expr.lit (Literal.byteArrayVal)"
+{
+  "byteArrayVal": string,
+  "ie": ExprIdxDef
+}
+```
+
+A byte array literal, written `b"..."` in Lean, is a value of type {name}`ByteArray`.
+Its {exportField}`byteArrayVal` field lists its bytes as lowercase hexadecimal digits, two per byte, so the empty byte array is `""` and the bytes 0, 255 and 122 are `"00ff7a"`.
+Byte array literals are part of format version 3.2.0.
+
+:::paragraph
+Byte array literals relate to the other terms as follows:
+
+ * A byte array literal is definitionally equal to {name}`ByteArray.mk` applied to the array literal of its bytes, each written as {name}`UInt8.ofNat` applied to a natural number literal.
+ * The bytes of a string literal, that is, its first field, are the byte array literal of its UTF-8 encoding.
+ * The Lean kernel computes `ByteArray.size` and `ByteArray.getAsNat!` on byte array literals directly, just as it computes the arithmetic operations on natural number literals.
+:::
+
 ```exportFormat "Expr.mdata"
 {
   "mdata": {
@@ -516,7 +535,7 @@ This test catches changes to the export format. When it fails, update the descri
 in this chapter before accepting the new output.
 
 The declarations contain one of each kind of name, level, expression, and declaration, apart from
-string literals.
+string and byte array literals.
 -/
 namespace Exported
 
