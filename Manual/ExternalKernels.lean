@@ -182,6 +182,7 @@ Every definition of an index must precede all uses; if an undefined index is enc
 Other integer fields represent integer values.
 They may be de Bruijn indices ({exportField}`bvar`), numeric name components ({exportField}`i`), field indices ({exportField}`idx`), definition heights ({exportField}`regular`), constructor positions ({exportField}`cidx`), or counts ({exportField}`numParams`, {exportField}`numIndices`, {exportField}`numNested`, {exportField}`numFields`, {exportField}`numMotives`, {exportField}`numMinors`, {exportField}`nfields`).
 Natural number literals are encoded as JSON string literals instead of JSON numbers to reduce the risk of parsers truncating values at limits such as $`2^{53}`.
+Byte array literals are encoded as JSON strings of lowercase hexadecimal digits, two per byte.
 
 
 ## Names
@@ -351,18 +352,6 @@ There are no predefined expressions.
   "ie": ExprIdxDef
 }
 ```
-
-A byte array literal, written `b"..."` in Lean, is a value of type {name}`ByteArray`.
-Its {exportField}`byteArrayVal` field lists its bytes as lowercase hexadecimal digits, two per byte, so the empty byte array is `""` and the bytes 0, 255 and 122 are `"00ff7a"`.
-Byte array literals are part of format version 3.2.0.
-
-:::paragraph
-Byte array literals relate to the other terms as follows:
-
- * A byte array literal is definitionally equal to {name}`ByteArray.mk` applied to the array literal of its bytes, each written as {name}`UInt8.ofNat` applied to a natural number literal.
- * The bytes of a string literal, that is, its first field, are the byte array literal of its UTF-8 encoding.
- * The Lean kernel computes `ByteArray.size` and `ByteArray.getAsNat!` on byte array literals directly, just as it computes the arithmetic operations on natural number literals.
-:::
 
 ```exportFormat "Expr.mdata"
 {
