@@ -237,7 +237,7 @@ partial def highlightToml : Syntax → StateM (Option String) Highlighted := fun
   | .node info ``Lake.Toml.unquotedKey elts => srcInfoHl info <$> elts.mapM highlightToml
   -- String values are tokens. Quoted keys use the same literals outside of a `string` node, so
   -- they are styled as keys.
-  | .node info ``Lake.Toml.string #[.node info' k #[.atom _ str]] => do
+  | .node info ``Lake.Toml.string #[.node info' k #[.atom atomInfo str]] => do
     let tok : Highlighted := .token (.string str) str
     let decoded? := if k == ``Lake.Toml.basicString then Lean.Syntax.decodeStrLit str else none
     let hl :=
@@ -246,7 +246,7 @@ partial def highlightToml : Syntax → StateM (Option String) Highlighted := fun
           .link str' tok
         else tok
       else tok
-    return srcInfoHl info <| srcInfoHl info' hl
+    return srcInfoHl info <| srcInfoHl info' <| srcInfoHl atomInfo hl
   | .node info ``Lake.Toml.string elts =>
     srcInfoHl info <$> elts.mapM highlightToml
   | .node info ``Lake.Toml.basicString #[s@(.atom _ str)] =>
@@ -258,10 +258,10 @@ partial def highlightToml : Syntax → StateM (Option String) Highlighted := fun
     else
       srcInfoHl info <$> highlightToml s
   | .node info ``Lake.Toml.boolean elts => srcInfoHl info <$> elts.mapM highlightToml
-  | .node info ``Lake.Toml.true #[.atom _ b] =>
-    pure <| srcInfoHl info <| .token (.bool true) b
-  | .node info ``Lake.Toml.false #[.atom _ b] =>
-    pure <| srcInfoHl info <| .token (.bool false) b
+  | .node info ``Lake.Toml.true #[.atom atomInfo b] =>
+    pure <| srcInfoHl info <| srcInfoHl atomInfo <| .token (.bool true) b
+  | .node info ``Lake.Toml.false #[.atom atomInfo b] =>
+    pure <| srcInfoHl info <| srcInfoHl atomInfo <| .token (.bool false) b
   | .node info ``Lake.Toml.arrayTable #[open1, open2, contents, close1, close2] => do
     let n := getKey ⟨contents⟩
     set n
@@ -280,12 +280,14 @@ partial def highlightToml : Syntax → StateM (Option String) Highlighted := fun
       .tableDelim (← highlightToml close1)
   | .node info ``Lake.Toml.stdTable elts =>
     srcInfoHl info <$> elts.mapM highlightToml
-  | .node info ``Lake.Toml.decInt #[.atom _ n]
-  | .node info ``Lake.Toml.float #[.atom _ n]
-  | .node info ``Lake.Toml.binNum #[.atom _ n]
-  | .node info ``Lake.Toml.octNum #[.atom _ n]
-  | .node info ``Lake.Toml.hexNum #[.atom _ n] => pure <| srcInfoHl info <| .token .num n
-  | .node info ``Lake.Toml.dateTime #[.atom _ d] => pure <| srcInfoHl info <| .text d
+  | .node info ``Lake.Toml.decInt #[.atom atomInfo n]
+  | .node info ``Lake.Toml.float #[.atom atomInfo n]
+  | .node info ``Lake.Toml.binNum #[.atom atomInfo n]
+  | .node info ``Lake.Toml.octNum #[.atom atomInfo n]
+  | .node info ``Lake.Toml.hexNum #[.atom atomInfo n] =>
+    pure <| srcInfoHl info <| srcInfoHl atomInfo <| .token .num n
+  | .node info ``Lake.Toml.dateTime #[.atom atomInfo d] =>
+    pure <| srcInfoHl info <| srcInfoHl atomInfo <| .text d
   | .node info ``Lake.Toml.array elts => srcInfoHl info <$> elts.mapM highlightToml
   | .node info ``Lake.Toml.inlineTable elts => do
     let x ← get
