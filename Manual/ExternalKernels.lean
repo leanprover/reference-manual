@@ -182,6 +182,7 @@ Every definition of an index must precede all uses; if an undefined index is enc
 Other integer fields represent integer values.
 They may be de Bruijn indices ({exportField}`bvar`), numeric name components ({exportField}`i`), field indices ({exportField}`idx`), definition heights ({exportField}`regular`), constructor positions ({exportField}`cidx`), or counts ({exportField}`numParams`, {exportField}`numIndices`, {exportField}`numNested`, {exportField}`numFields`, {exportField}`numMotives`, {exportField}`numMinors`, {exportField}`nfields`).
 Natural number literals are encoded as JSON string literals instead of JSON numbers to reduce the risk of parsers truncating values at limits such as $`2^{53}`.
+Byte array literals are encoded as JSON strings of lowercase hexadecimal digits, two per byte.
 
 
 ## Names
@@ -341,6 +342,13 @@ There are no predefined expressions.
 ```exportFormat "Expr.lit (Literal.strVal)"
 {
   "strVal": string,
+  "ie": ExprIdxDef
+}
+```
+
+```exportFormat "Expr.lit (Literal.byteArrayVal)"
+{
+  "byteArrayVal": string,
   "ie": ExprIdxDef
 }
 ```
@@ -516,7 +524,8 @@ This test catches changes to the export format. When it fails, update the descri
 in this chapter before accepting the new output.
 
 The declarations contain one of each kind of name, level, expression, and declaration, apart from
-string literals.
+string and byte array literals, which are tested separately because they pull in the definitions
+of their types.
 -/
 namespace Exported
 
@@ -539,6 +548,8 @@ opaque two : Nat := nat_lit 2
 private theorem same (p : Prop) (h : p) : p := h
 
 def classOf (r : Nat → Nat → Prop) (n : Nat) : Quot r := Quot.mk r n
+
+def bytes : ByteArray := b"\x00\xff"
 
 /-- Summarizes a JSON value by its fields and the types of its atoms. -/
 partial def shape : Lean.Json → String
@@ -606,4 +617,16 @@ parsed 21 constants
   let stream := IO.FS.Stream.ofBuffer (← IO.mkRef { data := out.toUTF8 })
   let parsed ← LeanExport.parseStream stream
   IO.println s!"parsed {parsed.constOrder.size} constants"
+```
+
+```lean -show
+-- Byte array literals are exported as lowercase hexadecimal strings.
+/-- info: byteArrayVal: "00ff" -/
+#guard_msgs in
+#eval show Lean.CoreM Unit from do
+  let (out, _) ← IO.FS.withIsolatedStreams <|
+    LeanExport.dumpEnv (← Lean.getEnv) (some [``Exported.bytes]) []
+  for line in out.splitOn "\n" |>.filter (· ≠ "") do
+    if let .ok value := (← IO.ofExcept (Lean.Json.parse line)).getObjValAs? String "byteArrayVal" then
+      IO.println s!"byteArrayVal: {value.quote}"
 ```
