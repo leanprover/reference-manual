@@ -161,7 +161,7 @@ Propositions have the following properties:
 
 : Restricted Elimination
 
-  With the exception of {tech}[subsingletons], propositions cannot be eliminated into non-proposition types.
+  With {ref "subsingleton-elimination"}[some exceptions], propositions cannot be eliminated into non-proposition types.
 
 : {deftech (key := "propositional extensionality")}[Extensionality] {index (subterm := "of propositions")}[extensionality]
 
@@ -326,7 +326,7 @@ def Codec.char : Codec where
   encode buf ch := buf.push ch.val
   decode buf i := do
     let v ← buf[i]?
-    if h : v.isValidChar then
+    if h : v.IsValidChar then
       let ch : Char := ⟨v, h⟩
       return (ch, i + 1)
     else

@@ -206,7 +206,7 @@ tag := "nat-api-pow2"
 %%%
 
 
-{docstring Nat.isPowerOfTwo}
+{docstring Nat.IsPowerOfTwo}
 
 {docstring Nat.nextPowerOfTwo}
 
@@ -315,7 +315,7 @@ tag := "nat-api-conversion"
 
 {docstring Nat.toFloat32}
 
-{docstring Nat.isValidChar}
+{docstring Nat.IsValidChar}
 
 {docstring Nat.repr}
 

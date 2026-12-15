@@ -481,7 +481,7 @@ This is not equivalent to C's `sizeof` operator, which instead determines how ma
 The {name}`Char` type is a wrapper around {name}`UInt32` that requires a proof that the wrapped integer represents a Unicode code point.
 This predicate is part of the {name}`UInt32` API.
 
-{docstring UInt32.isValidChar}
+{docstring UInt32.IsValidChar}
 
 {include 2 Manual.BasicTypes.UInt.Comparisons}
 

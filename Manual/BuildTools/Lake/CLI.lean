@@ -26,6 +26,8 @@ tag := "lake-cli"
 
 
 ```lakeHelp
+Lake version 5.0.0-src (Lean version 4.38.0-nightly-2026-12-13)
+
 USAGE:
   lake [OPTIONS] <COMMAND>
 
@@ -78,6 +80,11 @@ BASIC OPTIONS:
   --json, -J            output JSON-formatted results (in `lake query`,
                         `lake check` and `lake comparator`)
   --text                output results as plain text (in `lake query`)
+  --sandbox             run the code of the package and its dependencies
+                        in a sandbox (see SANDBOX)
+  --inadvisably-no-sandbox
+                        run that code without a sandbox even where one was
+                        asked for
 
 OUTPUT OPTIONS:
   --quiet, -q           hide informational logs and the progress indicator
@@ -91,6 +98,51 @@ OUTPUT OPTIONS:
   --wfail               fail build if warnings are logged
                         (same as --fail-level=warning)
 
+SANDBOX:
+  The built-in Lake sandbox can be enabled by either passing `--sandbox`
+  or by setting the environment variable `LAKE_SANDBOX=1`. When enabled the
+  sandbox will isolate Lake commands from most of the system and use a separate
+  local cache if one is configured. Crucially, two Lake commands running in the
+  sandbox in different projects may still influence each other if a local Lake
+  cache is being used. The Lake cache used by the sandbox is however isolated
+  from the one used by the non-sandboxed commands. Furthermore, executing an
+  unsandboxed Lake command in a package that previously executed a sandboxed
+  one is not secure. Using the sandbox requires having `bwrap` (bubblewrap)
+  installed on Linux and nothing additional on MacOS. The is sandbox
+  not supported on Windows.
+
+  The precise guarantees of the sandbox depend on the commands being run
+  as some commands require more access to the system to be sensible.
+
+  The commands for building a package (`lake build`), executing its binaries
+  (`lake exe`), running its tests (`lake test`), running the linter
+  (`lake lint`) running a command in its lake environment (`lake env`),
+  and running its scripts (`lake script`, `lake run`):
+  - generally have read-only access to the entire file system
+  - do not see the home directories, `/run`, `/var`, and `/tmp`
+  - may write to `.lake` and the cache of the sandbox if configured
+  - may run a dependency resolution step that is additionally able to edit
+    `lean-toolchain`, `lake-manifest.json` and has network access. Note that
+    this step can evaluate arbitrary code inside of `lakefile.lean` and
+    potential dependencies with network access. The remaining part of the
+    command does not have network access.
+  Additionally, only Lean's, Lake's and a few common environment variables are
+  kept.
+
+  Updating dependencies (`lake update`) or running `lake build --update` has the
+  same access as the dependency resolution step in a sandboxed build.
+
+  Commands that are expected to interact with the package source, such as
+  `lake lint --record-exceptions`, `lake shake --fix`, and
+  `lake translate-config` additionally get write access to the entire package
+  directory except `.git`.
+
+  `lake new`, `lake init`, `lake cache`, `lake upload` and `lake samply` are
+  not sandboxed. `lake check` and `lake comparator` have a sandbox of their
+  own, which the environment cannot turn off.
+
+  `--inadvisably-no-sandbox` and `LAKE_INADVISABLY_NO_SANDBOX=1` disable the
+  sandbox and take precedence over `--sandbox` and `LAKE_SANDBOX=1`.
 
 See `lake help <command>` for more information on a specific command.
 ```
@@ -226,6 +278,15 @@ Lake itself can be configured with the following environment variables:
   * {envVar +def}`LAKE_NO_CACHE`
   * If true, Lake does not use cached builds from [Reservoir](https://reservoir.lean-lang.org/) or {ref "lake-github"}[GitHub].
     This environment variable can be overridden using the {lakeOpt}`--try-cache` command-line option.
+
+*
+  * {envVar +def}`LAKE_SANDBOX`
+  * If set to `1`, Lake builds and runs the workspace's code in a {ref "lake-comparator-sandbox"}[sandbox], just as with {lakeOpt}`--sandbox`.
+
+*
+  * {envVar +def}`LAKE_INADVISABLY_NO_SANDBOX`
+  * If set to `1`, it overrides {lakeOpt}`--sandbox` or {envVar}`LAKE_SANDBOX`.
+    The code is built and run unsandboxed.
 
 *
   * {envVar +def}`LAKE_ARTIFACT_CACHE`
@@ -366,7 +427,18 @@ Single-character flags cannot be combined; `-HR` is not equivalent to `-H -R`.
 
 : {lakeOptDef flag}`--try-cache`
 
-  attempt to download build caches for supported packages
+  Attempt to download build caches for supported packages.
+
+: {lakeOptDef flag}`--sandbox`
+
+  Configures, builds, and runs the workspace's code in Lake's {ref "lake-comparator-sandbox"}[sandbox].
+  Setting the environment variable {envVar}`LAKE_SANDBOX` to `1` has the same effect.
+
+: {lakeOptDef flag}`--inadvisably-no-sandbox`
+
+  Overrides {lakeOpt}`--sandbox` both {envVar}`LAKE_SANDBOX`, disabling the sandbox.
+  This flag also disables the sandbox that {lake}`check` and {lake}`comparator` use by default.
+  Setting the environment variable {envVar}`LAKE_INADVISABLY_NO_SANDBOX` to `1` disables the sandbox that {lakeOpt}`--sandbox` requests, but does not affect {lake}`check` or {lake}`comparator`.
 
 # Controlling Output
 
@@ -435,6 +507,60 @@ If Lake does find a new toolchain, then it updates the {tech}[workspace]'s `lean
 If {ref "elan"}[Elan] is detected, it will spawn the new Lake process via `elan run` with the same arguments Lake was initially run with.
 If Elan is missing, it will prompt the user to restart Lake manually and exit with a special error code (namely, `4`).
 The Elan executable used by Lake can be configured using the {envVar}`ELAN` environment variable.
+
+
+# Sandboxes
+%%%
+tag := "lake-comparator-sandbox"
+%%%
+
+Lake supports running the majority of its commands in a sandbox on Linux and macOS.
+This sandbox restricts untrusted code's access to files and the network.
+{lake}`comparator` and {lake}`check` run in the sandbox by default.
+*Sandboxing support for other subcommands is currently experimental* and thus requires an explicit opt-in via the {lakeOpt}`--sandbox` flag or by setting {envVar}`LAKE_SANDBOX` to `1`.
+
+If {lakeOpt}`--inadvisably-no-sandbox` is specified, all sandboxing is summarily disabled.
+Setting {envVar}`LAKE_INADVISABLY_NO_SANDBOX` to `1` disables the sandbox for other commands, but not the default sandbox used for {lake}`comparator` and {lake}`check`.
+
+Sandboxing of commands other than {lake}`comparator` and {lake}`check` cannot be combined with {lakeOpt}`--dir` or {lakeOpt}`--file`, so Lake must be run from the appropriate {tech}[workspace].
+{lake}`comparator` and {lake}`check` support {lakeOpt}`--dir` but ignore {lakeOpt}`--file`.
+
+:::paragraph
+On Linux, `bubblewrap` is used, while `sandbox-exec` is used on macOS.
+The sandbox is not available on other operating systems.
+The restrictions are:
+
+* The root filesystem is read-only, so the code may use tools and libraries as usual but not modify the system.
+* Home directories are hidden, so none of the invoking user's files, credentials, or caches are readable.
+  On macOS, `/Volumes` is also hidden.
+* For {lake}`comparator` and {lake}`check`, persistent writes are confined to the project's `.lake` directory.
+  Other commands permit writes only to locations needed to carry out the command; for example, {lake}`update` may update the {tech}[manifest].
+* A temporary directory that does not persist past the run is available on Linux (via `tmpfs`) and macOS (created and discarded by `lake`).
+  The system's default temporary directories in `/tmp` or `/private/var/folders` are hidden from the sandbox.
+* Only dependency resolution has network access, which it needs to fetch `git` dependencies.
+  The build, the export, and any external checkers run without network access.
+:::
+
+Because home directories are hidden, dependencies that can be fetched only with the user's own credentials are unavailable inside the sandbox.
+On Linux, all processes created by the build are terminated when it completes.
+Due to limitations in sandboxing support, child processes may survive the build on macOS.
+
+Sandboxed builds may leave artifacts in Lake's {tech}[build directory].
+Later unsandboxed commands, including {lake}`exe` and {lake}`serve`, may execute code found in these artifacts.
+Thus, before performing unsandboxed actions, the `.lake` directory should be deleted.
+Because separate {tech (key := "local cache")}[local artifact caches] are used for sandboxed and unsandboxed builds, it's not necessary to delete the cache.
+
+Lake updates dependencies prior to builds and in response to explicit {lake}`update` commands.
+Before every sandboxed command, dependency resolution runs in a separate dedicated sandbox that has access to the network.
+Dependency resolution can run arbitrary code in {ref "lake-config-lean"}[Lean-format Lake configuration files] in any package in the workspace.
+If dependency resolution changes the {tech}[toolchain file] to anything other than a newer release or nightly of Lean, then the change is reverted and the command fails.
+If dependency resolution fails, the sandboxed command is generally not executed; {lake}`serve` is an exception to this rule.
+
+The commands {lake}`new`, {lake}`init`, {lake}`upload`, and {lake}`samply`, as well as the cache commands such as {lake}`cache get`, don't run in the sandbox.
+The {lakeOpt}`--sandbox` flag and {envVar}`LAKE_SANDBOX` are *silently ignored* in these subcommands.
+If a {tech (key := "local cache")}[local cache] is configured, sandboxed commands use a separate local cache.
+Non-sandboxed commands can't be affected by sandboxed commands through this cache.
+However, two sandboxed commands in different projects share caches, so they may still influence each other.
 
 
 # Creating Packages
@@ -1078,7 +1204,7 @@ Some reasons to use exports include:
 * Exports may be generated by some means other than {lake}`build`.
 :::
 
-The {lakeOptDef flag}`--inadvisably-no-sandbox` flag runs the build, the export, and the checkers directly, without a sandbox.
+The {lakeOpt}`--inadvisably-no-sandbox` flag runs the build, the export, and the checkers directly, without a sandbox.
 While this makes it possible to run {lake}`comparator` on platforms other than Linux or macOS, the untrusted project's code then runs with all of the invoking user's permissions, so the result is not trustworthy.
 It is intended only for experts who provide isolation by other means.
 
@@ -1279,29 +1405,6 @@ The challenge configuration is a JSON file that contains an object with the foll
 
 :::
 
-## Sandbox
-%%%
-tag := "lake-comparator-sandbox"
-%%%
-
-:::paragraph
-Unless {lakeOpt}`--inadvisably-no-sandbox` is specified, both {lake}`comparator` and {lake}`check` use a sandbox to restrict the untrusted code's access to files and the network.
-On Linux, `bubblewrap` is used, while `sandbox-exec` is used on macOS.
-The restrictions are:
-
-* The root filesystem is read-only, so the code may use tools and libraries as usual but not modify the system.
-* Home directories are hidden, so none of the invoking user's files, credentials, or caches are readable.
-  On macOS, `/Volumes` is also hidden.
-* Persistent writes are confined to the project's `.lake` directory.
-* A temporary directory that does not persist past the run is available on Linux (via `tmpfs`) and macOS (created and discarded by `lake`).
-  The system's default temporary directories in `/tmp` or `/private/var/folders` are hidden from the sandbox.
-* Only dependency resolution has network access, which it needs to fetch `git` dependencies.
-  The build, the export, and any external checkers run without network access.
-:::
-
-Because home directories are hidden, dependencies that can be fetched only with the user's own credentials are unavailable inside the sandbox.
-On Linux, all processes created by the build are terminated when it completes.
-Due to limitations in sandboxing support, child processes may survive the build on macOS.
 
 # Development Tools
 
@@ -1791,6 +1894,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, set the toolchain
   --mappings-only                 only download mappings, delay artifacts
   --force-download                redownload existing files
+  --max-transfers=<n>             parallelize up to n artifacts (default: 100)
 
 Downloads build outputs for packages in the workspace from a remote cache
 service. The cache service used can be specified via the `--service` option.
@@ -1833,7 +1937,7 @@ package fails, Lake will report this and continue on to the next. Once done,
 if any download failed, Lake will exit with a nonzero status code.
 ```
 
-::::lake cache get "[mappings] [\"--max-revs=\" cn] [\"--rev=\" «commit-hash»] [\"--package=\" «name»] [\"--service=\" «name»] [\"--repo=\" «github-repo»] [\"--platform=\" «target-triple»] [\"--toolchain=\"«name»] [\"--scope=\" «remote-scope»] [\"--mappings-only\"] [\"--force-download\"]"
+::::lake cache get "[mappings] [\"--max-revs=\" cn] [\"--rev=\" «commit-hash»] [\"--package=\" «name»] [\"--service=\" «name»] [\"--repo=\" «github-repo»] [\"--platform=\" «target-triple»] [\"--toolchain=\"«name»] [\"--scope=\" «remote-scope»] [\"--mappings-only\"] [\"--force-download\"] [\"--max-transfers=\" n]"
 Downloads build outputs for packages in the workspace from a remote cache service to the local Lake {tech (key:="local cache")}[artifact cache].
 The cache service used can be specified via the {lakeOpt}`--service` option.
 Otherwise, Lake will use the system default, or, if none is configured, Reservoir.
@@ -1867,6 +1971,7 @@ If set to 0, Lake will search the repository's whole history, or as far back as 
 By default, Lake will download both the input-to-output mappings and the output artifacts for packages.
 Using {lakeOptDef option}`--mappings-only` will cause Lake to only download the mappings and delay downloading artifacts until they are needed.
 Using {lakeOptDef option}`--force-download` will redownload existing files.
+Lake transfers up to 100 artifacts in parallel, and {lakeOptDef option}`--max-transfers` sets a different limit.
 
 While downloading, Lake will continue on when a download for an artifact fails or if the download process for a whole package fails.
 However, it will report this and exit with a nonzero status code in such cases.
@@ -1887,6 +1992,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, sets the toolchain
   --platform=<target-triple>      without --scope, sets the platform
   --force-overwrite               overwrite artifacts already in the bucket
+  --max-transfers=<n>             parallelize up to n artifacts (default: 100)
 
 Uploads the input-to-output mappings contained in the specified file along
 with the corresponding output artifacts to a remote cache. The cache service
@@ -1917,12 +2023,14 @@ overwrites any existing file. As such, the command will warn if the work tree
 currently has changes.
 ```
 
-::::lake cache put "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--force-overwrite\"] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»]"
+::::lake cache put "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--force-overwrite\"] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»] [\"--max-transfers=\" n]"
 Uploads the input-to-outputs mappings contained in the specified file along with the corresponding output artifacts to a remote cache.
 By default, the outputs are uploaded for the {tech}[root package].
 The option {lakeOpt}`--package` specifies a different package in the workspace.
 Together with the {lakeOpt}`--package` option of {lake}`build`, this makes it possible to upload the build outputs of a dependency.
 Artifacts that already exist in the cache are not overwritten unless the {lakeOpt}`--force-overwrite` flag is specified.
+By default, Lake uploads up to 100 artifacts in parallel.
+Use the {lakeOpt}`--max-transfers` option specifies a different limit.
 
 The cache service used can be specified via the {lakeOpt}`--service` option.
 If not specified, Lake will use the system default, or error if none is configured.
@@ -2140,6 +2248,7 @@ OPTIONS:
   --toolchain=<name>              without --scope, set the toolchain
   --platform=<target-triple>      without --scope, set the platform
   --force-overwrite               overwrite artifacts already in the bucket
+  --max-transfers=<n>             parallelize up to n artifacts (default: 100)
 
 Works like `lake cache put` but uploads outputs from the staging directory
 instead of the Lake cache.
@@ -2151,7 +2260,7 @@ via `--platform` and `--toolchain` (if needed). Similarly, the source revision
 the outputs correspond to must be manually specified via `--rev`.
 ```
 
-::::lake cache «put-staged» "«staging-directory» \"--rev=\" «commit-hash» [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--force-overwrite\"] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»]"
+::::lake cache «put-staged» "«staging-directory» \"--rev=\" «commit-hash» [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--force-overwrite\"] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»] [\"--max-transfers=\" n]"
 Uploads the mappings and artifacts stored in {lakeMeta}`staging-directory` (e.g., via {lake}`cache stage`) to a remote service.
 This works like {lake}`cache put`, except that the outputs are taken from the staging directory rather than from the Lake {tech (key:="local cache")}[artifact cache].
 
@@ -2159,6 +2268,7 @@ This command does not configure the workspace, so it does not execute arbitrary 
 As a result, the package's platform and toolchain settings are not detected automatically for {lakeOpt}`--repo`, and they must be specified with {lakeOpt}`--platform` and {lakeOpt}`--toolchain` if they are needed.
 
 The Git revision that the outputs correspond to must be specified with {lakeOptDef option}`--rev`.
+As with {lake}`cache put`, {lakeOpt}`--max-transfers` limits the number of artifacts that are uploaded in parallel.
 ::::
 
 
