@@ -1,6 +1,6 @@
-<!-- Generated from commit 99d359c145795d7d68c5b597fd088e643291fdfb at 2026-12-03T22:54:05Z -->
+<!-- Generated from commit 7014a80c19af372fcee9d5165e3c14dc527d34e0 at 2026-12-15T14:43:39Z -->
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-AsaUHx2GGwT8S2aVE13iSnSQSklcmChiPt86fLVkjuM=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
+<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
     const {
         protocol: proto,
         host: hostName,
@@ -2455,360 +2455,7 @@ a.technical-term:hover {
 .c .type { font-weight: 600; }
 .c .kw { font-weight: 600; }
 .c .comment { font-style: italic; }
-</style><style>
-.namedocs.warn { border-color: #cc3333; }
-.namedocs.warn > .label { border-color: #cc3333; color: #a02020; }
-.namedocs.warn > .text { border-top: none; }
-</style><script>window.versoLoadDocData = () => (fetch("-verso-docs.json").then((resp) => resp.json()));
-window.onload = async () => {
-    /**
-     * @param {Element} tactic
-     * @returns {HTMLInputElement | null}
-     */
-    function tacticToggle(tactic) {
-        const toggle = tactic.querySelector(":scope > input.tactic-toggle");
-        return toggle instanceof HTMLInputElement ? toggle : null;
-    }
-
-    // Don't show hovers inside of closed tactic states
-    /** @param {Element} elem */
-    function blockedByTactic(elem) {
-        let parent = elem.parentElement;
-        while (parent) {
-            if (parent.classList.contains("tactic")) {
-                const toggle = tacticToggle(parent);
-                if (toggle) {
-                    return !toggle.checked;
-                }
-            }
-            parent = parent.parentElement;
-        }
-        return false;
-    }
-
-    // The innermost element under the pointer, used to show only the most specific hover
-    /** @type {Element | null} */
-    let hoverTarget = null;
-    document.addEventListener(
-        "mouseover",
-        (e) => {
-            hoverTarget = e.target instanceof Element ? e.target : null;
-        },
-        true,
-    );
-
-    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
-    /** @type {Set<HTMLElement>} */
-    const visibleTippies = new Set();
-    /** @param {Element} elem */
-    function blockedByTippy(elem) {
-        for (const ref of visibleTippies) {
-            if (!ref.contains(elem) && !elem.contains(ref)) return true;
-        }
-        return false;
-    }
-
-    // Whether the element's tooltip would have content to show. Content nested in a
-    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
-    // not a tippy instance is currently attached to it.
-    /** @param {HTMLElement} el */
-    function showsContent(el) {
-        if (!el._tippy) return false;
-        if (el.classList.contains("tactic")) {
-            const toggle = tacticToggle(el);
-            return !!toggle && !toggle.checked;
-        }
-        return (
-            (!!el.querySelector(".hover-info") || "versoHover" in el.dataset) &&
-            !blockedByTactic(el)
-        );
-    }
-
-    // The nearest enclosing element whose tooltip has content
-    /**
-     * @param {Element | null} el
-     * @returns {HTMLElement | null}
-     */
-    function innermostShowable(el) {
-        while (el) {
-            if (el instanceof HTMLElement && showsContent(el)) return el;
-            el = el.parentElement;
-        }
-        return null;
-    }
-
-    // Binding highlights via event delegation with cached lookups
-    /** @type {Map<string, Element[]>} */
-    const bindingCache = new Map(); // context+binding -> [token elements]
-    /** @type {Element[]} */
-    let highlightedTokens = [];
-    /**
-     * @param {string | undefined} context
-     * @param {string} binding
-     */
-    function getBindingTokens(context, binding) {
-        const key = `${context}\0${binding}`;
-        let tokens = bindingCache.get(key);
-        if (!tokens) {
-            tokens = [];
-            for (const example of document.querySelectorAll(".hl.lean")) {
-                if (example instanceof HTMLElement && example.dataset["leanContext"] === context) {
-                    for (const tok of example.querySelectorAll(
-                        `.token[data-binding="${CSS.escape(binding)}"]`,
-                    )) {
-                        tokens.push(tok);
-                    }
-                }
-            }
-            bindingCache.set(key, tokens);
-        }
-        return tokens;
-    }
-    /**
-     * @param {Event} event
-     * @returns {HTMLElement | null}
-     */
-    function eventToken(event) {
-        const token = event.target instanceof Element ? event.target.closest(".token") : null;
-        return token instanceof HTMLElement ? token : null;
-    }
-    for (const container of document.querySelectorAll(".hl.lean")) {
-        if (!(container instanceof HTMLElement)) continue;
-        container.addEventListener("mouseover", (event) => {
-            const c = eventToken(event);
-            const binding = c?.dataset["binding"];
-            if (!c || !binding || !container.contains(c)) return;
-            if (blockedByTactic(c)) return;
-            const tokens = getBindingTokens(container.dataset["leanContext"], binding);
-            for (const tok of tokens) {
-                tok.classList.add("binding-hl");
-            }
-            highlightedTokens = tokens;
-        });
-        container.addEventListener("mouseout", (event) => {
-            const c = eventToken(event);
-            if (!c || !container.contains(c)) return;
-            for (const tok of highlightedTokens) {
-                tok.classList.remove("binding-hl");
-            }
-            highlightedTokens = [];
-        });
-    }
-    // Add hovers
-    const versoDocData = await window.versoLoadDocData();
-
-    /** @param {Element} element */
-    function hideParentTooltips(element) {
-        let parent = element.parentElement;
-        while (parent) {
-            const tippyInstance = parent._tippy;
-            if (tippyInstance) {
-                tippyInstance.hide();
-            }
-            parent = parent.parentElement;
-        }
-    }
-
-    /** @param {Element} element */
-    function hideDescendantTooltips(element) {
-        for (const ref of visibleTippies) {
-            if (ref !== element && element.contains(ref)) {
-                ref._tippy?.hide();
-            }
-        }
-    }
-
-    // Renders the documentation for a hover ID from the doc table
-    /** @param {string} hoverId */
-    function docHoverContent(hoverId) {
-        const info = document.createElement("span");
-        info.className = "hover-info";
-        info.style.display = "block";
-        const data = versoDocData[hoverId];
-        if (data) {
-            /* Verso generated the HTML from the Markdown at site build time. */
-            const parsed = new DOMParser().parseFromString(data, "text/html");
-            info.append(...parsed.body.childNodes);
-            if (typeof versoRenderMath === "function") versoRenderMath(info);
-        } else {
-            info.textContent = `Failed to load doc ID: ${hoverId}`;
-        }
-        return info;
-    }
-
-    /** @type {TippyProps} */
-    const defaultTippyProps = {
-        /* theme: "lean", */
-        maxWidth: "none",
-        appendTo: () => document.body,
-        interactive: true,
-        delay: [100, null],
-        /* ignoreAttributes: true, */
-        followCursor: "initial",
-        onShow(inst) {
-            const ref = inst.reference;
-            if (ref.className === "tactic") {
-                const toggle = tacticToggle(ref);
-                if (toggle && toggle.checked) {
-                    return false;
-                }
-            } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
-                if (blockedByTactic(ref)) {
-                    return false;
-                }
-            } else {
-                // Nothing to show here!
-                return false;
-            }
-            // Show only the most specific hover under the pointer
-            if (
-                hoverTarget &&
-                ref.contains(hoverTarget) &&
-                innermostShowable(hoverTarget) !== ref
-            ) {
-                return false;
-            }
-            hideParentTooltips(ref);
-            hideDescendantTooltips(ref);
-            return !blockedByTippy(ref);
-        },
-        onShown(inst) {
-            visibleTippies.add(inst.reference);
-        },
-        onHidden(inst) {
-            visibleTippies.delete(inst.reference);
-        },
-        content(tgt) {
-            const content = document.createElement("span");
-            if (tgt.className === "tactic") {
-                const state = tgt.querySelector(":scope > .tactic-state")?.cloneNode(true);
-                if (state instanceof HTMLElement) {
-                    state.style.display = "block";
-                    content.appendChild(state);
-                }
-                content.style.display = "block";
-                content.className = "hl lean popup";
-            } else {
-                content.className = "hl lean";
-                content.style.display = "block";
-                content.style.maxHeight = "300px";
-                content.style.overflowY = "auto";
-                content.style.overflowX = "hidden";
-                // Messages come from the inline hover-info; documentation comes from the doc
-                // table. An element with both (a message span sharing a documented token's
-                // extent) shows both in one tooltip.
-                const hoverId = tgt.dataset["versoHover"];
-                const hoverInfo = tgt.querySelector(".hover-info");
-                if (hoverInfo) {
-                    content.appendChild(hoverInfo.cloneNode(true));
-                }
-                if (hoverId) {
-                    content.appendChild(docHoverContent(hoverId));
-                }
-                if (hoverInfo && hoverId) {
-                    content.classList.add("mixed");
-                }
-                const extraLinks =
-                    tgt.dataset["versoLinks"] || tgt.parentElement?.dataset["versoLinks"];
-                if (extraLinks) {
-                    try {
-                        /** @type {{href: string, long: string, short: string}[]} */
-                        const extras = JSON.parse(extraLinks);
-                        const links = document.createElement("ul");
-                        links.className = "extra-doc-links";
-                        extras.forEach((l) => {
-                            const li = document.createElement("li");
-                            const a = document.createElement("a");
-                            a.href = l.href;
-                            a.title = l.long;
-                            a.textContent = l.short;
-                            li.appendChild(a);
-                            links.appendChild(li);
-                        });
-                        content.appendChild(links);
-                    } catch (error) {
-                        console.error(error);
-                    }
-                }
-            }
-            return content;
-        },
-    };
-
-    document
-        .querySelectorAll(
-            ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort",
-        )
-        .forEach((element) => {
-            element.setAttribute("data-tippy-theme", "lean");
-        });
-    document.querySelectorAll(".hl.lean .has-info.warning").forEach((element) => {
-        element.setAttribute("data-tippy-theme", "warning message");
-    });
-    document.querySelectorAll(".hl.lean .has-info.information").forEach((element) => {
-        element.setAttribute("data-tippy-theme", "info message");
-    });
-    document.querySelectorAll(".hl.lean .has-info.error").forEach((element) => {
-        element.setAttribute("data-tippy-theme", "error message");
-    });
-    document.querySelectorAll(".hl.lean .tactic").forEach((element) => {
-        element.setAttribute("data-tippy-theme", "tactic");
-    });
-    // Skip tokens inside closed tactics — they interfere with tactic tippys
-    /** @type {Set<Element>} */
-    const closedTactics = new Set();
-    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
-        const toggle = tacticToggle(tactic);
-        if (toggle && !toggle.checked) closedTactics.add(tactic);
-    });
-    /** @param {Element} el */
-    function isInsideClosedTactic(el) {
-        const tactic = el.closest(".tactic");
-        return tactic !== null && tactic !== el && closedTactics.has(tactic);
-    }
-
-    const tokenSelector =
-        ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort";
-    tippy(
-        Array.from(document.querySelectorAll(tokenSelector)).filter(
-            (el) => !isInsideClosedTactic(el),
-        ),
-        defaultTippyProps,
-    );
-
-    // Create/destroy token tippys when tactic checkbox toggles
-    const tacticTippySelector =
-        ".const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort";
-    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
-        const toggle = tacticToggle(tactic);
-        if (toggle)
-            toggle.addEventListener("change", () => {
-                if (toggle.checked) {
-                    closedTactics.delete(tactic);
-                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
-                        if (!el._tippy) {
-                            tippy(el, defaultTippyProps);
-                        }
-                    });
-                } else {
-                    closedTactics.add(tactic);
-                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
-                        if (el._tippy) el._tippy.destroy();
-                    });
-                }
-                // The toggle changes which element's tooltip belongs to the pointer's position,
-                // but the pointer stays put, so no hover event announces the change. Show the
-                // right tooltip once the click that flipped the toggle has hidden the old one.
-                setTimeout(() => {
-                    if (hoverTarget && hoverTarget.isConnected) {
-                        const showable = innermostShowable(hoverTarget);
-                        if (showable && showable._tippy) showable._tippy.show();
-                    }
-                }, 0);
-            });
-    });
-};
-</script><script>(() => {
+</style><script>(() => {
     const setupHover = () => {
         document.querySelectorAll(".marginalia-reference").forEach((reference) => {
             const noteId = reference.querySelector("[aria-details]")?.getAttribute("aria-details");
@@ -3036,10 +2683,365 @@ window.addEventListener("load", () => {
     }
   });
 });
+</script><script>window.versoLoadDocData = () => (fetch("-verso-docs.json").then((resp) => resp.json()));
+window.onload = async () => {
+    /**
+     * @param {Element} tactic
+     * @returns {HTMLInputElement | null}
+     */
+    function tacticToggle(tactic) {
+        const toggle = tactic.querySelector(":scope > input.tactic-toggle");
+        return toggle instanceof HTMLInputElement ? toggle : null;
+    }
+
+    // Don't show hovers inside of closed tactic states
+    /** @param {Element} elem */
+    function blockedByTactic(elem) {
+        let parent = elem.parentElement;
+        while (parent) {
+            if (parent.classList.contains("tactic")) {
+                const toggle = tacticToggle(parent);
+                if (toggle) {
+                    return !toggle.checked;
+                }
+            }
+            parent = parent.parentElement;
+        }
+        return false;
+    }
+
+    // The innermost element under the pointer, used to show only the most specific hover
+    /** @type {Element | null} */
+    let hoverTarget = null;
+    document.addEventListener(
+        "mouseover",
+        (e) => {
+            hoverTarget = e.target instanceof Element ? e.target : null;
+        },
+        true,
+    );
+
+    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
+    /** @type {Set<HTMLElement>} */
+    const visibleTippies = new Set();
+    /** @param {Element} elem */
+    function blockedByTippy(elem) {
+        for (const ref of visibleTippies) {
+            if (!ref.contains(elem) && !elem.contains(ref)) return true;
+        }
+        return false;
+    }
+
+    // Whether the element's tooltip would have content to show. Content nested in a
+    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
+    // not a tippy instance is currently attached to it.
+    /** @param {HTMLElement} el */
+    function showsContent(el) {
+        if (!el._tippy) return false;
+        if (el.classList.contains("tactic")) {
+            const toggle = tacticToggle(el);
+            return !!toggle && !toggle.checked;
+        }
+        return (
+            (!!el.querySelector(".hover-info") || "versoHover" in el.dataset) &&
+            !blockedByTactic(el)
+        );
+    }
+
+    // The nearest enclosing element whose tooltip has content
+    /**
+     * @param {Element | null} el
+     * @returns {HTMLElement | null}
+     */
+    function innermostShowable(el) {
+        while (el) {
+            if (el instanceof HTMLElement && showsContent(el)) return el;
+            el = el.parentElement;
+        }
+        return null;
+    }
+
+    // Binding highlights via event delegation with cached lookups
+    /** @type {Map<string, Element[]>} */
+    const bindingCache = new Map(); // context+binding -> [token elements]
+    /** @type {Element[]} */
+    let highlightedTokens = [];
+    /**
+     * @param {string | undefined} context
+     * @param {string} binding
+     */
+    function getBindingTokens(context, binding) {
+        const key = `${context}\0${binding}`;
+        let tokens = bindingCache.get(key);
+        if (!tokens) {
+            tokens = [];
+            for (const example of document.querySelectorAll(".hl.lean")) {
+                if (example instanceof HTMLElement && example.dataset["leanContext"] === context) {
+                    for (const tok of example.querySelectorAll(
+                        `.token[data-binding="${CSS.escape(binding)}"]`,
+                    )) {
+                        tokens.push(tok);
+                    }
+                }
+            }
+            bindingCache.set(key, tokens);
+        }
+        return tokens;
+    }
+    /**
+     * @param {Event} event
+     * @returns {HTMLElement | null}
+     */
+    function eventToken(event) {
+        const token = event.target instanceof Element ? event.target.closest(".token") : null;
+        return token instanceof HTMLElement ? token : null;
+    }
+    for (const container of document.querySelectorAll(".hl.lean")) {
+        if (!(container instanceof HTMLElement)) continue;
+        container.addEventListener("mouseover", (event) => {
+            const c = eventToken(event);
+            const binding = c?.dataset["binding"];
+            if (!c || !binding || !container.contains(c)) return;
+            if (blockedByTactic(c)) return;
+            const tokens = getBindingTokens(container.dataset["leanContext"], binding);
+            for (const tok of tokens) {
+                tok.classList.add("binding-hl");
+            }
+            highlightedTokens = tokens;
+        });
+        container.addEventListener("mouseout", (event) => {
+            const c = eventToken(event);
+            if (!c || !container.contains(c)) return;
+            for (const tok of highlightedTokens) {
+                tok.classList.remove("binding-hl");
+            }
+            highlightedTokens = [];
+        });
+    }
+    // Add hovers
+    // Leaving the page while the hover data loads aborts the fetch.
+    const loadedDocData = await window.versoLoadDocData().catch((error) => {
+        console.error("Failed to load hover data:", error);
+        return null;
+    });
+    if (!loadedDocData) return;
+    const versoDocData = loadedDocData;
+
+    /** @param {Element} element */
+    function hideParentTooltips(element) {
+        let parent = element.parentElement;
+        while (parent) {
+            const tippyInstance = parent._tippy;
+            if (tippyInstance) {
+                tippyInstance.hide();
+            }
+            parent = parent.parentElement;
+        }
+    }
+
+    /** @param {Element} element */
+    function hideDescendantTooltips(element) {
+        for (const ref of visibleTippies) {
+            if (ref !== element && element.contains(ref)) {
+                ref._tippy?.hide();
+            }
+        }
+    }
+
+    // Renders the documentation for a hover ID from the doc table
+    /** @param {string} hoverId */
+    function docHoverContent(hoverId) {
+        const info = document.createElement("span");
+        info.className = "hover-info";
+        info.style.display = "block";
+        const data = versoDocData[hoverId];
+        if (data) {
+            /* Verso generated the HTML from the Markdown at site build time. */
+            const parsed = new DOMParser().parseFromString(data, "text/html");
+            info.append(...parsed.body.childNodes);
+            if (typeof versoRenderMath === "function") versoRenderMath(info);
+        } else {
+            info.textContent = `Failed to load doc ID: ${hoverId}`;
+        }
+        return info;
+    }
+
+    /** @type {TippyProps} */
+    const defaultTippyProps = {
+        /* theme: "lean", */
+        maxWidth: "none",
+        appendTo: () => document.body,
+        interactive: true,
+        delay: [100, null],
+        /* ignoreAttributes: true, */
+        followCursor: "initial",
+        onShow(inst) {
+            const ref = inst.reference;
+            if (ref.className === "tactic") {
+                const toggle = tacticToggle(ref);
+                if (toggle && toggle.checked) {
+                    return false;
+                }
+            } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
+                if (blockedByTactic(ref)) {
+                    return false;
+                }
+            } else {
+                // Nothing to show here!
+                return false;
+            }
+            // Show only the most specific hover under the pointer
+            if (
+                hoverTarget &&
+                ref.contains(hoverTarget) &&
+                innermostShowable(hoverTarget) !== ref
+            ) {
+                return false;
+            }
+            hideParentTooltips(ref);
+            hideDescendantTooltips(ref);
+            return !blockedByTippy(ref);
+        },
+        onShown(inst) {
+            visibleTippies.add(inst.reference);
+        },
+        onHidden(inst) {
+            visibleTippies.delete(inst.reference);
+        },
+        content(tgt) {
+            const content = document.createElement("span");
+            if (tgt.className === "tactic") {
+                const state = tgt.querySelector(":scope > .tactic-state")?.cloneNode(true);
+                if (state instanceof HTMLElement) {
+                    state.style.display = "block";
+                    content.appendChild(state);
+                }
+                content.style.display = "block";
+                content.className = "hl lean popup";
+            } else {
+                content.className = "hl lean";
+                content.style.display = "block";
+                content.style.maxHeight = "300px";
+                content.style.overflowY = "auto";
+                content.style.overflowX = "hidden";
+                // Messages come from the inline hover-info; documentation comes from the doc
+                // table. An element with both (a message span sharing a documented token's
+                // extent) shows both in one tooltip.
+                const hoverId = tgt.dataset["versoHover"];
+                const hoverInfo = tgt.querySelector(".hover-info");
+                if (hoverInfo) {
+                    content.appendChild(hoverInfo.cloneNode(true));
+                }
+                if (hoverId) {
+                    content.appendChild(docHoverContent(hoverId));
+                }
+                if (hoverInfo && hoverId) {
+                    content.classList.add("mixed");
+                }
+                const extraLinks =
+                    tgt.dataset["versoLinks"] || tgt.parentElement?.dataset["versoLinks"];
+                if (extraLinks) {
+                    try {
+                        /** @type {{href: string, long: string, short: string}[]} */
+                        const extras = JSON.parse(extraLinks);
+                        const links = document.createElement("ul");
+                        links.className = "extra-doc-links";
+                        extras.forEach((l) => {
+                            const li = document.createElement("li");
+                            const a = document.createElement("a");
+                            a.href = l.href;
+                            a.title = l.long;
+                            a.textContent = l.short;
+                            li.appendChild(a);
+                            links.appendChild(li);
+                        });
+                        content.appendChild(links);
+                    } catch (error) {
+                        console.error(error);
+                    }
+                }
+            }
+            return content;
+        },
+    };
+
+    document
+        .querySelectorAll(
+            ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort",
+        )
+        .forEach((element) => {
+            element.setAttribute("data-tippy-theme", "lean");
+        });
+    document.querySelectorAll(".hl.lean .has-info.warning").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "warning message");
+    });
+    document.querySelectorAll(".hl.lean .has-info.information").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "info message");
+    });
+    document.querySelectorAll(".hl.lean .has-info.error").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "error message");
+    });
+    document.querySelectorAll(".hl.lean .tactic").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "tactic");
+    });
+    // Skip tokens inside closed tactics — they interfere with tactic tippys
+    /** @type {Set<Element>} */
+    const closedTactics = new Set();
+    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
+        const toggle = tacticToggle(tactic);
+        if (toggle && !toggle.checked) closedTactics.add(tactic);
+    });
+    /** @param {Element} el */
+    function isInsideClosedTactic(el) {
+        const tactic = el.closest(".tactic");
+        return tactic !== null && tactic !== el && closedTactics.has(tactic);
+    }
+
+    const tokenSelector =
+        ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort";
+    tippy(
+        Array.from(document.querySelectorAll(tokenSelector)).filter(
+            (el) => !isInsideClosedTactic(el),
+        ),
+        defaultTippyProps,
+    );
+
+    // Create/destroy token tippys when tactic checkbox toggles
+    const tacticTippySelector =
+        ".const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort";
+    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
+        const toggle = tacticToggle(tactic);
+        if (toggle)
+            toggle.addEventListener("change", () => {
+                if (toggle.checked) {
+                    closedTactics.delete(tactic);
+                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
+                        if (!el._tippy) {
+                            tippy(el, defaultTippyProps);
+                        }
+                    });
+                } else {
+                    closedTactics.add(tactic);
+                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
+                        if (el._tippy) el._tippy.destroy();
+                    });
+                }
+                // The toggle changes which element's tooltip belongs to the pointer's position,
+                // but the pointer stays put, so no hover event announces the change. Show the
+                // right tooltip once the click that flipped the toggle has hidden the old one.
+                setTimeout(() => {
+                    if (hoverTarget && hoverTarget.isConnected) {
+                        const showable = innermostShowable(hoverTarget);
+                        if (showable && showable._tippy) showable._tippy.show();
+                    }
+                }, 0);
+            });
+    });
+};
 </script><script async src="https://plausible.io/js/pa-RTua_4FfKHhfAvAc3liZd.js"></script><script>
       window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
       plausible.init()
-    </script><script src="static/metadata.js"></script><script src="static/print.js"></script><link rel="stylesheet" href="static/colors.css"/><link rel="stylesheet" href="static/theme.css"/><link rel="stylesheet" href="static/print.css"/><link rel="stylesheet" href="static/fonts/source-serif/source-serif-text.css"/><link rel="stylesheet" href="static/fonts/source-code-pro/source-code-pro.css"/><link rel="stylesheet" href="static/fonts/source-sans/source-sans-3.css"/><link rel="stylesheet" href="static/fonts/noto-sans-mono/noto-sans-mono.css"/></head><body><header><div class="header-logo-wrapper"><a href id="logo"><img src="static/lean_logo.svg"/></a></div><div class="header-title-wrapper"><a href class="header-title"><h1>The Lean Language Reference</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>The Lean Language Reference</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Introduction/#introduction">Introduction</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Elaboration-and-Compilation/#The-Lean-Language-Reference--Elaboration-and-Compilation">Elaboration and Compilation</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Interacting-with-Lean/#interaction">Interacting with Lean</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="The-Type-System/#type-system">The Type System</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="Source-Files-and-Modules/#files">Source Files and Modules</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Namespaces-and-Sections/#namespaces-sections">Namespaces and Sections</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="Definitions/#definitions">Definitions</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="Axioms/#axioms">Axioms</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Attributes/#attributes">Attributes</a></td></tr><tr class="numbered"><td class="num">10.</td><td><a href="Type-Classes/#type-classes">Type Classes</a></td></tr><tr class="numbered"><td class="num">11.</td><td><a href="Coercions/#coercions">Coercions</a></td></tr><tr class="numbered"><td class="num">12.</td><td><a href="Run-Time-Code/#runtime">Run-Time Code</a></td></tr><tr class="numbered"><td class="num">13.</td><td><a href="Terms/#terms">Terms</a></td></tr><tr class="numbered"><td class="num">14.</td><td><a href="Tactic-Proofs/#tactics">Tactic Proofs</a></td></tr><tr class="numbered"><td class="num">15.</td><td><a href="The-Simplifier/#the-simplifier">The Simplifier</a></td></tr><tr class="numbered"><td class="num">16.</td><td><a href="The--grind--tactic/#grind-tactic">The <code>grind</code> tactic</a></td></tr><tr class="numbered"><td class="num">17.</td><td><a href="The--vcgen--tactic/#vcgen-tactic">The <code>vcgen</code> tactic</a></td></tr><tr class="numbered"><td class="num">18.</td><td><a href="The--mvcgen--tactic/#mvcgen-tactic">The <code>mvcgen</code> tactic</a></td></tr><tr class="numbered"><td class="num">19.</td><td><a href="Functors___-Monads-and--do--Notation/#monads-and-do">Functors, Monads and <code>do</code>-Notation</a></td></tr><tr class="numbered"><td class="num">20.</td><td><a href="Basic-Propositions/#basic-props">Basic Propositions</a></td></tr><tr class="numbered"><td class="num">21.</td><td><a href="Basic-Types/#basic-types">Basic Types</a></td></tr><tr class="numbered"><td class="num">22.</td><td><a href="IO/#io">IO</a></td></tr><tr class="numbered"><td class="num">23.</td><td><a href="Iterators/#iterators">Iterators</a></td></tr><tr class="numbered"><td class="num">24.</td><td><a href="Lean-as-a-Library/#lean-as-a-library">Lean as a Library</a></td></tr><tr class="numbered"><td class="num">25.</td><td><a href="Notations-and-Macros/#language-extension">Notations and Macros</a></td></tr><tr class="current numbered"><td class="num">26.</td><td><a href="Build-Tools-and-Distribution/#build-tools-and-distribution">Build Tools and Distribution</a></td></tr><tr class="numbered"><td class="num">27.</td><td><a href="Linters-and-Code-Quality/#linters">Linters and Code Quality</a></td></tr><tr class="numbered"><td class="num">28.</td><td><a href="External-Kernels/#external-kernels">External Kernels</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="ValidatingProofs/#validating-proofs">Validating a Lean Proof</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Error-Explanations/#The-Lean-Language-Reference--Error-Explanations">Error Explanations</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/#release-notes">Release Notes</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="platforms/#platforms">Supported Platforms</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="the-index/#The-Lean-Language-Reference--Index">Index</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-build-tools-and-distribution" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-build-tools-and-distribution" checked="checked"/></label><span class="number">26.</span> <span class><a href="Build-Tools-and-Distribution/#build-tools-and-distribution">Build Tools and Distribution</a></span></div><table><tr class="numbered"><td class="num">26.1.</td><td><a href="Build-Tools-and-Distribution/Lake/#lake">Lake</a></td></tr><tr class="current numbered"><td class="num">26.2.</td><td><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan">Managing Toolchains with Elan</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-elan" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-elan" checked="checked"/></label><span class="number">26.2.</span> <span class="current"><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan">Managing Toolchains with Elan</a></span></div><ol><li><span class="header head-1"><span class="level-num">1.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-toolchain-versions">Selecting Toolchains</a></span></li><li><span class="header head-2"><span class="level-num">1.1.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-channels">Toolchain Identifiers</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#GH_TOKEN"><code>GH_TOKEN</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#GITHUB_TOKEN"><code>GITHUB_TOKEN</code></a></li><li><span class="header head-2"><span class="level-num">1.2.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-toolchain-config">Determining the Current Toolchain</a></span></li><li><span class="header head-1"><span class="level-num">2.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-dir">Toolchain Locations</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#ELAN_HOME"><code>ELAN_HOME</code></a></li><li><span class="header head-1"><span class="level-num">3.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-cli">Command-Line Interface</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--help"><code>--help</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag-h"><code>-h</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--verbose"><code>--verbose</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag-v"><code>-v</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--version"><code>--version</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag-V"><code>-V</code></a></li><li><span class="header head-2"><span class="level-num">3.1.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-show">Querying Toolchains</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#show-next"><code>elan show</code></a></li><li><span class="header head-2"><span class="level-num">3.2.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-default">Setting the Default Toolchain</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#default"><code>elan default</code></a></li><li><span class="header head-2"><span class="level-num">3.3.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-toolchain">Managing Installed Toolchains</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-list"><code>elan toolchain list</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-install"><code>elan toolchain install</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-uninstall"><code>elan toolchain uninstall</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-link"><code>elan toolchain link</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-gc"><code>elan toolchain gc</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--delete"><code>--delete</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--json"><code>--json</code></a></li><li><span class="header head-2"><span class="level-num">3.4.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-override">Managing Directory Overrides</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-list"><code>elan override list</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-set"><code>elan override set</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-unset"><code>elan override unset</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--nonexistent"><code>--nonexistent</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-option--path"><code>--path</code></a></li><li><span class="header head-2"><span class="level-num">3.5.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-run">Running Tools and Commands</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#run"><code>elan run</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--install"><code>--install</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#which"><code>elan which</code></a></li><li><span class="header head-2"><span class="level-num">3.6.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-self">Managing Elan</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#self-update"><code>elan self update</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#self-uninstall"><code>elan self uninstall</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#completions"><code>elan completions</code></a></li></ol></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/leanprover/reference-manual">Source Code</a></li><li><a href="https://github.com/leanprover/reference-manual/issues">Report Issues</a></li></ul></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Build-Tools-and-Distribution/Lake/#lake" rel="prev" title="26.1. Lake"><span class="arrow">←</span><span class="where">26.1. Lake</span></a><a class="local-button active" href="Linters-and-Code-Quality/#linters" rel="next" title="27. Linters and Code Quality"><span class="where">27. Linters and Code Quality</span><span class="arrow">→</span></a></nav><section><h1 id="elan">26.2. Managing Toolchains with Elan<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan" title="Permalink">🔗</a></span></h1><p>Elan is the Lean toolchain manager.
+    </script><script src="static/metadata.js"></script><script src="static/print.js"></script><link rel="stylesheet" href="static/colors.css"/><link rel="stylesheet" href="static/theme.css"/><link rel="stylesheet" href="static/print.css"/><link rel="stylesheet" href="static/fonts/source-serif/source-serif-text.css"/><link rel="stylesheet" href="static/fonts/source-code-pro/source-code-pro.css"/><link rel="stylesheet" href="static/fonts/source-sans/source-sans-3.css"/><link rel="stylesheet" href="static/fonts/noto-sans-mono/noto-sans-mono.css"/></head><body><header><div class="header-logo-wrapper"><a href id="logo"><img src="static/lean_logo.svg"/></a></div><div class="header-title-wrapper"><a href class="header-title"><h1>The Lean Language Reference</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>The Lean Language Reference</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Introduction/#introduction">Introduction</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Elaboration-and-Compilation/#The-Lean-Language-Reference--Elaboration-and-Compilation">Elaboration and Compilation</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Interacting-with-Lean/#interaction">Interacting with Lean</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="The-Type-System/#type-system">The Type System</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="Source-Files-and-Modules/#files">Source Files and Modules</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Namespaces-and-Sections/#namespaces-sections">Namespaces and Sections</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="Definitions/#definitions">Definitions</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="Axioms/#axioms">Axioms</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Attributes/#attributes">Attributes</a></td></tr><tr class="numbered"><td class="num">10.</td><td><a href="Type-Classes/#type-classes">Type Classes</a></td></tr><tr class="numbered"><td class="num">11.</td><td><a href="Coercions/#coercions">Coercions</a></td></tr><tr class="numbered"><td class="num">12.</td><td><a href="Run-Time-Code/#runtime">Run-Time Code</a></td></tr><tr class="numbered"><td class="num">13.</td><td><a href="Terms/#terms">Terms</a></td></tr><tr class="numbered"><td class="num">14.</td><td><a href="Tactic-Proofs/#tactics">Tactic Proofs</a></td></tr><tr class="numbered"><td class="num">15.</td><td><a href="The-Simplifier/#the-simplifier">The Simplifier</a></td></tr><tr class="numbered"><td class="num">16.</td><td><a href="The--grind--tactic/#grind-tactic">The <code>grind</code> tactic</a></td></tr><tr class="numbered"><td class="num">17.</td><td><a href="The--vcgen--tactic/#vcgen-tactic">The <code>vcgen</code> tactic</a></td></tr><tr class="numbered"><td class="num">18.</td><td><a href="The--mvcgen--tactic/#mvcgen-tactic">The <code>mvcgen</code> tactic</a></td></tr><tr class="numbered"><td class="num">19.</td><td><a href="Functors___-Monads-and--do--Notation/#monads-and-do">Functors, Monads and <code>do</code>-Notation</a></td></tr><tr class="numbered"><td class="num">20.</td><td><a href="Basic-Propositions/#basic-props">Basic Propositions</a></td></tr><tr class="numbered"><td class="num">21.</td><td><a href="Basic-Types/#basic-types">Basic Types</a></td></tr><tr class="numbered"><td class="num">22.</td><td><a href="IO/#io">IO</a></td></tr><tr class="numbered"><td class="num">23.</td><td><a href="Iterators/#iterators">Iterators</a></td></tr><tr class="numbered"><td class="num">24.</td><td><a href="Lean-as-a-Library/#lean-as-a-library">Lean as a Library</a></td></tr><tr class="numbered"><td class="num">25.</td><td><a href="Notations-and-Macros/#language-extension">Notations and Macros</a></td></tr><tr class="current numbered"><td class="num">26.</td><td><a href="Build-Tools-and-Distribution/#build-tools-and-distribution">Build Tools and Distribution</a></td></tr><tr class="numbered"><td class="num">27.</td><td><a href="Linters-and-Code-Quality/#linters">Linters and Code Quality</a></td></tr><tr class="numbered"><td class="num">28.</td><td><a href="External-Kernels/#external-kernels">External Kernels</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="ValidatingProofs/#validating-proofs">Validating a Lean Proof</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Error-Explanations/#The-Lean-Language-Reference--Error-Explanations">Error Explanations</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/#release-notes">Release Notes</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="platforms/#platforms">Supported Platforms</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="the-index/#The-Lean-Language-Reference--Index">Index</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-build-tools-and-distribution" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-build-tools-and-distribution" checked="checked"/></label><span class="number">26.</span> <span class><a href="Build-Tools-and-Distribution/#build-tools-and-distribution">Build Tools and Distribution</a></span></div><table><tr class="numbered"><td class="num">26.1.</td><td><a href="Build-Tools-and-Distribution/Lake/#lake">Lake</a></td></tr><tr class="current numbered"><td class="num">26.2.</td><td><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan">Managing Toolchains with Elan</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-elan" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-elan" checked="checked"/></label><span class="number">26.2.</span> <span class="current"><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan">Managing Toolchains with Elan</a></span></div><ol><li><span class="header head-1"><span class="level-num">1.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-toolchain-versions">Selecting Toolchains</a></span></li><li><span class="header head-2"><span class="level-num">1.1.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-channels">Toolchain Identifiers</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#GH_TOKEN"><code>GH_TOKEN</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#GITHUB_TOKEN"><code>GITHUB_TOKEN</code></a></li><li><span class="header head-2"><span class="level-num">1.2.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-toolchain-config">Determining the Current Toolchain</a></span></li><li><span class="header head-1"><span class="level-num">2.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-dir">Toolchain Locations</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#ELAN_HOME"><code>ELAN_HOME</code></a></li><li><span class="header head-1"><span class="level-num">3.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-settings-file">Configuration File</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#ELAN_GITHUB_TOKEN_SOURCE"><code>ELAN_GITHUB_TOKEN_SOURCE</code></a></li><li><span class="header head-1"><span class="level-num">4.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-cli">Command-Line Interface</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--help"><code>--help</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag-h"><code>-h</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--verbose"><code>--verbose</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag-v"><code>-v</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--version"><code>--version</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag-V"><code>-V</code></a></li><li><span class="header head-2"><span class="level-num">4.1.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-show">Querying Toolchains</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#show-next"><code>elan show</code></a></li><li><span class="header head-2"><span class="level-num">4.2.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-default">Setting the Default Toolchain</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#default"><code>elan default</code></a></li><li><span class="header head-2"><span class="level-num">4.3.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-toolchain">Managing Installed Toolchains</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-list"><code>elan toolchain list</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-install"><code>elan toolchain install</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-uninstall"><code>elan toolchain uninstall</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-link"><code>elan toolchain link</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-gc"><code>elan toolchain gc</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--delete"><code>--delete</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--json"><code>--json</code></a></li><li><span class="header head-2"><span class="level-num">4.4.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-override">Managing Directory Overrides</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-list"><code>elan override list</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-set"><code>elan override set</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-unset"><code>elan override unset</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--nonexistent"><code>--nonexistent</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-option--path"><code>--path</code></a></li><li><span class="header head-2"><span class="level-num">4.5.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-run">Running Tools and Commands</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#run"><code>elan run</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-flag--install"><code>--install</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#which"><code>elan which</code></a></li><li><span class="header head-2"><span class="level-num">4.6.</span> <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-self">Managing Elan</a></span></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#self-update"><code>elan self update</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#self-uninstall"><code>elan self uninstall</code></a></li><li><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#completions"><code>elan completions</code></a></li></ol></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/leanprover/reference-manual">Source Code</a></li><li><a href="https://github.com/leanprover/reference-manual/issues">Report Issues</a></li></ul></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="Build-Tools-and-Distribution/Lake/#lake" rel="prev" title="26.1. Lake"><span class="arrow">←</span><span class="where">26.1. Lake</span></a><a class="local-button active" href="Linters-and-Code-Quality/#linters" rel="next" title="27. Linters and Code Quality"><span class="where">27. Linters and Code Quality</span><span class="arrow">→</span></a></nav><section><h1 id="elan">26.2. Managing Toolchains with Elan<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan" title="Permalink">🔗</a></span></h1><p>Elan is the Lean toolchain manager.
 It is responsible both for installing <a class="technical-term" href="Build-Tools-and-Distribution/#--tech-term-toolchain">toolchains</a> and for running their constituent programs.
 Elan makes it possible to seamlessly work on a variety of projects, each of which is designed to be built with a particular version of Lean, without having to manually install and select toolchain versions.
 Each project is typically configured to use a particular version, which is transparently installed as needed, and changes to the Lean version are tracked automatically.</p><section><h2 id="elan-toolchain-versions">26.2.1. Selecting Toolchains<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-toolchain-versions" title="Permalink">🔗</a></span></h2><p>When using Elan, the version of each tool on the <code class="env-var">PATH</code> is a proxy that invokes the correct version.
@@ -3054,10 +3056,13 @@ This is especially useful when working on the Lean compiler itself.</p></dd></dl
 By default, this is the official project repository on GitHub, identified as <a href="https://github.com/leanprover/lean4/releases"><code>leanprover/lean4</code></a>.
 If specified, an origin should precede the channel, with a colon, so <code>stable</code> is equivalent to <code>leanprover/lean4:stable</code>.
 When installing nightly releases, <code>-nightly</code> is appended to the origin, so <code>leanprover/lean4:nightly-2025-03-25</code> consults the <a href="https://github.com/leanprover/lean4-nightly/releases"><code>leanprover/lean4-nightly</code></a> repository to download releases.
-Origins are not used for custom toolchain names.</p><p>If the <code class="env-var" id="GH_TOKEN">GH_TOKEN</code> or <code class="env-var" id="GITHUB_TOKEN">GITHUB_TOKEN</code> environment variable is set, Elan uses its value as a GitHub access token when it looks up or installs toolchains from origins other than the default.
+Origins are not used for custom toolchain names.</p><p>Elan uses a GitHub access token, if one is available, when it looks up or installs toolchains from origins other than the default.
 A token is required to access origins that are private repositories.
 Using a token also avoids the rate limits that GitHub applies to unauthenticated requests.
-If both variables are set, then <code class="env-var"><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#GH_TOKEN">GH_TOKEN</a></code> takes precedence.</p></section><section><h3 id="elan-toolchain-config">26.2.1.2. Determining the Current Toolchain<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-toolchain-config" title="Permalink">🔗</a></span></h3><p>Elan associates toolchains with directories, and uses the toolchain of the most recent parent directory of the current working directory that has a configured toolchain.
+If the <code class="env-var" id="GH_TOKEN">GH_TOKEN</code> or <code class="env-var" id="GITHUB_TOKEN">GITHUB_TOKEN</code> environment variable is set, Elan uses its value as the token.
+If both variables are set, then <code class="env-var"><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#GH_TOKEN">GH_TOKEN</a></code> takes precedence.
+If neither variable is set, then Elan requests a token from the <a href="https://cli.github.com/">GitHub CLI</a> using <code>gh auth token</code>, provided that <code>gh</code> is installed and logged in.
+Elan doesn't consult the GitHub CLI if the <code class="env-var"><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#ELAN_GITHUB_TOKEN_SOURCE">ELAN_GITHUB_TOKEN_SOURCE</a></code> environment variable is set to <code>none</code> or if <code>github_token_source</code> is set to <code>none</code> in Elan's <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-settings-file">configuration file</a>.</p></section><section><h3 id="elan-toolchain-config">26.2.1.2. Determining the Current Toolchain<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-toolchain-config" title="Permalink">🔗</a></span></h3><p>Elan associates toolchains with directories, and uses the toolchain of the most recent parent directory of the current working directory that has a configured toolchain.
 A directory's toolchain may result from a toolchain file or from an override configured with <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-override"><code>elan override</code></a>.</p><p>The current toolchain is determined by first searching for a configured toolchain for the current directory, walking up through parent directories until a toolchain version is found or there are no more parents.
 A directory has a configured toolchain if there is a configured <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-toolchain-override">toolchain override</a> for the directory or if it contains a <code>lean-toolchain</code> file.
 More recent parents take precedence over their ancestors, and if a directory has both an override and a toolchain file, then the override takes precedence.
@@ -3069,9 +3074,31 @@ Like toolchain files, overrides associate a toolchain version with a directory a
 Unlike toolchain files, overrides are stored in Elan's configuration rather than in a local file.
 They are typically used when a specific local configuration is required that does not make sense for other developers, such as testing a project with a locally-built Lean compiler.</p></section></section><section><h2 id="elan-dir">26.2.2. Toolchain Locations<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-dir" title="Permalink">🔗</a></span></h2><p>By default, Elan stores installed toolchains in <code>.elan/toolchains</code> in the user's home directory, and its proxies are kept in <code>.elan/bin</code>, which is added to the path when Elan is installed.
 The environment variable <code class="env-var" id="ELAN_HOME">ELAN_HOME</code> can be used to change this location.
-It should be set both prior to installing Elan and in all sessions that use Lean in order to ensure that Elan's files are found.</p></section><section><h2 id="elan-cli">26.2.3. Command-Line Interface<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-cli" title="Permalink">🔗</a></span></h2><p>In addition to the proxies that automatically select, install, and invoke the correct versions of Lean tools, Elan provides a command-line interface for querying and configuring its settings.
+It should be set both prior to installing Elan and in all sessions that use Lean in order to ensure that Elan's files are found.</p></section><section><h2 id="elan-settings-file">26.2.3. Configuration File<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-settings-file" title="Permalink">🔗</a></span></h2><p>Elan's configuration file is named <code>settings.toml</code>, located in the <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-dir">Elan directory</a>.
+This directory is determined by the <code class="env-var"><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#ELAN_HOME">ELAN_HOME</a></code> environment variable; it defaults to <code>.elan</code> in the user's home directory.
+While the file is a human-readable TOML file, it is primarily maintained by Elan itself.
+Elan creates the file when it first runs, and it rewrites the file when <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#default" class="elan-command"><code>elan default</code></a>, <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-set" class="elan-command"><code>elan override set</code></a>, or <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-unset" class="elan-command"><code>elan override unset</code></a> change its settings.
+When Elan rewrites the file, comments and unknown keys are eliminated and the keys are sorted alphabetically.
+Users should generally change settings using Elan's commands rather than by editing the file.
+The exception is <code>github_token_source</code>, which can only be set by editing the file.</p><div class="paragraph"><p>The file contains the following keys:</p><dl><dt><code>version</code></dt><dd><p>The <code>version</code> field is a mandatory file format version number.
+It should not be edited by end users.</p></dd><dt><code>default_toolchain</code></dt><dd><p>The <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-default-toolchain">default toolchain</a>, which is used when the current directory has neither a <code>lean-toolchain</code> file nor a <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-toolchain-override">toolchain override</a>.
+This value should be changed using <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#default" class="elan-command"><code>elan default</code></a>.</p></dd><dt><code>telemetry</code></dt><dd><p>A Boolean value that Elan doesn't use.</p></dd><dt><code>github_token_source</code></dt><dd><p>This setting controls whether Elan requests a GitHub access token from the GitHub CLI when neither <code class="env-var"><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#GH_TOKEN">GH_TOKEN</a></code> nor <code class="env-var"><a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#GITHUB_TOKEN">GITHUB_TOKEN</a></code> is set.
+If it is <code>"gh"</code>, which is the default, then Elan runs <code>gh auth token</code>.
+If it is <code>"none"</code>, then Elan doesn't consult the GitHub CLI.
+The environment variable <code class="env-var" id="ELAN_GITHUB_TOKEN_SOURCE">ELAN_GITHUB_TOKEN_SOURCE</code> takes precedence over this setting.</p></dd><dt><code>[overrides]</code></dt><dd><p>This table maps absolute directory paths to toolchain identifiers for <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-toolchain-override">toolchain overrides</a>.
+It should be managed using <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-set" class="elan-command"><code>elan override set</code></a> and <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-unset" class="elan-command"><code>elan override unset</code></a>.</p></dd></dl></div><details class="example" id="Setting-a-Default-Toolchain"><summary class="description">Setting a Default Toolchain</summary><div class="example-content"><p>Starting with no existing configuration, running <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#default" class="elan-command"><code>elan default leanprover/lean4:v4.17.0</code></a> results in the following <code>settings.toml</code> file:</p><pre>default_toolchain = "leanprover/lean4:v4.17.0"
+telemetry = false
+version = "12"
+
+[overrides]
+</pre></div></details><details class="example" id="Adding-an-Override"><summary class="description">Adding an Override</summary><div class="example-content"><p>Starting with no existing configuration, running <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#override-set" class="elan-command"><code>elan override set leanprover/lean4:v4.18.0</code></a> in a project located at <code>/path/to/project</code> results in the following <code>settings.toml</code> file:</p><pre>telemetry = false
+version = "12"
+
+[overrides]
+"/path/to/project" = "leanprover/lean4:v4.18.0"
+</pre></div></details></section><section><h2 id="elan-cli">26.2.4. Command-Line Interface<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-cli" title="Permalink">🔗</a></span></h2><p>In addition to the proxies that automatically select, install, and invoke the correct versions of Lean tools, Elan provides a command-line interface for querying and configuring its settings.
 This tool is called <code>elan</code>.
-Like <a href="Build-Tools-and-Distribution/Lake/#lake">Lake</a>, its command-line interface is structured around subcommands.</p><p>Elan can be invoked with following flags:</p><dl><dt><code id="elan-flag--help" class="elan-opt">--help</code> or <code id="elan-flag-h" class="elan-opt">-h</code></dt><dd><p>Describes the current subcommand in detail.</p></dd><dt><code id="elan-flag--verbose" class="elan-opt">--verbose</code> or <code id="elan-flag-v" class="elan-opt">-v</code></dt><dd><p>Enables verbose output.</p></dd><dt><code id="elan-flag--version" class="elan-opt">--version</code> or <code id="elan-flag-V" class="elan-opt">-V</code></dt><dd><p>Displays the Elan version.</p></dd></dl><section><h3 id="elan-show">26.2.3.1. Querying Toolchains<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-show" title="Permalink">🔗</a></span></h3><p>The <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#show-next" class="elan-command"><code>elan show</code></a> command displays the current toolchain (as determined by the current directory) and lists all installed toolchains.</p><div class="namedocs" id="show-next"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=show" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="show"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>show</span><span class="inter-text"> </span></pre><div class="text"><p>Shows the name of the active toolchain and the version of <code>lean</code>.</p><p>If there are multiple toolchains installed, then they are all listed.</p></div></div><p>Here is typical output from <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#show-next" class="elan-command"><code>elan show</code></a> in a project with a <code>lean-toolchain</code> file:</p><pre>installed toolchains
+Like <a href="Build-Tools-and-Distribution/Lake/#lake">Lake</a>, its command-line interface is structured around subcommands.</p><p>Elan can be invoked with following flags:</p><dl><dt><code id="elan-flag--help" class="elan-opt">--help</code> or <code id="elan-flag-h" class="elan-opt">-h</code></dt><dd><p>Describes the current subcommand in detail.</p></dd><dt><code id="elan-flag--verbose" class="elan-opt">--verbose</code> or <code id="elan-flag-v" class="elan-opt">-v</code></dt><dd><p>Enables verbose output.</p></dd><dt><code id="elan-flag--version" class="elan-opt">--version</code> or <code id="elan-flag-V" class="elan-opt">-V</code></dt><dd><p>Displays the Elan version.</p></dd></dl><section><h3 id="elan-show">26.2.4.1. Querying Toolchains<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-show" title="Permalink">🔗</a></span></h3><p>The <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#show-next" class="elan-command"><code>elan show</code></a> command displays the current toolchain (as determined by the current directory) and lists all installed toolchains.</p><div class="namedocs" id="show-next"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=show" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="show"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>show</span><span class="inter-text"> </span></pre><div class="text"><p>Shows the name of the active toolchain and the version of <code>lean</code>.</p><p>If there are multiple toolchains installed, then they are all listed.</p></div></div><p>Here is typical output from <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#show-next" class="elan-command"><code>elan show</code></a> in a project with a <code>lean-toolchain</code> file:</p><pre>installed toolchains
 --------------------
 
 leanprover/lean4:nightly-2025-03-25
@@ -3086,24 +3113,24 @@ leanprover/lean4:v4.9.0 (overridden by '/PATH/TO/PROJECT/lean-toolchain')
 Lean (version 4.9.0, arm64-apple-darwin23.5.0, commit 8f9843a4a5fe, Release)
 </pre><p>The <code>installed toolchains</code> section lists all the toolchains currently available on the system.
 The <code>active toolchain</code> section identifies the current toolchain and describes how it was selected.
-In this case, the toolchain was selected due to a <code>lean-toolchain</code> file.</p></section><section><h3 id="elan-default">26.2.3.2. Setting the Default Toolchain<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-default" title="Permalink">🔗</a></span></h3><p>Elan's configuration file specifies a <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-default-toolchain">default toolchain</a> to be used when there is no <code>lean-toolchain</code> file or <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-toolchain-override">toolchain override</a> for the current directory.
-Rather than manually editing the file, this value is typically changed using the <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#default" class="elan-command"><code>elan default</code></a> command.</p><div class="namedocs" id="default"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=default" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="default"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>default</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span></pre><div class="text"><p>Sets the default toolchain to <code class="hl lean inline" data-lean-context="default"><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span></code>, which should be a <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-channels">valid toolchain identifier</a> such as <code>stable</code>, <code>nightly</code>, or <code>4.17.0</code>.</p></div></div></section><section><h3 id="elan-toolchain">26.2.3.3. Managing Installed Toolchains<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-toolchain" title="Permalink">🔗</a></span></h3><p>The <code>elan toolchain</code> family of subcommands is used to manage the installed toolchains.
+In this case, the toolchain was selected due to a <code>lean-toolchain</code> file.</p></section><section><h3 id="elan-default">26.2.4.2. Setting the Default Toolchain<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-default" title="Permalink">🔗</a></span></h3><p>Elan's configuration file specifies a <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-default-toolchain">default toolchain</a> to be used when there is no <code>lean-toolchain</code> file or <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-toolchain-override">toolchain override</a> for the current directory.
+Rather than manually editing the file, this value is typically changed using the <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#default" class="elan-command"><code>elan default</code></a> command.</p><div class="namedocs" id="default"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=default" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="default"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>default</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span></pre><div class="text"><p>Sets the default toolchain to <code class="hl lean inline" data-lean-context="default"><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span></code>, which should be a <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-channels">valid toolchain identifier</a> such as <code>stable</code>, <code>nightly</code>, or <code>4.17.0</code>.</p></div></div></section><section><h3 id="elan-toolchain">26.2.4.3. Managing Installed Toolchains<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-toolchain" title="Permalink">🔗</a></span></h3><p>The <code>elan toolchain</code> family of subcommands is used to manage the installed toolchains.
 Toolchains are stored in Elan's <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-dir">toolchain directory</a>.</p><p>Installed toolchains can take up substantial disk space.
 Elan tracks the Lean projects in which it is invoked, saving a list.
-This list of projects can be used to determine which toolchains are in active use and automatically delete unused toolchain versions with <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-gc" class="elan-command"><code>elan toolchain gc</code></a>.</p><div class="namedocs" id="toolchain-list"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20list" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~list"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain list</span><span class="inter-text"> </span></pre><div class="text"><p>Lists the currently-installed toolchains. This is a subset of the output of <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#show-next" class="elan-command"><code>elan show</code></a>.</p></div></div><div class="namedocs" id="toolchain-install"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20install" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~install"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain install</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span></pre><div class="text"><p>Installs the indicated <code class="hl lean inline" data-lean-context="toolchain~~install"><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span></code>.
-The toolchain's name should be <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-channels">an identifier that's suitable for inclusion in a <code>lean-toolchain</code> file</a>.</p></div></div><div class="namedocs" id="toolchain-uninstall"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20uninstall" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~uninstall"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain uninstall</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span></pre><div class="text"><p>Uninstalls the indicated <code class="hl lean inline" data-lean-context="toolchain~~uninstall"><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span></code>.
+This list of projects can be used to determine which toolchains are in active use and automatically delete unused toolchain versions with <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-gc" class="elan-command"><code>elan toolchain gc</code></a>.</p><div class="namedocs" id="toolchain-list"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20list" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~list"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain list</span><span class="inter-text"> </span></pre><div class="text"><p>Lists the currently-installed toolchains. This is a subset of the output of <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#show-next" class="elan-command"><code>elan show</code></a>.</p></div></div><div class="namedocs" id="toolchain-install"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20install" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~install"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain install</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span></pre><div class="text"><p>Installs the indicated <code class="hl lean inline" data-lean-context="toolchain~~install"><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span></code>.
+The toolchain's name should be <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#elan-channels">an identifier that's suitable for inclusion in a <code>lean-toolchain</code> file</a>.</p></div></div><div class="namedocs" id="toolchain-uninstall"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20uninstall" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~uninstall"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain uninstall</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span></pre><div class="text"><p>Uninstalls the indicated <code class="hl lean inline" data-lean-context="toolchain~~uninstall"><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span></code>.
 The toolchain's name should the name of an installed toolchain.
-Use <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-list" class="elan-command"><code>elan toolchain list</code></a> to see the installed toolchains with their names.</p></div></div><div class="namedocs" id="toolchain-link"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20link" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~link"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain link</span><span class="inter-text"> </span><span class="var token" data-binding="var-[anonymous]" data-verso-hover="10673">local-name</span><span class="inter-text"> </span><span class="var token" data-binding="var-path" data-verso-hover="10674">path</span></pre><div class="text"><p>Creates a new local toolchain named <code class="hl lean inline" data-lean-context="toolchain~~link"><span class="var token" data-binding="var-[anonymous]" data-verso-hover="10673">local-name</span></code>, using the Lean toolchain found at <code class="hl lean inline" data-lean-context="toolchain~~link"><span class="var token" data-binding="var-path" data-verso-hover="10674">path</span></code>.</p></div></div><div class="namedocs" id="toolchain-gc"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20gc" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~gc"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain gc</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--delete</span><span class="keyword token" data-binding>]</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--json</span><span class="keyword token" data-binding>]</span></pre><div class="text"><p>This command is still considered experimental.</p><p>Determines which of the installed toolchains are in use, offering to delete those that are not.
+Use <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-list" class="elan-command"><code>elan toolchain list</code></a> to see the installed toolchains with their names.</p></div></div><div class="namedocs" id="toolchain-link"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20link" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~link"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain link</span><span class="inter-text"> </span><span class="var token" data-binding="var-[anonymous]" data-verso-hover="10672">local-name</span><span class="inter-text"> </span><span class="var token" data-binding="var-path" data-verso-hover="10673">path</span></pre><div class="text"><p>Creates a new local toolchain named <code class="hl lean inline" data-lean-context="toolchain~~link"><span class="var token" data-binding="var-[anonymous]" data-verso-hover="10672">local-name</span></code>, using the Lean toolchain found at <code class="hl lean inline" data-lean-context="toolchain~~link"><span class="var token" data-binding="var-path" data-verso-hover="10673">path</span></code>.</p></div></div><div class="namedocs" id="toolchain-gc"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=toolchain%20gc" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="toolchain~~gc"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>toolchain gc</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--delete</span><span class="keyword token" data-binding>]</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--json</span><span class="keyword token" data-binding>]</span></pre><div class="text"><p>This command is still considered experimental.</p><p>Determines which of the installed toolchains are in use, offering to delete those that are not.
 All the installed toolchains are listed, separated into those that are in use and those that are not.</p><p>A toolchain is classified as “in use” if</p><ul><li><p>it is the default toolchain,</p></li><li><p>it is registered as an override, or</p></li><li><p>there is a directory with a <code>lean-toolchain</code> file referencing the toolchain and elan has been used in the directory before.</p></li></ul><p>For safety reasons, <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-gc" class="elan-command"><code>elan toolchain gc</code></a> will not actually delete any toolchains unless the <code id="elan-flag--delete" class="elan-opt">--delete</code> flag is passed.
 This may be relaxed in the future when the implementation is deemed sufficiently mature.
-The <code id="elan-flag--json" class="elan-opt">--json</code> flag causes <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-gc" class="elan-command"><code>elan toolchain gc</code></a> to emit the list of used and unused toolchains in a JSON format that's suitable for other tools.</p></div></div></section><section><h3 id="elan-override">26.2.3.4. Managing Directory Overrides<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-override" title="Permalink">🔗</a></span></h3><p>Directory-specific <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-toolchain-override">toolchain overrides</a> are a local configuration that takes precedence over <code>lean-toolchain</code> files.
+The <code id="elan-flag--json" class="elan-opt">--json</code> flag causes <a href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#toolchain-gc" class="elan-command"><code>elan toolchain gc</code></a> to emit the list of used and unused toolchains in a JSON format that's suitable for other tools.</p></div></div></section><section><h3 id="elan-override">26.2.4.4. Managing Directory Overrides<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-override" title="Permalink">🔗</a></span></h3><p>Directory-specific <a class="technical-term" href="Build-Tools-and-Distribution/Managing-Toolchains-with-Elan/#--tech-term-toolchain-override">toolchain overrides</a> are a local configuration that takes precedence over <code>lean-toolchain</code> files.
 The <code>elan override</code> commands manage overrides.</p><div class="namedocs" id="override-list"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=override%20list" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="override~~list"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>override list</span><span class="inter-text"> </span></pre><div class="text"><p>Lists all the currently configured directory overrides in two columns.
-The left column contains the directories in which the Lean version is overridden, and the right column lists the toolchain version.</p></div></div><div class="namedocs" id="override-set"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=override%20set" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="override~~set"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>override set</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span></pre><div class="text"><p>Sets <code class="hl lean inline" data-lean-context="override~~set"><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span></code> as an override for the current directory.</p></div></div><div class="namedocs" id="override-unset"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=override%20unset" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="override~~unset"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>override unset</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--nonexistent</span><span class="keyword token" data-binding>]</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--path</span><span class="inter-text"> </span><span class="var token" data-binding="var-path" data-verso-hover="10674">path</span><span class="keyword token" data-binding>]</span></pre><div class="text"><p>If <code id="elan-flag--nonexistent" class="elan-opt">--nonexistent</code> flag is provided, all overrides that are configured for directories that don't currently exist are removed.
-If <code id="elan-option--path" class="elan-opt">--path</code> is provided, then the override set for <code class="hl lean inline" data-lean-context="override~~unset"><span class="var token" data-binding="var-path" data-verso-hover="10674">path</span></code> is removed.
-Otherwise, the override for the current directory is removed.</p></div></div></section><section><h3 id="elan-run">26.2.3.5. Running Tools and Commands<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-run" title="Permalink">🔗</a></span></h3><p>The commands in this section provide the ability to run a command in a specific toolchain and to locate a tool from a particular toolchain on disk.
-This can be useful when experimenting with different Lean versions, for cross-version testing, and for integrating Elan with other tools.</p><div class="namedocs" id="run"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=run" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="run"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>run</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--install</span><span class="keyword token" data-binding>]</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10672">toolchain</span><span class="inter-text"> </span><span class="var token" data-binding="var-command" data-verso-hover="10675">command</span><span class="inter-text"> </span><span class="unknown token" data-binding>...</span></pre><div class="text"><p>Configures an environment to use the given toolchain and then runs the specified program.
+The left column contains the directories in which the Lean version is overridden, and the right column lists the toolchain version.</p></div></div><div class="namedocs" id="override-set"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=override%20set" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="override~~set"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>override set</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span></pre><div class="text"><p>Sets <code class="hl lean inline" data-lean-context="override~~set"><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span></code> as an override for the current directory.</p></div></div><div class="namedocs" id="override-unset"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=override%20unset" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="override~~unset"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>override unset</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--nonexistent</span><span class="keyword token" data-binding>]</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--path</span><span class="inter-text"> </span><span class="var token" data-binding="var-path" data-verso-hover="10673">path</span><span class="keyword token" data-binding>]</span></pre><div class="text"><p>If <code id="elan-flag--nonexistent" class="elan-opt">--nonexistent</code> flag is provided, all overrides that are configured for directories that don't currently exist are removed.
+If <code id="elan-option--path" class="elan-opt">--path</code> is provided, then the override set for <code class="hl lean inline" data-lean-context="override~~unset"><span class="var token" data-binding="var-path" data-verso-hover="10673">path</span></code> is removed.
+Otherwise, the override for the current directory is removed.</p></div></div></section><section><h3 id="elan-run">26.2.4.5. Running Tools and Commands<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-run" title="Permalink">🔗</a></span></h3><p>The commands in this section provide the ability to run a command in a specific toolchain and to locate a tool from a particular toolchain on disk.
+This can be useful when experimenting with different Lean versions, for cross-version testing, and for integrating Elan with other tools.</p><div class="namedocs" id="run"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=run" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="run"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>run</span><span class="inter-text"> </span><span class="keyword token" data-binding>[</span><span class="keyword token" data-binding>--install</span><span class="keyword token" data-binding>]</span><span class="inter-text"> </span><span class="var token" data-binding="var-toolchain" data-verso-hover="10671">toolchain</span><span class="inter-text"> </span><span class="var token" data-binding="var-command" data-verso-hover="10674">command</span><span class="inter-text"> </span><span class="unknown token" data-binding>...</span></pre><div class="text"><p>Configures an environment to use the given toolchain and then runs the specified program.
 The toolchain will be installed if the <code id="elan-flag--install" class="elan-opt">--install</code> flag is provided.
 The command may be any program; it does not need to be a command that's part of a toolchain such as <code>lean</code> or <code>lake</code>.
-This can be used for testing arbitrary toolchains without setting an override.</p></div></div><div class="namedocs" id="which"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=which" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="which"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>which</span><span class="inter-text"> </span><span class="var token" data-binding="var-command" data-verso-hover="10675">command</span></pre><div class="text"><p>Displays the full path to the toolchain-specific binary for <code class="hl lean inline" data-lean-context="which"><span class="var token" data-binding="var-command" data-verso-hover="10675">command</span></code>.</p></div></div></section><section><h3 id="elan-self">26.2.3.6. Managing Elan<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-self" title="Permalink">🔗</a></span></h3><p>Elan can manage its own installation.
-It can upgrade itself, remove itself, and help configure tab completion for many popular shells.</p><div class="namedocs" id="self-update"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=self%20update" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="self~~update"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>self update</span><span class="inter-text"> </span></pre><div class="text"><p>Downloads and installs updates to Elan itself.</p></div></div><div class="namedocs" id="self-uninstall"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=self%20uninstall" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="self~~uninstall"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>self uninstall</span><span class="inter-text"> </span></pre><div class="text"><p>Uninstalls Elan.</p></div></div><div class="namedocs" id="completions"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=completions" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="completions"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>completions</span><span class="inter-text"> </span><span class="var token" data-binding="var-shell" data-verso-hover="10676">shell</span></pre><div class="text"><p>Generates shell completion scripts for Elan, enabling tab completion for Elan commands in a variety of shells.
+This can be used for testing arbitrary toolchains without setting an override.</p></div></div><div class="namedocs" id="which"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=which" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="which"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>which</span><span class="inter-text"> </span><span class="var token" data-binding="var-command" data-verso-hover="10674">command</span></pre><div class="text"><p>Displays the full path to the toolchain-specific binary for <code class="hl lean inline" data-lean-context="which"><span class="var token" data-binding="var-command" data-verso-hover="10674">command</span></code>.</p></div></div></section><section><h3 id="elan-self">26.2.4.6. Managing Elan<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=elan-self" title="Permalink">🔗</a></span></h3><p>Elan can manage its own installation.
+It can upgrade itself, remove itself, and help configure tab completion for many popular shells.</p><div class="namedocs" id="self-update"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=self%20update" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="self~~update"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>self update</span><span class="inter-text"> </span></pre><div class="text"><p>Downloads and installs updates to Elan itself.</p></div></div><div class="namedocs" id="self-uninstall"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=self%20uninstall" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="self~~uninstall"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>self uninstall</span><span class="inter-text"> </span></pre><div class="text"><p>Uninstalls Elan.</p></div></div><div class="namedocs" id="completions"><span class="permalink-widget block"><a href="find/?domain=Manual.elanCommand&amp;name=completions" title="Permalink">🔗</a></span><span class="label">Elan command</span><pre class="signature hl lean block" data-lean-context="completions"><span class="keyword token" data-binding>elan</span><span class="inter-text"> </span><span class="keyword token" data-binding>completions</span><span class="inter-text"> </span><span class="var token" data-binding="var-shell" data-verso-hover="10675">shell</span></pre><div class="text"><p>Generates shell completion scripts for Elan, enabling tab completion for Elan commands in a variety of shells.
 See the output of <code>elan help completions</code> for a description of how to install them.</p></div></div></section></section></section><nav class="prev-next-buttons"><a class="local-button active" href="Build-Tools-and-Distribution/Lake/#lake" rel="prev" title="26.1. Lake"><span class="arrow">←</span><span class="where">26.1. Lake</span></a><a class="local-button active" href="Linters-and-Code-Quality/#linters" rel="next" title="27. Linters and Code Quality"><span class="where">27. Linters and Code Quality</span><span class="arrow">→</span></a></nav></div></main></div></body></html>

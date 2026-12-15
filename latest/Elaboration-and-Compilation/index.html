@@ -1,6 +1,6 @@
-<!-- Generated from commit 99d359c145795d7d68c5b597fd088e643291fdfb at 2026-12-03T22:54:05Z -->
+<!-- Generated from commit 7014a80c19af372fcee9d5165e3c14dc527d34e0 at 2026-12-15T14:43:39Z -->
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-AsaUHx2GGwT8S2aVE13iSnSQSklcmChiPt86fLVkjuM=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
+<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
     const {
         protocol: proto,
         host: hostName,
@@ -2455,360 +2455,7 @@ a.technical-term:hover {
 .c .type { font-weight: 600; }
 .c .kw { font-weight: 600; }
 .c .comment { font-style: italic; }
-</style><style>
-.namedocs.warn { border-color: #cc3333; }
-.namedocs.warn > .label { border-color: #cc3333; color: #a02020; }
-.namedocs.warn > .text { border-top: none; }
-</style><script>window.versoLoadDocData = () => (fetch("-verso-docs.json").then((resp) => resp.json()));
-window.onload = async () => {
-    /**
-     * @param {Element} tactic
-     * @returns {HTMLInputElement | null}
-     */
-    function tacticToggle(tactic) {
-        const toggle = tactic.querySelector(":scope > input.tactic-toggle");
-        return toggle instanceof HTMLInputElement ? toggle : null;
-    }
-
-    // Don't show hovers inside of closed tactic states
-    /** @param {Element} elem */
-    function blockedByTactic(elem) {
-        let parent = elem.parentElement;
-        while (parent) {
-            if (parent.classList.contains("tactic")) {
-                const toggle = tacticToggle(parent);
-                if (toggle) {
-                    return !toggle.checked;
-                }
-            }
-            parent = parent.parentElement;
-        }
-        return false;
-    }
-
-    // The innermost element under the pointer, used to show only the most specific hover
-    /** @type {Element | null} */
-    let hoverTarget = null;
-    document.addEventListener(
-        "mouseover",
-        (e) => {
-            hoverTarget = e.target instanceof Element ? e.target : null;
-        },
-        true,
-    );
-
-    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
-    /** @type {Set<HTMLElement>} */
-    const visibleTippies = new Set();
-    /** @param {Element} elem */
-    function blockedByTippy(elem) {
-        for (const ref of visibleTippies) {
-            if (!ref.contains(elem) && !elem.contains(ref)) return true;
-        }
-        return false;
-    }
-
-    // Whether the element's tooltip would have content to show. Content nested in a
-    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
-    // not a tippy instance is currently attached to it.
-    /** @param {HTMLElement} el */
-    function showsContent(el) {
-        if (!el._tippy) return false;
-        if (el.classList.contains("tactic")) {
-            const toggle = tacticToggle(el);
-            return !!toggle && !toggle.checked;
-        }
-        return (
-            (!!el.querySelector(".hover-info") || "versoHover" in el.dataset) &&
-            !blockedByTactic(el)
-        );
-    }
-
-    // The nearest enclosing element whose tooltip has content
-    /**
-     * @param {Element | null} el
-     * @returns {HTMLElement | null}
-     */
-    function innermostShowable(el) {
-        while (el) {
-            if (el instanceof HTMLElement && showsContent(el)) return el;
-            el = el.parentElement;
-        }
-        return null;
-    }
-
-    // Binding highlights via event delegation with cached lookups
-    /** @type {Map<string, Element[]>} */
-    const bindingCache = new Map(); // context+binding -> [token elements]
-    /** @type {Element[]} */
-    let highlightedTokens = [];
-    /**
-     * @param {string | undefined} context
-     * @param {string} binding
-     */
-    function getBindingTokens(context, binding) {
-        const key = `${context}\0${binding}`;
-        let tokens = bindingCache.get(key);
-        if (!tokens) {
-            tokens = [];
-            for (const example of document.querySelectorAll(".hl.lean")) {
-                if (example instanceof HTMLElement && example.dataset["leanContext"] === context) {
-                    for (const tok of example.querySelectorAll(
-                        `.token[data-binding="${CSS.escape(binding)}"]`,
-                    )) {
-                        tokens.push(tok);
-                    }
-                }
-            }
-            bindingCache.set(key, tokens);
-        }
-        return tokens;
-    }
-    /**
-     * @param {Event} event
-     * @returns {HTMLElement | null}
-     */
-    function eventToken(event) {
-        const token = event.target instanceof Element ? event.target.closest(".token") : null;
-        return token instanceof HTMLElement ? token : null;
-    }
-    for (const container of document.querySelectorAll(".hl.lean")) {
-        if (!(container instanceof HTMLElement)) continue;
-        container.addEventListener("mouseover", (event) => {
-            const c = eventToken(event);
-            const binding = c?.dataset["binding"];
-            if (!c || !binding || !container.contains(c)) return;
-            if (blockedByTactic(c)) return;
-            const tokens = getBindingTokens(container.dataset["leanContext"], binding);
-            for (const tok of tokens) {
-                tok.classList.add("binding-hl");
-            }
-            highlightedTokens = tokens;
-        });
-        container.addEventListener("mouseout", (event) => {
-            const c = eventToken(event);
-            if (!c || !container.contains(c)) return;
-            for (const tok of highlightedTokens) {
-                tok.classList.remove("binding-hl");
-            }
-            highlightedTokens = [];
-        });
-    }
-    // Add hovers
-    const versoDocData = await window.versoLoadDocData();
-
-    /** @param {Element} element */
-    function hideParentTooltips(element) {
-        let parent = element.parentElement;
-        while (parent) {
-            const tippyInstance = parent._tippy;
-            if (tippyInstance) {
-                tippyInstance.hide();
-            }
-            parent = parent.parentElement;
-        }
-    }
-
-    /** @param {Element} element */
-    function hideDescendantTooltips(element) {
-        for (const ref of visibleTippies) {
-            if (ref !== element && element.contains(ref)) {
-                ref._tippy?.hide();
-            }
-        }
-    }
-
-    // Renders the documentation for a hover ID from the doc table
-    /** @param {string} hoverId */
-    function docHoverContent(hoverId) {
-        const info = document.createElement("span");
-        info.className = "hover-info";
-        info.style.display = "block";
-        const data = versoDocData[hoverId];
-        if (data) {
-            /* Verso generated the HTML from the Markdown at site build time. */
-            const parsed = new DOMParser().parseFromString(data, "text/html");
-            info.append(...parsed.body.childNodes);
-            if (typeof versoRenderMath === "function") versoRenderMath(info);
-        } else {
-            info.textContent = `Failed to load doc ID: ${hoverId}`;
-        }
-        return info;
-    }
-
-    /** @type {TippyProps} */
-    const defaultTippyProps = {
-        /* theme: "lean", */
-        maxWidth: "none",
-        appendTo: () => document.body,
-        interactive: true,
-        delay: [100, null],
-        /* ignoreAttributes: true, */
-        followCursor: "initial",
-        onShow(inst) {
-            const ref = inst.reference;
-            if (ref.className === "tactic") {
-                const toggle = tacticToggle(ref);
-                if (toggle && toggle.checked) {
-                    return false;
-                }
-            } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
-                if (blockedByTactic(ref)) {
-                    return false;
-                }
-            } else {
-                // Nothing to show here!
-                return false;
-            }
-            // Show only the most specific hover under the pointer
-            if (
-                hoverTarget &&
-                ref.contains(hoverTarget) &&
-                innermostShowable(hoverTarget) !== ref
-            ) {
-                return false;
-            }
-            hideParentTooltips(ref);
-            hideDescendantTooltips(ref);
-            return !blockedByTippy(ref);
-        },
-        onShown(inst) {
-            visibleTippies.add(inst.reference);
-        },
-        onHidden(inst) {
-            visibleTippies.delete(inst.reference);
-        },
-        content(tgt) {
-            const content = document.createElement("span");
-            if (tgt.className === "tactic") {
-                const state = tgt.querySelector(":scope > .tactic-state")?.cloneNode(true);
-                if (state instanceof HTMLElement) {
-                    state.style.display = "block";
-                    content.appendChild(state);
-                }
-                content.style.display = "block";
-                content.className = "hl lean popup";
-            } else {
-                content.className = "hl lean";
-                content.style.display = "block";
-                content.style.maxHeight = "300px";
-                content.style.overflowY = "auto";
-                content.style.overflowX = "hidden";
-                // Messages come from the inline hover-info; documentation comes from the doc
-                // table. An element with both (a message span sharing a documented token's
-                // extent) shows both in one tooltip.
-                const hoverId = tgt.dataset["versoHover"];
-                const hoverInfo = tgt.querySelector(".hover-info");
-                if (hoverInfo) {
-                    content.appendChild(hoverInfo.cloneNode(true));
-                }
-                if (hoverId) {
-                    content.appendChild(docHoverContent(hoverId));
-                }
-                if (hoverInfo && hoverId) {
-                    content.classList.add("mixed");
-                }
-                const extraLinks =
-                    tgt.dataset["versoLinks"] || tgt.parentElement?.dataset["versoLinks"];
-                if (extraLinks) {
-                    try {
-                        /** @type {{href: string, long: string, short: string}[]} */
-                        const extras = JSON.parse(extraLinks);
-                        const links = document.createElement("ul");
-                        links.className = "extra-doc-links";
-                        extras.forEach((l) => {
-                            const li = document.createElement("li");
-                            const a = document.createElement("a");
-                            a.href = l.href;
-                            a.title = l.long;
-                            a.textContent = l.short;
-                            li.appendChild(a);
-                            links.appendChild(li);
-                        });
-                        content.appendChild(links);
-                    } catch (error) {
-                        console.error(error);
-                    }
-                }
-            }
-            return content;
-        },
-    };
-
-    document
-        .querySelectorAll(
-            ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort",
-        )
-        .forEach((element) => {
-            element.setAttribute("data-tippy-theme", "lean");
-        });
-    document.querySelectorAll(".hl.lean .has-info.warning").forEach((element) => {
-        element.setAttribute("data-tippy-theme", "warning message");
-    });
-    document.querySelectorAll(".hl.lean .has-info.information").forEach((element) => {
-        element.setAttribute("data-tippy-theme", "info message");
-    });
-    document.querySelectorAll(".hl.lean .has-info.error").forEach((element) => {
-        element.setAttribute("data-tippy-theme", "error message");
-    });
-    document.querySelectorAll(".hl.lean .tactic").forEach((element) => {
-        element.setAttribute("data-tippy-theme", "tactic");
-    });
-    // Skip tokens inside closed tactics — they interfere with tactic tippys
-    /** @type {Set<Element>} */
-    const closedTactics = new Set();
-    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
-        const toggle = tacticToggle(tactic);
-        if (toggle && !toggle.checked) closedTactics.add(tactic);
-    });
-    /** @param {Element} el */
-    function isInsideClosedTactic(el) {
-        const tactic = el.closest(".tactic");
-        return tactic !== null && tactic !== el && closedTactics.has(tactic);
-    }
-
-    const tokenSelector =
-        ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort";
-    tippy(
-        Array.from(document.querySelectorAll(tokenSelector)).filter(
-            (el) => !isInsideClosedTactic(el),
-        ),
-        defaultTippyProps,
-    );
-
-    // Create/destroy token tippys when tactic checkbox toggles
-    const tacticTippySelector =
-        ".const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort";
-    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
-        const toggle = tacticToggle(tactic);
-        if (toggle)
-            toggle.addEventListener("change", () => {
-                if (toggle.checked) {
-                    closedTactics.delete(tactic);
-                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
-                        if (!el._tippy) {
-                            tippy(el, defaultTippyProps);
-                        }
-                    });
-                } else {
-                    closedTactics.add(tactic);
-                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
-                        if (el._tippy) el._tippy.destroy();
-                    });
-                }
-                // The toggle changes which element's tooltip belongs to the pointer's position,
-                // but the pointer stays put, so no hover event announces the change. Show the
-                // right tooltip once the click that flipped the toggle has hidden the old one.
-                setTimeout(() => {
-                    if (hoverTarget && hoverTarget.isConnected) {
-                        const showable = innermostShowable(hoverTarget);
-                        if (showable && showable._tippy) showable._tippy.show();
-                    }
-                }, 0);
-            });
-    });
-};
-</script><script>(() => {
+</style><script>(() => {
     const setupHover = () => {
         document.querySelectorAll(".marginalia-reference").forEach((reference) => {
             const noteId = reference.querySelector("[aria-details]")?.getAttribute("aria-details");
@@ -3036,6 +2683,361 @@ window.addEventListener("load", () => {
     }
   });
 });
+</script><script>window.versoLoadDocData = () => (fetch("-verso-docs.json").then((resp) => resp.json()));
+window.onload = async () => {
+    /**
+     * @param {Element} tactic
+     * @returns {HTMLInputElement | null}
+     */
+    function tacticToggle(tactic) {
+        const toggle = tactic.querySelector(":scope > input.tactic-toggle");
+        return toggle instanceof HTMLInputElement ? toggle : null;
+    }
+
+    // Don't show hovers inside of closed tactic states
+    /** @param {Element} elem */
+    function blockedByTactic(elem) {
+        let parent = elem.parentElement;
+        while (parent) {
+            if (parent.classList.contains("tactic")) {
+                const toggle = tacticToggle(parent);
+                if (toggle) {
+                    return !toggle.checked;
+                }
+            }
+            parent = parent.parentElement;
+        }
+        return false;
+    }
+
+    // The innermost element under the pointer, used to show only the most specific hover
+    /** @type {Element | null} */
+    let hoverTarget = null;
+    document.addEventListener(
+        "mouseover",
+        (e) => {
+            hoverTarget = e.target instanceof Element ? e.target : null;
+        },
+        true,
+    );
+
+    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
+    /** @type {Set<HTMLElement>} */
+    const visibleTippies = new Set();
+    /** @param {Element} elem */
+    function blockedByTippy(elem) {
+        for (const ref of visibleTippies) {
+            if (!ref.contains(elem) && !elem.contains(ref)) return true;
+        }
+        return false;
+    }
+
+    // Whether the element's tooltip would have content to show. Content nested in a
+    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
+    // not a tippy instance is currently attached to it.
+    /** @param {HTMLElement} el */
+    function showsContent(el) {
+        if (!el._tippy) return false;
+        if (el.classList.contains("tactic")) {
+            const toggle = tacticToggle(el);
+            return !!toggle && !toggle.checked;
+        }
+        return (
+            (!!el.querySelector(".hover-info") || "versoHover" in el.dataset) &&
+            !blockedByTactic(el)
+        );
+    }
+
+    // The nearest enclosing element whose tooltip has content
+    /**
+     * @param {Element | null} el
+     * @returns {HTMLElement | null}
+     */
+    function innermostShowable(el) {
+        while (el) {
+            if (el instanceof HTMLElement && showsContent(el)) return el;
+            el = el.parentElement;
+        }
+        return null;
+    }
+
+    // Binding highlights via event delegation with cached lookups
+    /** @type {Map<string, Element[]>} */
+    const bindingCache = new Map(); // context+binding -> [token elements]
+    /** @type {Element[]} */
+    let highlightedTokens = [];
+    /**
+     * @param {string | undefined} context
+     * @param {string} binding
+     */
+    function getBindingTokens(context, binding) {
+        const key = `${context}\0${binding}`;
+        let tokens = bindingCache.get(key);
+        if (!tokens) {
+            tokens = [];
+            for (const example of document.querySelectorAll(".hl.lean")) {
+                if (example instanceof HTMLElement && example.dataset["leanContext"] === context) {
+                    for (const tok of example.querySelectorAll(
+                        `.token[data-binding="${CSS.escape(binding)}"]`,
+                    )) {
+                        tokens.push(tok);
+                    }
+                }
+            }
+            bindingCache.set(key, tokens);
+        }
+        return tokens;
+    }
+    /**
+     * @param {Event} event
+     * @returns {HTMLElement | null}
+     */
+    function eventToken(event) {
+        const token = event.target instanceof Element ? event.target.closest(".token") : null;
+        return token instanceof HTMLElement ? token : null;
+    }
+    for (const container of document.querySelectorAll(".hl.lean")) {
+        if (!(container instanceof HTMLElement)) continue;
+        container.addEventListener("mouseover", (event) => {
+            const c = eventToken(event);
+            const binding = c?.dataset["binding"];
+            if (!c || !binding || !container.contains(c)) return;
+            if (blockedByTactic(c)) return;
+            const tokens = getBindingTokens(container.dataset["leanContext"], binding);
+            for (const tok of tokens) {
+                tok.classList.add("binding-hl");
+            }
+            highlightedTokens = tokens;
+        });
+        container.addEventListener("mouseout", (event) => {
+            const c = eventToken(event);
+            if (!c || !container.contains(c)) return;
+            for (const tok of highlightedTokens) {
+                tok.classList.remove("binding-hl");
+            }
+            highlightedTokens = [];
+        });
+    }
+    // Add hovers
+    // Leaving the page while the hover data loads aborts the fetch.
+    const loadedDocData = await window.versoLoadDocData().catch((error) => {
+        console.error("Failed to load hover data:", error);
+        return null;
+    });
+    if (!loadedDocData) return;
+    const versoDocData = loadedDocData;
+
+    /** @param {Element} element */
+    function hideParentTooltips(element) {
+        let parent = element.parentElement;
+        while (parent) {
+            const tippyInstance = parent._tippy;
+            if (tippyInstance) {
+                tippyInstance.hide();
+            }
+            parent = parent.parentElement;
+        }
+    }
+
+    /** @param {Element} element */
+    function hideDescendantTooltips(element) {
+        for (const ref of visibleTippies) {
+            if (ref !== element && element.contains(ref)) {
+                ref._tippy?.hide();
+            }
+        }
+    }
+
+    // Renders the documentation for a hover ID from the doc table
+    /** @param {string} hoverId */
+    function docHoverContent(hoverId) {
+        const info = document.createElement("span");
+        info.className = "hover-info";
+        info.style.display = "block";
+        const data = versoDocData[hoverId];
+        if (data) {
+            /* Verso generated the HTML from the Markdown at site build time. */
+            const parsed = new DOMParser().parseFromString(data, "text/html");
+            info.append(...parsed.body.childNodes);
+            if (typeof versoRenderMath === "function") versoRenderMath(info);
+        } else {
+            info.textContent = `Failed to load doc ID: ${hoverId}`;
+        }
+        return info;
+    }
+
+    /** @type {TippyProps} */
+    const defaultTippyProps = {
+        /* theme: "lean", */
+        maxWidth: "none",
+        appendTo: () => document.body,
+        interactive: true,
+        delay: [100, null],
+        /* ignoreAttributes: true, */
+        followCursor: "initial",
+        onShow(inst) {
+            const ref = inst.reference;
+            if (ref.className === "tactic") {
+                const toggle = tacticToggle(ref);
+                if (toggle && toggle.checked) {
+                    return false;
+                }
+            } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
+                if (blockedByTactic(ref)) {
+                    return false;
+                }
+            } else {
+                // Nothing to show here!
+                return false;
+            }
+            // Show only the most specific hover under the pointer
+            if (
+                hoverTarget &&
+                ref.contains(hoverTarget) &&
+                innermostShowable(hoverTarget) !== ref
+            ) {
+                return false;
+            }
+            hideParentTooltips(ref);
+            hideDescendantTooltips(ref);
+            return !blockedByTippy(ref);
+        },
+        onShown(inst) {
+            visibleTippies.add(inst.reference);
+        },
+        onHidden(inst) {
+            visibleTippies.delete(inst.reference);
+        },
+        content(tgt) {
+            const content = document.createElement("span");
+            if (tgt.className === "tactic") {
+                const state = tgt.querySelector(":scope > .tactic-state")?.cloneNode(true);
+                if (state instanceof HTMLElement) {
+                    state.style.display = "block";
+                    content.appendChild(state);
+                }
+                content.style.display = "block";
+                content.className = "hl lean popup";
+            } else {
+                content.className = "hl lean";
+                content.style.display = "block";
+                content.style.maxHeight = "300px";
+                content.style.overflowY = "auto";
+                content.style.overflowX = "hidden";
+                // Messages come from the inline hover-info; documentation comes from the doc
+                // table. An element with both (a message span sharing a documented token's
+                // extent) shows both in one tooltip.
+                const hoverId = tgt.dataset["versoHover"];
+                const hoverInfo = tgt.querySelector(".hover-info");
+                if (hoverInfo) {
+                    content.appendChild(hoverInfo.cloneNode(true));
+                }
+                if (hoverId) {
+                    content.appendChild(docHoverContent(hoverId));
+                }
+                if (hoverInfo && hoverId) {
+                    content.classList.add("mixed");
+                }
+                const extraLinks =
+                    tgt.dataset["versoLinks"] || tgt.parentElement?.dataset["versoLinks"];
+                if (extraLinks) {
+                    try {
+                        /** @type {{href: string, long: string, short: string}[]} */
+                        const extras = JSON.parse(extraLinks);
+                        const links = document.createElement("ul");
+                        links.className = "extra-doc-links";
+                        extras.forEach((l) => {
+                            const li = document.createElement("li");
+                            const a = document.createElement("a");
+                            a.href = l.href;
+                            a.title = l.long;
+                            a.textContent = l.short;
+                            li.appendChild(a);
+                            links.appendChild(li);
+                        });
+                        content.appendChild(links);
+                    } catch (error) {
+                        console.error(error);
+                    }
+                }
+            }
+            return content;
+        },
+    };
+
+    document
+        .querySelectorAll(
+            ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort",
+        )
+        .forEach((element) => {
+            element.setAttribute("data-tippy-theme", "lean");
+        });
+    document.querySelectorAll(".hl.lean .has-info.warning").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "warning message");
+    });
+    document.querySelectorAll(".hl.lean .has-info.information").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "info message");
+    });
+    document.querySelectorAll(".hl.lean .has-info.error").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "error message");
+    });
+    document.querySelectorAll(".hl.lean .tactic").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "tactic");
+    });
+    // Skip tokens inside closed tactics — they interfere with tactic tippys
+    /** @type {Set<Element>} */
+    const closedTactics = new Set();
+    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
+        const toggle = tacticToggle(tactic);
+        if (toggle && !toggle.checked) closedTactics.add(tactic);
+    });
+    /** @param {Element} el */
+    function isInsideClosedTactic(el) {
+        const tactic = el.closest(".tactic");
+        return tactic !== null && tactic !== el && closedTactics.has(tactic);
+    }
+
+    const tokenSelector =
+        ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort";
+    tippy(
+        Array.from(document.querySelectorAll(tokenSelector)).filter(
+            (el) => !isInsideClosedTactic(el),
+        ),
+        defaultTippyProps,
+    );
+
+    // Create/destroy token tippys when tactic checkbox toggles
+    const tacticTippySelector =
+        ".const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort";
+    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
+        const toggle = tacticToggle(tactic);
+        if (toggle)
+            toggle.addEventListener("change", () => {
+                if (toggle.checked) {
+                    closedTactics.delete(tactic);
+                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
+                        if (!el._tippy) {
+                            tippy(el, defaultTippyProps);
+                        }
+                    });
+                } else {
+                    closedTactics.add(tactic);
+                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
+                        if (el._tippy) el._tippy.destroy();
+                    });
+                }
+                // The toggle changes which element's tooltip belongs to the pointer's position,
+                // but the pointer stays put, so no hover event announces the change. Show the
+                // right tooltip once the click that flipped the toggle has hidden the old one.
+                setTimeout(() => {
+                    if (hoverTarget && hoverTarget.isConnected) {
+                        const showable = innermostShowable(hoverTarget);
+                        if (showable && showable._tippy) showable._tippy.show();
+                    }
+                }, 0);
+            });
+    });
+};
 </script><script async src="https://plausible.io/js/pa-RTua_4FfKHhfAvAc3liZd.js"></script><script>
       window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
       plausible.init()
@@ -3300,41 +3302,41 @@ Functions that use other patterns of recursion that cannot be captured by the ty
 Lean can automatically derive many of these termination proofs, but some require manual proofs.
 Well-founded recursion is more flexible, but the resulting functions are often slower to execute in the kernel due to the proof terms that show that a measure decreases, and their defining equations may hold only propositionally.
 To provide a uniform interface to functions defined via structural and well-founded recursion and to check its own correctness, the elaborator proves <span id="--tech-term-equational-lemmas" class="def-technical-term">equational lemmas</span> that relate the function to its original definition.
-In the function's namespace, <code>eq_unfold</code> relates the function directly to its definition, <code>eq_def</code> relates it to the definition after instantiating implicit parameters, and <code class="math inline">N</code> lemmas <code>eq_N</code> relate each case of its pattern-matching to the corresponding right-hand side, including sufficient assumptions to indicate that earlier branches were not taken.</p><details class="example" id="Equational-Lemmas"><summary class="description">Equational Lemmas</summary><div class="example-content"><p>Given the definition of <code class="hl lean inline" data-lean-context="examples"><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a></code>:</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-23376">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47" id="thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_">thirdOfFive</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-23392">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lean.Parser.Term.arrow-23394">→</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option"><span class="const token" data-binding="const-Option" data-verso-hover="50">Option</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="49">α</span><span class="inter-text">
-  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23418">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-23420">[</span><span class="wildcard token" data-binding>_</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23420">,</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23420">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.81" data-verso-hover="51">x</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23420">,</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23420">,</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-23420">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23418">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.some"><span class="const token" data-binding="const-Option.some" data-verso-hover="52">some</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.81" data-verso-hover="51">x</span><span class="inter-text">
+In the function's namespace, <code>eq_unfold</code> relates the function directly to its definition, <code>eq_def</code> relates it to the definition after instantiating implicit parameters, and <code class="math inline">N</code> lemmas <code>eq_N</code> relate each case of its pattern-matching to the corresponding right-hand side, including sufficient assumptions to indicate that earlier branches were not taken.</p><details class="example" id="Equational-Lemmas"><summary class="description">Equational Lemmas</summary><div class="example-content"><p>Given the definition of <code class="hl lean inline" data-lean-context="examples"><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a></code>:</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-23376">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47" id="thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_">thirdOfFive</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-23392">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2857424365181195960._uniq.6" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lean.Parser.Term.arrow-23394">→</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option"><span class="const token" data-binding="const-Option" data-verso-hover="50">Option</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2857424365181195960._uniq.6" data-verso-hover="49">α</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23418">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-23420">[</span><span class="wildcard token" data-binding>_</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23420">,</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23420">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2857424365181195960._uniq.81" data-verso-hover="51">x</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23420">,</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23420">,</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-23420">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23418">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.some"><span class="const token" data-binding="const-Option.some" data-verso-hover="52">some</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2857424365181195960._uniq.81" data-verso-hover="51">x</span><span class="inter-text">
   </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23418">|</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23418">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.none"><span class="const token" data-binding="const-Option.none" data-verso-hover="53">none</span></a><span class="inter-text">
 </span><span class="unknown token" data-binding></span></code><p>equational lemmas are generated that relate <code class="hl lean inline" data-lean-context="examples"><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a></code> to its definition.</p><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_unfold" data-verso-hover="54">thirdOfFive.eq_unfold</span></code> states that it can be unfolded to its original definition when no arguments are provided:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_unfold" data-verso-hover="54">thirdOfFive.eq_unfold</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-23681">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-23709">:</span><span class="inter-text">
-  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicit-23713">@</span><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitUniv-23714">}</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-23713">=</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-23734">fun</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23738">{</span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23738">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u_1" data-verso-hover="56">u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23738">}</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.7" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-23738">=&gt;</span><span class="inter-text">
-    </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-23763" data-verso-hover="58">match</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.7" data-verso-hover="57">x</span><span class="inter-text"> </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-23763" data-verso-hover="58">with</span></a><span class="inter-text">
-    </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23780">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-23782">[</span><span class="var token" data-binding="var-_uniq.119" data-verso-hover="51">head</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23782">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.120" data-verso-hover="51">head_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23782">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.121" data-verso-hover="51">x</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23782">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.122" data-verso-hover="51">head_2</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23782">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.123" data-verso-hover="51">head_3</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-23782">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23780">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.some"><span class="const token" data-binding="const-Option.some" data-verso-hover="52">some</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.121" data-verso-hover="51">x</span><span class="inter-text">
-    </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23780">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.134" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23780">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.none"><span class="const token" data-binding="const-Option.none" data-verso-hover="53">none</span></a></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_def" data-verso-hover="59">thirdOfFive.eq_def</span></code> states that it matches its definition when applied to arguments:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_def" data-verso-hover="59">thirdOfFive.eq_def</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-23952">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23977">{</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23977">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u_1" data-verso-hover="56">u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23977">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-23993">:</span><span class="inter-text">
-  </span><span class="unknown token" data-binding>∀</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24001">(</span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24001">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="49">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24001">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.forall-23997">,</span><span class="inter-text">
-    </span><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-24020">=</span><span class="inter-text">
-      </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-24042" data-verso-hover="58">match</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-24042" data-verso-hover="58">with</span></a><span class="inter-text">
-      </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24061">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24063">[</span><span class="var token" data-binding="var-_uniq.75" data-verso-hover="51">head</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24063">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.76" data-verso-hover="51">head_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24063">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.77" data-verso-hover="51">x</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24063">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.78" data-verso-hover="51">head_2</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24063">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.79" data-verso-hover="51">head_3</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24063">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24061">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.some"><span class="const token" data-binding="const-Option.some" data-verso-hover="52">some</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.77" data-verso-hover="51">x</span><span class="inter-text">
-      </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24061">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.90" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24061">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.none"><span class="const token" data-binding="const-Option.none" data-verso-hover="53">none</span></a></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_1" data-verso-hover="60">thirdOfFive.eq_1</span></code> shows that its first defining equation holds:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_1" data-verso-hover="60">thirdOfFive.eq_1</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-24214">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24235">{</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24235">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24235">}</span><span class="inter-text">
-    </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24253">(</span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="51">head</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="51">head_1</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.8" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.10" data-verso-hover="51">head_2</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.12" data-verso-hover="51">head_3</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24253">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24253">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-24288">:</span><span class="inter-text">
-  </span><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24304">[</span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="51">head</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24304">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="51">head_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24304">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.8" data-verso-hover="51">x</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24304">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.10" data-verso-hover="51">head_2</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24304">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.12" data-verso-hover="51">head_3</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24304">]</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-24292">=</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.some"><span class="const token" data-binding="const-Option.some" data-verso-hover="52">some</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.8" data-verso-hover="51">x</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_2" data-verso-hover="63">thirdOfFive.eq_2</span></code> shows that its second defining equation holds:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_2" data-verso-hover="63">thirdOfFive.eq_2</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-24437">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24460">{</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24460">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u_1" data-verso-hover="56">u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24460">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-24476">:</span><span class="inter-text">
-  </span><span class="unknown token" data-binding>∀</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24484">(</span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24484">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="49">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24484">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.forall-24480">,</span><span class="inter-text">
-    </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-24503">(</span><span class="unknown token" data-binding>∀</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24508">(</span><span class="var token" data-binding="var-_uniq.10" data-verso-hover="51">head</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.12" data-verso-hover="51">head_1</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.14" data-verso-hover="51">x_1</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.16" data-verso-hover="51">head_2</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.18" data-verso-hover="51">head_3</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24508">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="49">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24508">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.forall-24504">,</span><span class="inter-text">
-      </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-24552">=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24556">[</span><span class="var token" data-binding="var-_uniq.10" data-verso-hover="51">head</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24556">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.12" data-verso-hover="51">head_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24556">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.14" data-verso-hover="51">x_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24556">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.16" data-verso-hover="51">head_2</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24556">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.18" data-verso-hover="51">head_3</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24556">]</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lean.Parser.Term.arrow-24552">→</span><span class="inter-text"> </span><a href="Basic-Propositions/Truth/#False" title="Documentation for False"><span class="const token" data-binding="const-False" data-verso-hover="14">False</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-24503">)</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lean.Parser.Term.arrow-24503">→</span><span class="inter-text">
-    </span><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-24611">=</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.none"><span class="const token" data-binding="const-Option.none" data-verso-hover="53">none</span></a></code><p>The final lemma <code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_2" data-verso-hover="63">thirdOfFive.eq_2</span></code> includes a premise that the first branch could not have matched (that is, that the list does not have exactly five elements).</p><div class="live-link"><a href="javascript:openLiveLink(&quot;CYUwZgBALgFglgJ2AeTAMTgNxBAXBAGTgGcoJBG4AkCTCCZAByjgHsA7CgKAggB8IBtAPoAaCMIgAPEWIEBdCAF4AfBGJMAtjnGceohcpasQQA&quot;)">Live ↪</a></div></div></details><details class="example" id="Recursive-Equational-Lemmas"><summary class="description">Recursive Equational Lemmas</summary><div class="example-content"><p>Given the definition of <code class="hl lean inline" data-lean-context="examples"><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a></code>:</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-24918">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-everyOther" data-verso-hover="64" id="everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_">everyOther</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-24933">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lean.Parser.Term.arrow-24935">→</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="49">α</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicit-23713">@</span><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitUniv-23714">}</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-23713">=</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-23734">fun</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23738">{</span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.4" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23738">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u_1" data-verso-hover="56">u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23738">}</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.7" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-23738">=&gt;</span><span class="inter-text">
+    </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-23763" data-verso-hover="58">match</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.7" data-verso-hover="57">x</span><span class="inter-text"> </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-23763" data-verso-hover="58">with</span></a><span class="inter-text">
+    </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23780">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-23782">[</span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.119" data-verso-hover="51">head</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23782">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.120" data-verso-hover="51">head_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23782">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.121" data-verso-hover="51">x</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23782">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.122" data-verso-hover="51">head_2</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-23782">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.123" data-verso-hover="51">head_3</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-23782">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23780">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.some"><span class="const token" data-binding="const-Option.some" data-verso-hover="52">some</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.121" data-verso-hover="51">x</span><span class="inter-text">
+    </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23780">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.12110991712850658268._uniq.134" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-23780">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.none"><span class="const token" data-binding="const-Option.none" data-verso-hover="53">none</span></a></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_def" data-verso-hover="59">thirdOfFive.eq_def</span></code> states that it matches its definition when applied to arguments:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_def" data-verso-hover="59">thirdOfFive.eq_def</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-23952">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23977">{</span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.2" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23977">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u_1" data-verso-hover="56">u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-23977">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-23993">:</span><span class="inter-text">
+  </span><span class="unknown token" data-binding>∀</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24001">(</span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24001">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.2" data-verso-hover="49">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24001">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.forall-23997">,</span><span class="inter-text">
+    </span><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-24020">=</span><span class="inter-text">
+      </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-24042" data-verso-hover="58">match</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-24042" data-verso-hover="58">with</span></a><span class="inter-text">
+      </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24061">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24063">[</span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.75" data-verso-hover="51">head</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24063">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.76" data-verso-hover="51">head_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24063">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.77" data-verso-hover="51">x</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24063">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.78" data-verso-hover="51">head_2</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24063">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.79" data-verso-hover="51">head_3</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24063">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24061">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.some"><span class="const token" data-binding="const-Option.some" data-verso-hover="52">some</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.77" data-verso-hover="51">x</span><span class="inter-text">
+      </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24061">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13501436388658123838._uniq.90" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24061">=&gt;</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.none"><span class="const token" data-binding="const-Option.none" data-verso-hover="53">none</span></a></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_1" data-verso-hover="60">thirdOfFive.eq_1</span></code> shows that its first defining equation holds:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_1" data-verso-hover="60">thirdOfFive.eq_1</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-24214">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24235">{</span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24235">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24235">}</span><span class="inter-text">
+    </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24253">(</span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.4" data-verso-hover="51">head</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.6" data-verso-hover="51">head_1</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.8" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.10" data-verso-hover="51">head_2</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.12" data-verso-hover="51">head_3</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24253">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24253">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-24288">:</span><span class="inter-text">
+  </span><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24304">[</span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.4" data-verso-hover="51">head</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24304">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.6" data-verso-hover="51">head_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24304">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.8" data-verso-hover="51">x</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24304">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.10" data-verso-hover="51">head_2</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24304">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.12" data-verso-hover="51">head_3</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24304">]</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-24292">=</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.some"><span class="const token" data-binding="const-Option.some" data-verso-hover="52">some</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8255774304859148462._uniq.8" data-verso-hover="51">x</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_2" data-verso-hover="63">thirdOfFive.eq_2</span></code> shows that its second defining equation holds:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_2" data-verso-hover="63">thirdOfFive.eq_2</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-24437">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24460">{</span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.2" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24460">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u_1" data-verso-hover="56">u_1</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-24460">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-24476">:</span><span class="inter-text">
+  </span><span class="unknown token" data-binding>∀</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24484">(</span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24484">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.2" data-verso-hover="49">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24484">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.forall-24480">,</span><span class="inter-text">
+    </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-24503">(</span><span class="unknown token" data-binding>∀</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24508">(</span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.10" data-verso-hover="51">head</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.12" data-verso-hover="51">head_1</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.14" data-verso-hover="51">x_1</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.16" data-verso-hover="51">head_2</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.18" data-verso-hover="51">head_3</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24508">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.2" data-verso-hover="49">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-24508">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.forall-24504">,</span><span class="inter-text">
+      </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-24552">=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24556">[</span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.10" data-verso-hover="51">head</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24556">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.12" data-verso-hover="51">head_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24556">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.14" data-verso-hover="51">x_1</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24556">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.16" data-verso-hover="51">head_2</span><span class="punctuation separator token" data-binding="kw-occ-«term[_]»-24556">,</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.18" data-verso-hover="51">head_3</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24556">]</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lean.Parser.Term.arrow-24552">→</span><span class="inter-text"> </span><a href="Basic-Propositions/Truth/#False" title="Documentation for False"><span class="const token" data-binding="const-False" data-verso-hover="14">False</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-24503">)</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lean.Parser.Term.arrow-24503">→</span><span class="inter-text">
+    </span><a href="Elaboration-and-Compilation/#thirdOfFive-_LPAR_in-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-thirdOfFive" data-verso-hover="47">thirdOfFive</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1698362449316576930._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-24611">=</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.none"><span class="const token" data-binding="const-Option.none" data-verso-hover="53">none</span></a></code><p>The final lemma <code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-thirdOfFive.eq_2" data-verso-hover="63">thirdOfFive.eq_2</span></code> includes a premise that the first branch could not have matched (that is, that the list does not have exactly five elements).</p><div class="live-link"><a href="javascript:openLiveLink(&quot;CYUwZgBALgFglgJ2AeTAMTgNxBAXBAGTgGcoJBG4AkCTCCZAByjgHsA7CgKAggB8IBtAPoAaCMIgAPEWIEBdCAF4AfBGJMAtjnGceohcpasQQA&quot;)">Live ↪</a></div></div></details><details class="example" id="Recursive-Equational-Lemmas"><summary class="description">Recursive Equational Lemmas</summary><div class="example-content"><p>Given the definition of <code class="hl lean inline" data-lean-context="examples"><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a></code>:</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-24918">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-everyOther" data-verso-hover="64" id="everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_">everyOther</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-24933">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.11542795515524797898._uniq.6" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-Lean.Parser.Term.arrow-24935">→</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.11542795515524797898._uniq.6" data-verso-hover="49">α</span><span class="inter-text">
   </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24959">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24959">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24965">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24965">]</span><span class="inter-text">
-  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24972">[</span><span class="var token" data-binding="var-_uniq.50" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24972">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24979">[</span><span class="var token" data-binding="var-_uniq.50" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24979">]</span><span class="inter-text">
-  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.83" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-24987">::</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-24992">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.85" data-verso-hover="57">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.83" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25003">::</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.85" data-verso-hover="57">xs</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24972">[</span><span class="var token" data-binding="var-_cmd.11542795515524797898._uniq.50" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24972">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24979">[</span><span class="var token" data-binding="var-_cmd.11542795515524797898._uniq.50" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-24979">]</span><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.11542795515524797898._uniq.83" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-24987">::</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-24992">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.11542795515524797898._uniq.85" data-verso-hover="57">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-24957">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.11542795515524797898._uniq.83" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25003">::</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.11542795515524797898._uniq.85" data-verso-hover="57">xs</span><span class="inter-text">
 </span><span class="unknown token" data-binding></span></code><p>equational lemmas are generated that relate <code class="hl lean inline" data-lean-context="examples"><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a></code>'s recursor-based implementation to its original recursive definition.</p><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_unfold" data-verso-hover="65">everyOther.eq_unfold</span></code> states that <code>everyOther</code> with no arguments is equal to its unfolding:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_unfold" data-verso-hover="65">everyOther.eq_unfold</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-25273">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-25298">:</span><span class="inter-text">
-  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicit-25302">@</span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitUniv-25303">}</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-25302">=</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-25320">fun</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25324">{</span><span class="var token" data-binding="var-_uniq.5" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25324">}</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.8" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-25324">=&gt;</span><span class="inter-text">
-    </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-25338" data-verso-hover="58">match</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.8" data-verso-hover="57">x</span><span class="inter-text"> </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-25338" data-verso-hover="58">with</span></a><span class="inter-text">
+  </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicit-25302">@</span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitUniv-25303">}</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-25302">=</span><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.fun-25320">fun</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25324">{</span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.5" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25324">}</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.8" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.basicFun-25324">=&gt;</span><span class="inter-text">
+    </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-25338" data-verso-hover="58">match</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.8" data-verso-hover="57">x</span><span class="inter-text"> </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-25338" data-verso-hover="58">with</span></a><span class="inter-text">
     </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25357">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25357">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25363">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25363">]</span><span class="inter-text">
-    </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25372">[</span><span class="var token" data-binding="var-_uniq.91" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25372">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25379">[</span><span class="var token" data-binding="var-_uniq.91" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25379">]</span><span class="inter-text">
-    </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.124" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25389">::</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25394">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.126" data-verso-hover="57">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.124" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25405">::</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.126" data-verso-hover="57">xs</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_def" data-verso-hover="66">everyOther.eq_def</span></code> states that a <code>everyOther</code> is equal to its definition when applied to arguments:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_def" data-verso-hover="66">everyOther.eq_def</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-25549">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25571">{</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25571">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25571">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-25585">:</span><span class="inter-text">
-  </span><span class="unknown token" data-binding>∀</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25593">(</span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25593">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25593">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.forall-25589">,</span><span class="inter-text">
-    </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-25612">=</span><span class="inter-text">
-      </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-25633" data-verso-hover="58">match</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-25633" data-verso-hover="58">with</span></a><span class="inter-text">
+    </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25372">[</span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.91" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25372">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25379">[</span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.91" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25379">]</span><span class="inter-text">
+    </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.124" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25389">::</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25394">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.126" data-verso-hover="57">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25355">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.124" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25405">::</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.166938236598555438._uniq.126" data-verso-hover="57">xs</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_def" data-verso-hover="66">everyOther.eq_def</span></code> states that a <code>everyOther</code> is equal to its definition when applied to arguments:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_def" data-verso-hover="66">everyOther.eq_def</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-25549">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25571">{</span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25571">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25571">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-25585">:</span><span class="inter-text">
+  </span><span class="unknown token" data-binding>∀</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25593">(</span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25593">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25593">)</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Term.forall-25589">,</span><span class="inter-text">
+    </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-25612">=</span><span class="inter-text">
+      </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-25633" data-verso-hover="58">match</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.6" data-verso-hover="57">x</span><span class="inter-text"> </span><a href="Terms/Pattern-Matching/#Lean___Parser___Term___match" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Term.match-25633" data-verso-hover="58">with</span></a><span class="inter-text">
       </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25654">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25654">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25660">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25660">]</span><span class="inter-text">
-      </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25671">[</span><span class="var token" data-binding="var-_uniq.46" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25671">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25678">[</span><span class="var token" data-binding="var-_uniq.46" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25678">]</span><span class="inter-text">
-      </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.79" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25690">::</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25695">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.81" data-verso-hover="57">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.79" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25706">::</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.81" data-verso-hover="57">xs</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_1" data-verso-hover="67">everyOther.eq_1</span></code> demonstrates its first pattern:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_1" data-verso-hover="67">everyOther.eq_1</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-25799">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25819">{</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25819">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25819">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-25833">:</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25846">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25846">]</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-25835">=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-25851">(</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25852">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25852">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeAscription-25851">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.typeAscription-25851">)</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_2" data-verso-hover="68">everyOther.eq_2</span></code> demonstrates its second pattern:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_2" data-verso-hover="68">everyOther.eq_2</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-25941">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25961">{</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25961">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25961">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25975">(</span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25975">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25975">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-25984">:</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25997">[</span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25997">]</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-25986">=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-26003">[</span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-26003">]</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_3" data-verso-hover="69">everyOther.eq_3</span></code> demonstrates its final pattern:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_3" data-verso-hover="69">everyOther.eq_3</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-26081">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-26101">{</span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-26101">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-26101">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26115">(</span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="51">y</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26115">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26115">)</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26126">(</span><span class="var token" data-binding="var-_uniq.9" data-verso-hover="57">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26126">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26126">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-26141">:</span><span class="inter-text">
-  </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-26156">(</span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-26157">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.6" data-verso-hover="51">y</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-26162">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.9" data-verso-hover="57">xs</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-26156">)</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-26145">=</span><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.4" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-26173">::</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.9" data-verso-hover="57">xs</span></code><p>Because the patterns do not overlap, no assumptions about prior patterns not having matched are necessary for the equational lemmas.</p><div class="live-link"><a href="javascript:openLiveLink(&quot;CYUwZgBCBuIE4E8DyAXAFvCAuCAZAlgM4oSCNwBIEmEeRJpAUBBAD4QDaAuhALwB8b7DZmwAenXiIGMWw7DgD6siMMLc+MrDhjxk6TMqA&quot;)">Live ↪</a></div></div></details><p>After elaborating a module, having checked each addition to the environment with the kernel, the changes that the module made to the global environment (including extensions) are serialized to a <span id="--tech-term-___olean-file" class="def-technical-term"><code>.olean</code> file</span>.
+      </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">|</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25671">[</span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.46" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25671">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">=&gt;</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25678">[</span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.46" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25678">]</span><span class="inter-text">
+      </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">|</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.79" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25690">::</span><span class="inter-text"> </span><span class="wildcard token" data-binding>_</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25695">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.81" data-verso-hover="57">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.matchAlts-25652">=&gt;</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.79" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-25706">::</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.2619023120730884850._uniq.81" data-verso-hover="57">xs</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_1" data-verso-hover="67">everyOther.eq_1</span></code> demonstrates its first pattern:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_1" data-verso-hover="67">everyOther.eq_1</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-25799">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25819">{</span><span class="var token" data-binding="var-_cmd.1781048811176687752._uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25819">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25819">}</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-25833">:</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25846">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25846">]</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-25835">=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-25851">(</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25852">[</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25852">]</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeAscription-25851">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.1781048811176687752._uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.typeAscription-25851">)</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_2" data-verso-hover="68">everyOther.eq_2</span></code> demonstrates its second pattern:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_2" data-verso-hover="68">everyOther.eq_2</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-25941">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25961">{</span><span class="var token" data-binding="var-_cmd.14402754118213219608._uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25961">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-25961">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25975">(</span><span class="var token" data-binding="var-_cmd.14402754118213219608._uniq.4" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25975">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.14402754118213219608._uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-25975">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-25984">:</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25997">[</span><span class="var token" data-binding="var-_cmd.14402754118213219608._uniq.4" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-25997">]</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-25986">=</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-26003">[</span><span class="var token" data-binding="var-_cmd.14402754118213219608._uniq.4" data-verso-hover="51">x</span><span class="punctuation bracket token" data-binding="kw-occ-«term[_]»-26003">]</span></code><p><code class="hl lean inline" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_3" data-verso-hover="69">everyOther.eq_3</span></code> demonstrates its final pattern:</p><code class="hl lean block" data-lean-context="examples"><span class="const token" data-binding="const-everyOther.eq_3" data-verso-hover="69">everyOther.eq_3</span><span class="unknown token" data-binding>.{</span><span class="unknown token" data-binding>u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Command.declId-26081">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-26101">{</span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.2" data-verso-hover="61">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-26101">:</span><span class="inter-text"> </span><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type</span><span class="inter-text"> </span><span class="level-var token" data-binding="level-var-u" data-verso-hover="62">u</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.implicitBinder-26101">}</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26115">(</span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.4" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.6" data-verso-hover="51">y</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26115">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26115">)</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26126">(</span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.9" data-verso-hover="57">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26126">:</span><span class="inter-text"> </span><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List"><span class="const token" data-binding="const-List" data-verso-hover="48">List</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.2" data-verso-hover="61">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-26126">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-26141">:</span><span class="inter-text">
+  </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-26156">(</span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.4" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-26157">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.6" data-verso-hover="51">y</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-26162">::</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.9" data-verso-hover="57">xs</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.paren-26156">)</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_=_»-26145">=</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.4" data-verso-hover="51">x</span><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_::_»-26173">::</span><span class="inter-text"> </span><a href="Elaboration-and-Compilation/#everyOther-_LPAR_in-Recursive-Equational-Lemmas_RPAR_" title="Definition of example"><span class="const token" data-binding="const-everyOther" data-verso-hover="64">everyOther</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.8771494197319089199._uniq.9" data-verso-hover="57">xs</span></code><p>Because the patterns do not overlap, no assumptions about prior patterns not having matched are necessary for the equational lemmas.</p><div class="live-link"><a href="javascript:openLiveLink(&quot;CYUwZgBCBuIE4E8DyAXAFvCAuCAZAlgM4oSCNwBIEmEeRJpAUBBAD4QDaAuhALwB8b7DZmwAenXiIGMWw7DgD6siMMLc+MrDhjxk6TMqA&quot;)">Live ↪</a></div></div></details><p>After elaborating a module, having checked each addition to the environment with the kernel, the changes that the module made to the global environment (including extensions) are serialized to a <span id="--tech-term-___olean-file" class="def-technical-term"><code>.olean</code> file</span>.
 In these files, Lean terms and values are represented just as they are in memory; thus the file can be directly memory-mapped.
 All code paths that lead to Lean adding to the environment involve the new type or definition first being checked by the kernel.
 However, Lean is a very open, flexible system.
