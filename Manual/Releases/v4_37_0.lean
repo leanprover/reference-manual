@@ -21,25 +21,20 @@ open Std.WP Lean.Order
 set_option experimental.intrinsic true
 set_option experimental.vcgen true
 
-#doc (Manual) "Lean 4.37.0-rc2 (2026-12-02)" =>
+#doc (Manual) "Lean 4.37.0 (2026-12-14)" =>
 %%%
 tag := "release-v4.37.0"
 file := "v4.37.0"
 %%%
 
-:::warn
-These release notes describe a _release candidate_, not the final release.
-They may be incomplete and are subject to change.
-:::
-
-For this release, 374 changes landed.
+For this release, 376 changes landed.
 In addition to the 71 feature additions
-and 160 fixes listed below,
+and 161 fixes listed below,
 there were 7 refactoring changes,
 1 documentation improvement,
 109 performance improvements,
 4 improvements to the test suite,
-and 22 other changes.
+and 23 other changes.
 
 # Highlights
 
@@ -381,6 +376,9 @@ The HTTP library received many fixes for compliance with the HTTP and URI standa
 # Language
 
 ````markdown
+
+- [#17039](https://github.com/leanprover/lean4/pull/17039)
+  fixes smart unfolding failing to unfold a structurally recursive function when a `match` that guards a recursive call is stuck, but sits in an argument that reduction discards: the second argument of `&&` or `||`, or the branch of `cond`, `ite`, or `dite` that is not taken. For example, `decide` and `rfl` could not prove `C.f (.a .u) .u = false` when the body of `C.f` is `if h : l.ctorIdx = r.ctorIdx then match l, r, h with ... else false`.
 
 - [#16533](https://github.com/leanprover/lean4/pull/16533)
   changes `registerReservedNamePredicate` to take two functions: a test on the last component of the name, and the predicate itself. A name is a candidate for being reserved only if its last component passes the test.
