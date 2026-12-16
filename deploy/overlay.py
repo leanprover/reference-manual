@@ -11,6 +11,29 @@ from release_utils import (
     find_latest_stable_version,
 )
 from pathlib import Path
+import importlib.util
+
+
+def load_verso_csp_helper():
+    """
+    Load Verso's Content Security Policy helper from a Verso checkout.
+
+    The checkout is in the directory given in the environment variable VERSO_DIR. If VERSO_DIR
+    is unset, it is in .lake/packages/verso, which is maintained by Lake. It should be at the
+    commit in lake-manifest.json.
+    """
+    default = Path(__file__).resolve().parent.parent / ".lake" / "packages" / "verso"
+    verso_dir = Path(os.environ.get("VERSO_DIR", default))
+    helper = verso_dir / "deploy" / "extend_content_security_policy.py"
+    spec = importlib.util.spec_from_file_location(
+        "extend_content_security_policy", helper
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+extend_policy = load_verso_csp_helper().extend_policy
 
 
 def add_metadata(directory, version_name, site_dir, extensions=(".html", ".htm")):
@@ -138,6 +161,8 @@ def update_find_page(version_dir, find_js):
     updated page declares it as `window.xref`. Here, we rewrite all to `window.xref`, which
     is where the current script reads it from.
 
+    The page's content security policy, if any, is extended to allow the new script.
+
     Args:
         version_dir (Path): The version's directory
         find_js (str): The contents of Verso's find.js
@@ -151,18 +176,22 @@ def update_find_page(version_dir, find_js):
         print(f"No cross-reference data, skipping: {page}")
         return
     _, data_end = json.JSONDecoder().raw_decode(content, match.end())
+    script_start = content.rfind("<script", 0, match.start())
     script_end = content.find("</script>", data_end)
-    if script_end < 0:
+    if script_start < 0 or script_end < 0:
         print(f"Unexpected find page layout, skipping: {page}")
         return
-    new_content = (
-        content[: match.start()]
+    body_start = content.index(">", script_start) + 1
+    body = (
+        content[body_start : match.start()]
         + "window.xref = "
         + content[match.end() : data_end]
         + ";\n"
         + find_js
         + "\n"
-        + content[script_end:]
+    )
+    new_content = extend_policy(
+        content[:body_start] + body + content[script_end:], [body]
     )
     page.write_text(new_content, encoding="utf-8")
     print(f"Updated: {page}")
