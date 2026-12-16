@@ -272,6 +272,9 @@ noncomputable example (f g : Nat → Nat) : Decidable (f = g) :=
 
 # Subsingleton Types
 
+A type is a {deftech}_subsingleton_ if all elements of the type are equal.
+Proving that a type is a subsingleton does not cause it to support {tech}[large elimination].
+
 {docstring Subsingleton}
 
 {docstring Subsingleton.elim}

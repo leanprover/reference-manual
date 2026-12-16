@@ -491,10 +491,10 @@ In particular, note that the third recursive call has a second argument that is 
 This allowed  {tactic}`decreasing_tactic` to apply {name}`Prod.Lex.right`.
 
 ```signature
-Prod.Lex.right {α β} {ra : α → α → Prop} {rb : β → β → Prop}
+Prod.Lex.right {α β} {r : α → α → Prop} {s : β → β → Prop}
   (a : α) {b₁ b₂ : β}
-  (h : rb b₁ b₂) :
-  Prod.Lex ra rb (a, b₁) (a, b₂)
+  (h : s b₁ b₂) :
+  Prod.Lex r s (a, b₁) (a, b₂)
 ```
 
 It fails, however, with the following modified function definition, where the third recursive call's first argument is provably smaller or equal to the first parameter, but not syntactically equal:
@@ -519,10 +519,10 @@ Because {name}`Prod.Lex.right` is not applicable, the tactic used {name}`Prod.Le
 
 This function definition may require a manual proof that uses the more general theorem {name}`Prod.Lex.right'`, which allows the first component of the tuple (which must be of type {name}`Nat`) to be less or equal instead of strictly equal:
 ```signature
-Prod.Lex.right' {β} (rb : β → β → Prop)
-  {a₂ : Nat} {b₂ : β} {a₁ : Nat} {b₁ : β}
-  (h₁ : a₁ ≤ a₂) (h₂ : rb b₁ b₂) :
-  Prod.Lex Nat.lt rb (a₁, b₁) (a₂, b₂)
+Prod.Lex.right' {β} (s : β → β → Prop)
+  {a₁ a₂ : Nat} {b₁ b₂ : β}
+  (h₁ : a₁ ≤ a₂) (h₂ : s b₁ b₂) :
+  Prod.Lex Nat.lt s (a₁, b₁) (a₂, b₂)
 ```
 
 ```lean -keep
