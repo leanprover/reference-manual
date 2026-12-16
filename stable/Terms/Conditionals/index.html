@@ -1,6 +1,9 @@
 <!-- Generated from commit 7014a80c19af372fcee9d5165e3c14dc527d34e0 at 2026-12-15T14:43:39Z -->
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
+<html><head>
+<meta name="robots" content="noindex">
+                        <link rel="canonical" href="https://lean-lang.org/doc/reference/stable/Terms/Conditionals/" />
+                        <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y=' 'sha256-TT3oY8XNMJqEW2A5vf+VxaqC7YS3g4X/pwu6V3hjab4='; base-uri 'self'"/><script>(function () {
     const {
         protocol: proto,
         host: hostName,
@@ -2517,34 +2520,25 @@ a.technical-term:hover {
   }
 }
 
-function liveLinkUrlOfCodez(codez) {
+function liveLinkUrl(compressedCode) {
   if (window.metadata !== undefined && window.metadata.stable) {
-    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + codez;
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
   }
   if (window.metadata !== undefined && window.metadata.latest) {
-    return "https://live.lean-lang.org/#codez=" + codez;
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
   }
   return undefined;
 }
 
 function maybeShowLiveLinks() {
-  if (liveLinkUrlOfCodez('') !== undefined) {
-    const style = document.createElement('style');
-    style.textContent = `.live-link { display: initial !important; }`;
-    document.head.appendChild(style);
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
   }
-}
-
-function openLiveLink(codez) {
-  const url = liveLinkUrlOfCodez(codez);
-  if (url !== undefined) {
-    window.open(url, '_blank')
-  }
-  else {
-    // This case shouldn't be possible, because maybeShowLiveLinks returns undefined,
-    // then maybeShowLiveLinks wouldn't have ever shown the links in the first place.
-    // Just in case, throw up a dialog.
-    alert("Don't know which version of live to use. Please report this at https://github.com/leanprover/reference-manual/issues");
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
   }
 }
 
@@ -3143,7 +3137,7 @@ This is because the proof that the index is in bounds was not added to the local
 </span><span class="text"></span><span class="goal"><span class="hypotheses"><span class="hypothesis"><span class="name"><span class="var token" data-binding="var-_cmd.11942941362620794933._uniq.12" data-verso-hover="2627">α</span></span><span class="colon">:</span><span class="type"><span class="sort token" data-binding="sort-4270320377459421588" data-verso-hover="55">Type ?u.3</span></span></span><span class="hypothesis"><span class="name"><span class="var token" data-binding="var-_cmd.11942941362620794933._uniq.8" data-verso-hover="1021">xs</span></span><span class="colon">:</span><span class="type"><a href="Basic-Types/Arrays/#Array___mk" title="Documentation for Array"><span class="const token" data-binding="const-Array" data-verso-hover="322">Array</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.11942941362620794933._uniq.12" data-verso-hover="2627">α</span></span></span></span><span class="conclusion"><span class="prefix">⊢ </span><span class="type"><span class="unknown token" data-binding>2</span><span class="inter-text"> </span><a href="Type-Classes/Basic-Classes/#LT___mk" title="Documentation for LT.lt"><span class="const token" data-binding="const-LT.lt" data-verso-hover="325">&lt;</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.11942941362620794933._uniq.8" data-verso-hover="1021">xs</span><span class="unknown token" data-binding>.</span><a href="Basic-Types/Arrays/#Array___size" title="Documentation for Array.size"><span class="const token" data-binding="const-Array.size" data-verso-hover="324">size</span></a></span></span></span></span></pre><p>Naming the proof <code>h</code> is sufficient to enable the tactics that perform bounds checking to succeed, even though it does not occur explicitly in the text of the program.</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-43009">def</span><span class="inter-text"> </span><span class="const token" data-binding="const-getThird" data-verso-hover="2625">getThird</span><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-43022">(</span><span class="var token" data-binding="var-_cmd.13450826424585907580._uniq.8" data-verso-hover="1021">xs</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-43022">:</span><span class="inter-text"> </span><a href="Basic-Types/Arrays/#Array___mk" title="Documentation for Array"><span class="const token" data-binding="const-Array" data-verso-hover="322">Array</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13450826424585907580._uniq.5" data-verso-hover="49">α</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.explicitBinder-43022">)</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Term.typeSpec-43038">:</span><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option"><span class="const token" data-binding="const-Option" data-verso-hover="50">Option</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13450826424585907580._uniq.5" data-verso-hover="49">α</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-Lean.Parser.Command.declValSimple-43050">:=</span><span class="inter-text">
   </span><a href="Terms/Conditionals/#termDepIfThenElse" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-termDepIfThenElse-43055" data-verso-hover="1248">if</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13450826424585907580._uniq.50" data-verso-hover="2628">h</span><span class="inter-text"> </span><span class="built-in delim token" data-binding="kw-occ-termDepIfThenElse-43055">:</span><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13450826424585907580._uniq.8" data-verso-hover="1021">xs</span><span class="built-in delim token" data-binding>.</span><a href="Basic-Types/Arrays/#Array___size" title="Documentation for Array.size"><span class="const token" data-binding="const-Array.size" data-verso-hover="324">size</span></a><span class="inter-text"> </span><span class="punctuation operator token" data-binding="kw-occ-«term_≤_»-43062">≤</span><span class="inter-text"> </span><span class="literal number token" data-binding data-verso-hover="12">2</span><span class="inter-text"> </span><a href="Terms/Conditionals/#termDepIfThenElse" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-termDepIfThenElse-43055" data-verso-hover="1248">then</span></a><span class="inter-text"> </span><a href="Basic-Types/Optional-Values/#Option___none" title="Documentation for Option.none"><span class="const token" data-binding="const-Option.none" data-verso-hover="53">none</span></a><span class="inter-text">
   </span><a href="Terms/Conditionals/#termDepIfThenElse" title="Documentation for syntax"><span class="keyword token" data-binding="kw-occ-termDepIfThenElse-43055" data-verso-hover="1248">else</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_cmd.13450826424585907580._uniq.8" data-verso-hover="1021">xs</span><span class="punctuation bracket token" data-binding="kw-occ-«term__[_]»-43093">[</span><span class="literal number token" data-binding data-verso-hover="12">2</span><span class="punctuation bracket token" data-binding="kw-occ-«term__[_]»-43093">]</span><span class="inter-text">
-</span><span class="unknown token" data-binding></span></code><div class="live-link"><a href="javascript:openLiveLink(&quot;CYUwZgBA5iAuAqALAlgJ2BAFADwM4QC4IBBVVAQwE8JBG4AEpCIB5AB1mQHsA7WwgXgBQECMkiJGeAHS5kALxARAJkQQATBFiIQPLtxBCIIADa4FeANoqAukA&quot;)">Live ↪</a></div></div></details><p>There is also a pattern-matching version of <span class="hl lean keyword-of"><code class="hover-info"><code>termIfLet : term</code><span class="sep"></span><code class="docstring">`if let pat := d then t else e` is a shorthand syntax for:
+</span><span class="unknown token" data-binding></span></code><div class="live-link"><a data-live-code="CYUwZgBA5iAuAqALAlgJ2BAFADwM4QC4IBBVVAQwE8JBG4AEpCIB5AB1mQHsA7WwgXgBQECMkiJGeAHS5kALxARAJkQQATBFiIQPLtxBCIIADa4FeANoqAukA">Live ↪</a></div></div></details><p>There is also a pattern-matching version of <span class="hl lean keyword-of"><code class="hover-info"><code>termIfLet : term</code><span class="sep"></span><code class="docstring">`if let pat := d then t else e` is a shorthand syntax for:
 ```
 match d with
 | pat =&gt; t

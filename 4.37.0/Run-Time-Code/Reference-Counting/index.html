@@ -1,6 +1,9 @@
 <!-- Generated from commit 7014a80c19af372fcee9d5165e3c14dc527d34e0 at 2026-12-15T14:43:39Z -->
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
+<html><head>
+<meta name="robots" content="noindex">
+                        <link rel="canonical" href="https://lean-lang.org/doc/reference/4.37.0/Run-Time-Code/Reference-Counting/" />
+                        <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y=' 'sha256-TT3oY8XNMJqEW2A5vf+VxaqC7YS3g4X/pwu6V3hjab4='; base-uri 'self'"/><script>(function () {
     const {
         protocol: proto,
         host: hostName,
@@ -2517,34 +2520,25 @@ a.technical-term:hover {
   }
 }
 
-function liveLinkUrlOfCodez(codez) {
+function liveLinkUrl(compressedCode) {
   if (window.metadata !== undefined && window.metadata.stable) {
-    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + codez;
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
   }
   if (window.metadata !== undefined && window.metadata.latest) {
-    return "https://live.lean-lang.org/#codez=" + codez;
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
   }
   return undefined;
 }
 
 function maybeShowLiveLinks() {
-  if (liveLinkUrlOfCodez('') !== undefined) {
-    const style = document.createElement('style');
-    style.textContent = `.live-link { display: initial !important; }`;
-    document.head.appendChild(style);
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
   }
-}
-
-function openLiveLink(codez) {
-  const url = liveLinkUrlOfCodez(codez);
-  if (url !== undefined) {
-    window.open(url, '_blank')
-  }
-  else {
-    // This case shouldn't be possible, because maybeShowLiveLinks returns undefined,
-    // then maybeShowLiveLinks wouldn't have ever shown the links in the first place.
-    // Just in case, throw up a dialog.
-    alert("Don't know which version of live to use. Please report this at https://github.com/leanprover/reference-manual/issues");
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
   }
 }
 
@@ -3177,7 +3171,7 @@ Thus, the modified string <code>x_4</code> is a copy, regardless of whether the 
       inc x_1;
       let x_4 : obj := String.set x_1 x_2 x_3;
       let x_5 : obj := ctor_0[Prod.mk] x_4 x_1;
-      ret x_5</span></span></span></pre><div class="live-link"><a href="javascript:openLiveLink(&quot;M4UwLg+g9gDmCWUB2ACMAnAhgYxAOmygFsZ4AbEdPeK9EYAVzLDXQZACgOATEAMxQx0UXMGAoAFMAwoAXCgDKGeEgDmASjmLlalAHXt6FarkBeDiknSqoFgAYUAcicAaFACJ36rrwFCR9MDOUjLySkZqmmE6JgbhxrLmliE24CgOzo5u1upAA&quot;)">Live ↪</a></div></div></details><details class="example" id="Memory-Reuse-in-IR"><summary class="description">Memory Reuse in IR</summary><div class="example-content"><p>The function <code class="hl lean inline" data-lean-context="examples"><a href="Run-Time-Code/Reference-Counting/#discardElems-_LPAR_in-Memory-Reuse-in-IR_RPAR_" title="Definition of example"><span class="const token" data-binding="const-discardElems" data-verso-hover="2546">discardElems</span></a></code> is a simplified version of <code class="hl lean inline" data-lean-context="examples"><a href="Basic-Types/Linked-Lists/#List___map" title="Documentation for List.map"><span class="const token" data-binding="const-List.map" data-verso-hover="189">List.map</span></a></code> that replaces every element in a list with <code class="hl lean inline" data-lean-context="examples"><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-11774">(</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-11774">)</span></code>.
+      ret x_5</span></span></span></pre><div class="live-link"><a data-live-code="M4UwLg+g9gDmCWUB2ACMAnAhgYxAOmygFsZ4AbEdPeK9EYAVzLDXQZACgOATEAMxQx0UXMGAoAFMAwoAXCgDKGeEgDmASjmLlalAHXt6FarkBeDiknSqoFgAYUAcicAaFACJ36rrwFCR9MDOUjLySkZqmmE6JgbhxrLmliE24CgOzo5u1upAA">Live ↪</a></div></div></details><details class="example" id="Memory-Reuse-in-IR"><summary class="description">Memory Reuse in IR</summary><div class="example-content"><p>The function <code class="hl lean inline" data-lean-context="examples"><a href="Run-Time-Code/Reference-Counting/#discardElems-_LPAR_in-Memory-Reuse-in-IR_RPAR_" title="Definition of example"><span class="const token" data-binding="const-discardElems" data-verso-hover="2546">discardElems</span></a></code> is a simplified version of <code class="hl lean inline" data-lean-context="examples"><a href="Basic-Types/Linked-Lists/#List___map" title="Documentation for List.map"><span class="const token" data-binding="const-List.map" data-verso-hover="189">List.map</span></a></code> that replaces every element in a list with <code class="hl lean inline" data-lean-context="examples"><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.hygienicLParen-11774">(</span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Term.tuple-11774">)</span></code>.
 Inspecting its intermediate representation demonstrates that it will reuse the list's memory when its reference is unique.</p><code class="hl lean block" data-lean-context="examples"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.set_option-11934" data-verso-hover="103">set_option</span><span class="inter-text"> </span><a href="Run-Time-Code/Reference-Counting/#trace___compiler___ir___result" title="Documentation for option trace.compiler.ir.result"><span class="option token" data-binding="option-trace.compiler.ir.result" data-verso-hover="2541">trace.compiler.ir.result</span></a><span class="inter-text"> </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.set_option-11934" data-verso-hover="103">true</span><span class="inter-text">
 
 </span><span class="keyword token" data-binding="kw-occ-Lean.Parser.Command.definition-11976">def</span><span class="inter-text"> </span><span class="has-info information" data-verso-hover="2546"><span class="hover-container"><span class="hover-info messages"><code class="verso-message information"><span class="text"></span><span class="trace"><span class="trace-class">[Compiler.IR]</span> <span class="text">[result]
@@ -3256,4 +3250,4 @@ Inspecting its intermediate representation demonstrates that it will reuse the l
       let x_3 : tobj := discardElems._redArg x_2;
       ret x_3</span></span></span></pre><p>In the IR, the <code class="hl lean inline" data-lean-context="examples"><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List.cons"><span class="const token" data-binding="const-List.cons" data-verso-hover="118">List.cons</span></a></code> case explicitly checks whether the argument value is shared (i.e. whether its reference count is greater than one).
 If the reference is unique, the reference count of the discarded list element <code>x_11</code> is decremented and the constructor value is reused.
-If it is shared, a new <code class="hl lean inline" data-lean-context="examples"><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List.cons"><span class="const token" data-binding="const-List.cons" data-verso-hover="118">List.cons</span></a></code> is allocated in <code>x_9</code> for the result.</p><div class="live-link"><a href="javascript:openLiveLink(&quot;M4UwLg+g9gDmCWUB2ACMAnAhgYxAOmygFsZ4AbEdPeK9EYAVzLDXQZACgOATEAMxTd4wbJnTcAohSLAUALhQAZYS0CNwCkBJhEpUoAqknhgOKFAB8UAbQC6KALwA+S1eNmUAD3kK3shygAUAJSegsKi4lIgMu7AQA&quot;)">Live ↪</a></div></div></details></section></section><nav class="prev-next-buttons"><a class="local-button active" href="Run-Time-Code/Boxing/#boxing" rel="prev" title="12.1. Boxing"><span class="arrow">←</span><span class="where">12.1. Boxing</span></a><a class="local-button active" href="Run-Time-Code/Multi-Threaded-Execution/#The-Lean-Language-Reference--Run-Time-Code--Multi-Threaded-Execution" rel="next" title="12.3. Multi-Threaded Execution"><span class="where">12.3. Multi-Threaded Execution</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+If it is shared, a new <code class="hl lean inline" data-lean-context="examples"><a href="Basic-Types/Linked-Lists/#List___nil" title="Documentation for List.cons"><span class="const token" data-binding="const-List.cons" data-verso-hover="118">List.cons</span></a></code> is allocated in <code>x_9</code> for the result.</p><div class="live-link"><a data-live-code="M4UwLg+g9gDmCWUB2ACMAnAhgYxAOmygFsZ4AbEdPeK9EYAVzLDXQZACgOATEAMxTd4wbJnTcAohSLAUALhQAZYS0CNwCkBJhEpUoAqknhgOKFAB8UAbQC6KALwA+S1eNmUAD3kK3shygAUAJSegsKi4lIgMu7AQA">Live ↪</a></div></div></details></section></section><nav class="prev-next-buttons"><a class="local-button active" href="Run-Time-Code/Boxing/#boxing" rel="prev" title="12.1. Boxing"><span class="arrow">←</span><span class="where">12.1. Boxing</span></a><a class="local-button active" href="Run-Time-Code/Multi-Threaded-Execution/#The-Lean-Language-Reference--Run-Time-Code--Multi-Threaded-Execution" rel="next" title="12.3. Multi-Threaded Execution"><span class="where">12.3. Multi-Threaded Execution</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
