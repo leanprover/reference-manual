@@ -444,13 +444,28 @@ The export format includes the data of these generated declarations for convenie
 }
 ```
 
-### Inductive Declaration:
+### Inductive Declarations
 
 The official Lean kernel expects a {name}`Lean.Declaration.inductDecl`, which contains a (mutual) group of inductive declarations with their constructors.
 From that the kernel derives the {tech}[recursors] and informational fields like {name Lean.InductiveVal.isRec}`isRec`, {name Lean.InductiveVal.numNested}`numNested` or {name Lean.ConstructorVal.cidx}`cidx`.
 The export format includes the data of these generated declarations for convenience.
 {tech}[ι-reductions] are specified by {exportType}`RecursorRule` entries.
 Independent kernels may either trust the included derived recursor information or regenerate and check it for extra assurance.
+
+:::paragraph
+Inductive declarations include five flags that are set by the Lean elaborator:
+
+* {exportField}`isImpredicative` means that the inductive declaration is {ref "inductive-is-impredicative"}[impredicative]
+* {exportField}`isK` means that it supports {ref "k-like-reduction"}[K-like reduction]
+* {exportField}`hasProjections` means that it supports the {ref "inductive-projection"}[primitive projection operator]
+* {exportField}`hasEta` means that it has {ref "inductive-eta"}[structure η]
+* {exportField}`hasLargeElim` means that it supports {ref "subsingleton-elimination"}[large elimination]
+
+Kernels must check that the inductive declaration satisfies the requirements for each flag value.
+If {exportField}`isImpredicative` is {json}`false` then the kernel must check that the type is in fact not impredicative.
+If {exportField}`isImpredicative` is {json}`true`, then the kernel must check that the type is a {lean}`Prop` for all assignments of universe parameters.
+A value of {json}`false` may always be accepted for the other four flags, even if the inductive type otherwise qualifies.
+:::
 
 ```exportFormat "Inductive Declaration"
 {
@@ -474,7 +489,7 @@ Independent kernels may either trust the included derived recursor information o
   "numNested": integer,
   "isRec": boolean,
   "isUnsafe": boolean,
-  "isImpredicative" : boolean,
+  "isImpredicative": boolean,
   "isK": boolean,
   "hasProjections": boolean,
   "hasEta": boolean,
