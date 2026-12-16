@@ -12,13 +12,18 @@ on:
 env:
     TARGET_BRANCH: nightly-testing
 
+permissions:
+    contents: read
+
 jobs:
     merge-to-nightly:
         runs-on: nscloud-ubuntu-22.04-amd64-8x16
         if: github.repository == 'leanprover/reference-manual'
+        permissions:
+            contents: write # This allows pushing to nightly-testing
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v4
+              uses: actions/checkout@v7.0.1
               with:
                   ref: ${{ env.TARGET_BRANCH }}
                   fetch-depth: 0
@@ -38,7 +43,7 @@ jobs:
             - name: Install elan
               run: |
                   set -o pipefail
-                  curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+                  curl -sSfL https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
                   ./elan-init -y --default-toolchain none
                   echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 

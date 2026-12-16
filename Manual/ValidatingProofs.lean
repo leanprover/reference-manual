@@ -227,10 +227,19 @@ The Lean toolchain ships with the following kernels:
 
 * The official Lean kernel.
 * The verified kernels [`con-leche`](https://github.com/leanprover/con-leche) and [`con-ron`](https://github.com/leanprover/con-ron), implemented in Lean and Rust, respectively.
+
+Independently developed checkers, such as the partially verified [`lean4lean`](https://github.com/digama0/lean4lean), implemented in Lean, and [`nanoda`](https://github.com/ammkrn/nanoda_lib), implemented in Rust, can be installed separately and added to `comparator`'s {ref "lake-comparator-config"}[configuration].
+The [Lean Kernel Arena](https://arena.lean-lang.org/) features more external checkers that can be used manually for even more confidence.
+:::
+
+:::TODO
+Lean temporarily stopped bundling `lean4lean` and `nanoda` in lean4#16903, until they catch up with the kernel renovation (lean4#14977).
+When they are bundled again, replace the paragraph about independently developed checkers with the original list items:
+
+```
 * The external, partially verified checker [`lean4lean`](https://github.com/digama0/lean4lean), which is developed independently and implemented in Lean.
 * The external checker [`nanoda`](https://github.com/ammkrn/nanoda_lib), which is developed independently and implemented in Rust.
-
-The [Lean Kernel Arena](https://arena.lean-lang.org/) features more external checkers that can be used manually for even more confidence.
+```
 :::
 
 # Remaining Issues

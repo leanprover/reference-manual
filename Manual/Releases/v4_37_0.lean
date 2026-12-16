@@ -7,6 +7,8 @@ Author: Joscha Mennicken
 import VersoManual
 import Manual.Meta
 import Manual.Meta.Markdown
+import Std.WP
+import Std.Tactic.BVDecide
 
 open Manual
 open Verso.Genre
@@ -36,6 +38,9 @@ and 20 other changes.
 # Language
 
 ````markdown
+
+- [#17039](https://github.com/leanprover/lean4/pull/17039)
+  fixes smart unfolding failing to unfold a structurally recursive function when a `match` that guards a recursive call is stuck, but sits in an argument that reduction discards: the second argument of `&&` or `||`, or the branch of `cond`, `ite`, or `dite` that is not taken. For example, `decide` and `rfl` could not prove `C.f (.a .u) .u = false` when the body of `C.f` is `if h : l.ctorIdx = r.ctorIdx then match l, r, h with ... else false`.
 
 - [#16533](https://github.com/leanprover/lean4/pull/16533)
   changes `registerReservedNamePredicate` to take two functions: a test on the last component of the name, and the predicate itself. A name is a candidate for being reserved only if its last component passes the test.
