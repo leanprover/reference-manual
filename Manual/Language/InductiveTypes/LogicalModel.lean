@@ -50,7 +50,7 @@ Conjunction is not impredicative because there is no assignment of its nonexiste
 inductive Conj (P Q : Prop) : Prop where
   | intro (p : P) (q : Q) : Conj P Q
 ```
-```lean  -show
+```lean  -show -keep
 #eval checkImpred ``Conj false
 ```
 
@@ -60,7 +60,7 @@ To be impredicative, all assignments must result in a proposition:
 inductive Box (α : Sort u) : Sort u where
   | mk (x : α) : Box α
 ```
-```lean  -show
+```lean  -show -keep
 #eval checkImpred ``Box false
 ```
 
@@ -69,7 +69,7 @@ This version of existential quantification is impredicative:
 inductive Ex {α : Sort u} (p : α → Prop) : Prop where
   | intro (x : α) : p x → Ex p
 ```
-```lean  -show
+```lean  -show -keep
 #eval checkImpred ``Ex true
 ```
 ```lean -show
@@ -84,7 +84,7 @@ However, the constructor {name}`Equal.rfl` has no fields, because both {lean}`α
 inductive Equal (α : Sort u) (x : α) : α → Prop where
   | rfl : Equal α x x
 ```
-```lean  -show
+```lean  -show -keep
 #eval checkImpred ``Equal false
 ```
 
@@ -95,7 +95,7 @@ inductive EitherEx {α : Sort u} (p p' : α → Prop) : Prop where
   | inl (x : α) : p x → EitherEx p p'
   | inr (x : α) : p' x → EitherEx p p'
 ```
-```lean  -show
+```lean  -show -keep
 #eval checkImpred ``EitherEx true
 ```
 {name}`Decided` is impredicative due to the constructor {name Decided.counterexample}`counterexample`.
@@ -105,7 +105,7 @@ inductive Decided (p : Nat → Prop) : Prop where
   | true (all_true : ∀n, p n)
   | counterexample (n : Nat) (is_counter : ¬p n)
 ```
-```lean  -show
+```lean  -show -keep
 #eval checkImpred ``Decided true
 ```
 :::
@@ -461,7 +461,6 @@ fun (x : Nat) (p : @Eq.{1} Nat x x) => "done"
 ```
 :::
 
-:::example "K-Like and Non-K-Like Types"
 ```lean -show
 open Lean Elab Command
 def checkKLike (t : Name) (expected? : Option Bool := none) : CommandElabM Unit := do
@@ -477,6 +476,8 @@ def checkKLike (t : Name) (expected? : Option Bool := none) : CommandElabM Unit 
   | _ => logError m!"not inductive"; return
 
 ```
+
+:::example "K-Like and Non-K-Like Types"
 The paradigmatic K-like type is {name}`Eq`.
 The {ref "HEq"}[heterogeneous equality] type {name}`HEq` is also K-like.
 
@@ -495,7 +496,7 @@ inductive IsEmptyVector : Vector α n → Prop where
 inductive Image (f : α → β) (a : α) : β → Prop
   | isImage : Image f a (f a)
 ```
-```lean -show
+```lean -show -keep
 #eval checkKLike ``IsZero true
 #eval checkKLike ``IsEmpty true
 #eval checkKLike ``IsEmptyVector true
@@ -524,7 +525,7 @@ inductive IsSucc : Nat → Prop where
 inductive IsCons : List α → Prop where
   | isCons : IsCons (x :: xs)
 ```
-```lean -show
+```lean -show -keep
 #eval checkKLike ``IsSucc false
 #eval checkKLike ``IsCons false
 ```
@@ -613,7 +614,6 @@ example : SameBool.x = SameBool.x' := by rfl
 ```
 :::
 
-:::example "Types Without Projections"
 ```lean -show
 open Lean Elab Command
 def checkProj (t : Name) : CommandElabM Unit := do
@@ -646,6 +646,8 @@ def checkProj (t : Name) : CommandElabM Unit := do
 #eval checkProj ``Eq
 ```
 
+:::example "Types Without Projections"
+
 Neither {name}`Bool` nor {name}`Empty` supports projections because they have the wrong number of constructors.
 Only inductive types with exactly one constructor support projections, but {name}`Bool` has two constructors and {name}`Empty` has none.
 
@@ -655,7 +657,7 @@ Types with parameters may have projections.
 inductive AnyNat (n : Nat) : Prop where
   | mk : AnyNat n
 ```
-```lean -show
+```lean -show -keep
 /-- info: `AnyNat` has projections -/
 #guard_msgs in
 #eval checkProj ``AnyNat
@@ -666,7 +668,7 @@ This includes both {name}`Eq` and {name}`IndexAnd`:
 inductive IndexAnd (p q : Prop) : Nat → Prop where
   | mk : p → q → IndexAnd p q 47
 ```
-```lean -show
+```lean -show -keep
 /-- info: `IndexAnd` does not have projections -/
 #guard_msgs in
 #eval checkProj ``IndexAnd
@@ -705,7 +707,6 @@ def checkHasEta (t : Name) (expected? : Option Bool := none) : CommandElabM Unit
 
 ```
 
-
 :::example "Structure η"
 The product type {name}`Prod` has structure η:
 ```lean
@@ -722,7 +723,7 @@ When the recursor's major premise is not an application of {name}`Prod.mk`, the 
 fun p => (p.2, p.1)
 ```
 
-```lean -show
+```lean -show -keep
 #eval checkHasEta ``Prod true
 #eval checkHasEta ``PUnit true -- TODO this will change soon, check for text that refers to it
 ```
@@ -733,7 +734,7 @@ It does, however, support projections.
 inductive R (α : Sort u) : Sort (max u 1) where
   | mk : α → R α → R α
 ```
-```lean -show
+```lean -show -keep
 #eval checkHasEta ``R false
 /-- info: fun x => x.1 : R Nat → Nat -/
 #guard_msgs in
