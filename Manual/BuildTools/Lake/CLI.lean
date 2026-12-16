@@ -1059,7 +1059,8 @@ OPTIONS:
                              building and exporting `solution_module`
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`. `con-leche` also
+                             compares the statements.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -1076,7 +1077,10 @@ CONFIGURATION:
     "theorem_names": ["imo2024_p1"],
     "definition_names": [],
     "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
-    "external_kernels": {"nanoda": ["nanoda_bin"]}
+    "external_kernels": {
+      "nanoda": ["nanoda_bin"],
+      "my-con-leche": {"command": ["con-leche", "--compare"], "comparer": true}
+    }
   }
 
   `challenge_module`, `solution_module`, `theorem_names` and
@@ -1093,6 +1097,10 @@ CONFIGURATION:
   equivalent to a "nanoda" entry of ["nanoda_bin"]; name the command in
   `external_kernels` instead to run it from elsewhere.
 
+  A kernel capable of comparing the statement can be marked as such and gets
+  be handed both the challenge and the solution export as parameters. The
+  kernel is expected to both check and compare the statements in one go.
+
 EXIT CODES:
   0                     accepted
   1                     rejected: statement mismatch, forbidden axiom, kernel
@@ -1105,7 +1113,7 @@ JSON REPORT:
   With `--json` comparator only prints one final JSON report to stdout
   instead of continous progress. An example output looks as follows:
 
-  {"version": "0.1.0",
+  {"version": "0.2.0",
    "sandboxed": true,
    "report":
    {"resolve_dependencies":
@@ -1124,7 +1132,8 @@ JSON REPORT:
      "definition_names": null,
      "challenge_module": "Challenge"},
     "compare_statements":
-    {"output": {"str": {"string": ""}}, "judgement": "success"},
+    {"comparator":
+     {"output": {"str": {"string": ""}}, "judgement": "success"}},
     "check_axioms": {"output": {"str": {"string": ""}}, "judgement": "success"},
     "build_solution":
     {"output":
@@ -1190,6 +1199,7 @@ By default, the configuration is read from `comparator.json` in the current dire
 The {lakeOptDef option}`--config=FILE` option specifies a different file.
 
 The {lakeOptDef flag}`--paranoid` flag adds every external checker that is distributed with Lean: `leanchecker-paranoid`, `con-leche`, and `con-ron`.{TODO}[Lean temporarily stopped bundling `lean4lean` and `nanoda` in lean4#16903, until they catch up with the kernel renovation (lean4#14977). When they are bundled again, restore them to this list: `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, and `con-ron`.]
+With this flag, `con-leche` is used as a comparer: in addition to checking the solution, it additionally checks that the challenge and solution match.
 The solution must be accepted by each of these external checkers, in addition to the configured external kernels and Lean's kernel.
 
 :::paragraph
@@ -1209,7 +1219,7 @@ While this makes it possible to run {lake}`comparator` on platforms other than L
 It is intended only for experts who provide isolation by other means.
 
 The {lakeOptDef flag}`--json` flag replaces the human-readable output after each step with a single JSON report that is printed to standard output once the judgment is complete.
-The report records the outcome of each step (dependency resolution, builds, exports, statement comparison, axiom checks, and the replay of the solution by each kernel) along with the challenge configuration that was used and the overall judgment.
+The report records the outcome of each step (dependency resolution, builds, exports, statement comparisons, axiom checks, and the replay of the solution by each kernel) along with the challenge configuration that was used and the overall judgment.
 
 The exit code distinguishes an accepted solution (`0`) and a rejected one (`1`) from an environment in which the judgment could not run at all (`2`).
 
@@ -1241,7 +1251,7 @@ OPTIONS:
                              exporting the project (see below)
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -1274,7 +1284,7 @@ JSON REPORT:
   instead of continous progress. An example output looks as follows:
 
 
-  {"version": "0.1.0",
+  {"version": "0.2.0",
    "sandboxed": true,
    "report":
    {"resolve_dependencies":
@@ -1333,6 +1343,7 @@ tag := "lake-comparator-requirements"
 :::paragraph
 `comparator` establishes that each theorem in the {ref "lake-comparator-config"}[configuration] has the same statement in the challenge and the solution, that its proof in the solution uses only the permitted axioms, and that the proof is accepted by Lean's kernel.
 When the {lakeOpt}`--paranoid` option is provided or when the `external_kernels` field is set in the configuration, it also ensures that external kernels accept the proof.
+Some external kernels can additionally check that the challenge and the solution files match.
 `comparator` is only able to provide these guarantees under the following assumptions:
 
 1. Everything (transitively) imported by the challenge file is trusted.
@@ -1389,12 +1400,16 @@ The challenge configuration is a JSON file that contains an object with the foll
 
 : `external_kernels`
 
-  An object in which each key names an external checker.
-  The value associated with the key is the command to be run, and must be a non-empty array of strings.
-  The first element in the array is the executable (found via {envVar}`PATH`), and the remaining elements are its arguments.
+  An object that describes external checkers.
+  Each key assigns a name to the checker.
+  The associated value is the command to be run, and may either be a non-empty array of strings or an object in which `command` is a non-empty array of strings and `comparer` is a Boolean.
+  The first element in the command array is the executable (found via {envVar}`PATH`), and the remaining elements are its arguments.
+  If the value is an object and the `comparer` field is `true`, then the checker is also used to compare the challenge and the solution.
 
-  Each checker runs in the sandbox with one further argument appended to its command.
+  Each checker runs in the sandbox.
+  Checkers that don't compare challenges with solutions (that is, those specified only as arrays or those where the `comparer` field is missing or `false`) are invoked with one further argument appended to the command.
   A checker whose name contains `noda` receives the path to a generated `nanoda`-style configuration file that specifies the export file and the permitted axioms, while every other checker receives the path to a file that contains the {tech}[solution]'s export.
+  If the checker is a comparer, then it receives two additional arguments: the exported challenge and the exported solution.
   A checker signals acceptance by exiting successfully, and the solution must be accepted by every configured checker in addition to Lean's kernel.
 
 : `enable_nanoda`
