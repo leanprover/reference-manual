@@ -1402,7 +1402,7 @@ The challenge configuration is a JSON file that contains an object with the foll
 
   An object that describes external checkers.
   Each key assigns a name to the checker.
-  The associated value is the command to be run, and may either be a non-empty array of strings or an object in which `command` is a non-empty array of strings and `comparer` is a boolean.
+  The associated value is the command to be run, and may either be a non-empty array of strings or an object in which `command` is a non-empty array of strings and `comparer` is a Boolean.
   The first element in the command array is the executable (found via {envVar}`PATH`), and the remaining elements are its arguments.
   If the value is an object and the `comparer` field is `true`, then the checker is also used to compare the challenge and the solution.
 
