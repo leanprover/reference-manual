@@ -50,6 +50,7 @@ Lean distributions include the following independently implemented kernels:
 
   An implementation of the Lean kernel in Lean by the Lean FRO ([source](https://github.com/leanprover/con-leche)).
   It includes a machine-checked proof that every environment it accepts has a model in set theory, so it never accepts a proof of {name}`False`.
+  {executable}`con-leche` can additionally compare a {tech}[challenge] file to a solution, ensuring that they correspond.
 
 : {executable +def}`con-ron`
 
