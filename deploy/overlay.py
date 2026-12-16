@@ -264,6 +264,107 @@ def update_verso_scripts(deploy_dir, verso_scripts):
             update_search_scripts(inner, verso_scripts)
 
 
+# The live link code in the example script of versions built before live links became compatible
+# with the Content Security Policy, from the definition of liveLinkUrlOfCodez up to pageInit.
+OLD_LIVE_LINK_JS = """function liveLinkUrlOfCodez(codez) {
+  if (window.metadata !== undefined && window.metadata.stable) {
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + codez;
+  }
+  if (window.metadata !== undefined && window.metadata.latest) {
+    return "https://live.lean-lang.org/#codez=" + codez;
+  }
+  return undefined;
+}
+
+function maybeShowLiveLinks() {
+  if (liveLinkUrlOfCodez('') !== undefined) {
+    const style = document.createElement('style');
+    style.textContent = `.live-link { display: initial !important; }`;
+    document.head.appendChild(style);
+  }
+}
+
+function openLiveLink(codez) {
+  const url = liveLinkUrlOfCodez(codez);
+  if (url !== undefined) {
+    window.open(url, '_blank')
+  }
+  else {
+    // This case shouldn't be possible, because maybeShowLiveLinks returns undefined,
+    // then maybeShowLiveLinks wouldn't have ever shown the links in the first place.
+    // Just in case, throw up a dialog.
+    alert("Don't know which version of live to use. Please report this at https://github.com/leanprover/reference-manual/issues");
+  }
+}
+"""
+
+# The replacement for OLD_LIVE_LINK_JS, as in Manual/Meta/Example.lean. It reads the compressed
+# code from the data-live-code attribute of each link.
+LIVE_LINK_JS = """function liveLinkUrl(compressedCode) {
+  if (window.metadata !== undefined && window.metadata.stable) {
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
+  }
+  if (window.metadata !== undefined && window.metadata.latest) {
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
+  }
+  return undefined;
+}
+
+function maybeShowLiveLinks() {
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
+  }
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
+  }
+}
+"""
+
+OLD_LIVE_LINK = re.compile(
+    r'<a href="javascript:openLiveLink\(&quot;([A-Za-z0-9+/=]*)&quot;\)">'
+)
+
+CSP_META = '<meta http-equiv="Content-Security-Policy"'
+
+
+def update_live_links(version_dir):
+    """
+    Make the live links in a version's pages work under the page's Content Security Policy.
+
+    The Content Security Policy blocks `javascript:` URLs. In each page that has a policy, links
+    that open live.lean-lang.org with a `javascript:` URL get the compressed code in a
+    `data-live-code` attribute instead. The page's example script is updated to give these links
+    their destinations, and the policy is extended to allow the updated script.
+
+    Args:
+        version_dir (Path): The version's directory
+    """
+    for page in version_dir.rglob("*.html"):
+        content = page.read_text(encoding="utf-8")
+        if CSP_META not in content or OLD_LIVE_LINK_JS not in content:
+            continue
+        scripts = []
+
+        def update_script(match):
+            body = match.group(2)
+            if OLD_LIVE_LINK_JS in body:
+                body = body.replace(OLD_LIVE_LINK_JS, LIVE_LINK_JS)
+                scripts.append(body)
+            return match.group(1) + body + match.group(3)
+
+        new_content = re.sub(
+            r"(<script>)(.*?)(</script>)", update_script, content, flags=re.S
+        )
+        new_content = OLD_LIVE_LINK.sub(r'<a data-live-code="\1">', new_content)
+        if "javascript:openLiveLink" in new_content:
+            raise Exception(f"Unexpected live link layout in {page}")
+        page.write_text(extend_policy(new_content, scripts), encoding="utf-8")
+        print(f"Updated live links: {page}")
+
+
 # This function is the right thing to change to change the
 # content of the overlays that are applied.
 #
@@ -300,6 +401,7 @@ def apply_overlays(deploy_dir, site_dir):
                     content += f"window.metadata.stable = true;\n"
                 with open(filename, "a") as file:
                     file.write(content)
+                update_live_links(inner)
 
             # Add appropriate metadata to every file at every version
             add_metadata(inner, str(inner), site_dir)
