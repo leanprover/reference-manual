@@ -543,7 +543,7 @@ tag := "inductive-projection"
 %%%
 
 Lean's core theory has a built-in {deftech}_projection_ operator.
-This operator can be used with some single-constructor datatypes, where it extracts the contents of one of the constructor's fields.
+This operator can be used with some single-constructor inductive types, where it extracts the contents of one of the constructor's fields.
 Unlike recursors, projections are not type- or field-specific constants; the projection operator is built in to the theory.
 Projections can be equivalently defined using the type's {tech}[recursor], but the definition with the recursor is much larger.
 
