@@ -141,7 +141,9 @@ These are included for the benefit of other tools that want all constants with t
 The construction of these elements is as described below.
 Line breaks are included for readability; note that the NDJSON format requires these JSON objects to be rendered without any line breaks.
 
-Strings must be valid UTF-8. A `\u` escape of a high surrogate (`\uD800`–`\uDBFF`) must be immediately followed by one of a low surrogate (`\uDC00`–`\uDFFF`), and a low surrogate escape may only appear there. Otherwise, the kernel should reject the code.
+Strings must be valid UTF-8.
+A `\u` escape of a high surrogate (`\uD800`–`\uDBFF`) must be immediately followed by one of a low surrogate (`\uDC00`–`\uDFFF`), and a low surrogate escape may only appear there.
+Otherwise, the kernel should reject the code.
 
 ## Indices
 
