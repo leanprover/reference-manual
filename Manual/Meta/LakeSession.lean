@@ -9,6 +9,7 @@ public import Manual.Meta.ModuleExample
 import VersoManual.InlineLean -- shake: keep
 public meta import Manual.Meta.ExpectString
 public meta import Manual.Meta.LakeToml.Toml
+public meta import Manual.Meta.LakeManifest
 
 public section
 
@@ -33,7 +34,11 @@ A `lakeSession` directive may contain:
    no output). Output is normalized before comparison unless `+exact` is set. To run a command
    without checking its output, mark it `+ignoreOutput`; this requires an empty body. A command
    marked `-show` is run and checked but not rendered. A command may be a pipeline of stages
-   separated by ` | `, which are run without a shell.
+   separated by ` | `, which are run without a shell. With `(display := "…")`, the given command
+   line is rendered in place of the one that is run. Each `(hide := "…")` argument removes the
+   output lines that contain the given text before the comparison.
+ * Any number of `json (file := "rel/path.json")` code blocks, written as project files and
+   rendered with syntax highlighting. Each must contain valid JSON.
 
 Other blocks (prose, ordinary `lean` examples, …) are otherwise rendered as-is.
 
@@ -76,6 +81,10 @@ structure LakeCmdConfig where
   ignoreOutput : Bool := false
   /-- Whether to render the command and its output, or only run and check it. -/
   «show» : Bool := true
+  /-- The command line to render in place of `command`. -/
+  display : Option String := none
+  /-- Output lines that contain any of these strings are removed before the comparison. -/
+  hide : List String := []
 
 section
 variable [Monad m] [MonadInfoTree m] [MonadLiftT CoreM m] [MonadEnv m] [MonadError m]
@@ -90,7 +99,8 @@ private meta def leanBlockArgs : ArgParse m (Option String × Bool × Bool) :=
 
 meta def LakeCmdConfig.parse : ArgParse m LakeCmdConfig :=
   LakeCmdConfig.mk <$> .positional `command .string <*>
-    .flag `error false <*> .flag `exact false <*> .flag `ignoreOutput false <*> .flag `show true
+    .flag `error false <*> .flag `exact false <*> .flag `ignoreOutput false <*> .flag `show true <*>
+    .named `display .string true <*> .many (.named `hide .string false)
 end
 
 private meta def isBlank (s : String) : Bool := s.all Char.isWhitespace
@@ -106,6 +116,8 @@ private inductive SessionItem where
   | leanConfig (contents : VersoCodeBlock) (block : Syntax)
   /-- A `lean (file := …)` source-file block. -/
   | source (cfg : SourceFileConfig) (contents : VersoCodeBlock)
+  /-- A `json (file := …)` block, written to the project and rendered as code. -/
+  | dataFile (file : String) (contents : VersoCodeBlock)
   /-- A `lakeCmd "…"` block, with its expected output and the block syntax (for error reporting). -/
   | command (cfg : LakeCmdConfig) (output : VersoCodeBlock) (blame : Syntax)
   /-- Any other block, rendered unchanged. -/
@@ -122,6 +134,9 @@ private meta def classifySessionBlock (block : VersoBlock) : DocElabM SessionIte
   | `lakeCmd =>
     let cfg ← LakeCmdConfig.parse.run (← parseArgs args)
     return .command cfg content block
+  | `json =>
+    let file ← (ArgParse.named `file .string false).run (← parseArgs args)
+    return .dataFile file content
   | `lean =>
     -- A `lean` block is the Lean-format configuration when marked `+lakefile`, a project source
     -- file when it carries a `file` argument, and otherwise an ordinary rendered example.
@@ -326,6 +341,10 @@ def lakeSession : DirectiveExpander
           let path := dir / (cfg.file : System.FilePath)
           path.parent.forM (IO.FS.createDirAll ·)
           IO.FS.writeFile path contents.getVersoCodeBlock
+        | .dataFile file contents =>
+          let path := dir / (file : System.FilePath)
+          path.parent.forM (IO.FS.createDirAll ·)
+          IO.FS.writeFile path contents.getVersoCodeBlock
         | _ => pure ()
 
       -- Run the commands in order, validating each against its expectations.
@@ -449,7 +468,8 @@ where
       -- The output is normalized before comparison, rather than only within it, so that the diff
       -- and the suggested replacement in a mismatch report are in terms of `⟨project⟩`.
       let combined := "\n".intercalate <| (out.stdout ++ out.stderr).splitOn "\n" |>.map preEq
-      let useLine := if cfg.exact then (fun _ => true) else (fun l => !isBlank l && !isSetupNoise l)
+      let hidden := fun l => cfg.hide.any (containsStr l ·)
+      let useLine := fun l => !hidden l && (cfg.exact || (!isBlank l && !isSetupNoise l))
       discard <| expectString s!"output of '{cfg.command}'" output combined
         (preEq := preEq) (useLine := useLine)
 
@@ -476,7 +496,13 @@ where
     | .command cfg output _ =>
       unless cfg.show do return ← ``(Verso.Doc.Block.empty)
       let body := output.getVersoCodeBlock
-      let text := "$ " ++ cfg.command ++ (if isBlank body then "" else "\n" ++ body)
+      let text := "$ " ++ cfg.display.getD cfg.command ++ (if isBlank body then "" else "\n" ++ body)
       ``(Verso.Doc.Block.code $(quote text))
+    | .dataFile _ contents =>
+      let text := contents.getVersoCodeBlock
+      if let .error e := Json.parse text then
+        throwErrorAt contents m!"Block contains invalid JSON: {e}"
+      let toks ← LexedText.highlight jsonHl text
+      ``(Verso.Doc.Block.other (Block.json $(quote toks)) #[Verso.Doc.Block.code $(quote text)])
     | .passthrough block =>
       elabBlock ⟨block⟩

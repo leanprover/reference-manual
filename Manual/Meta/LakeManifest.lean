@@ -28,7 +28,8 @@ namespace Manual
 open Lean.Parser in
 open Verso.Parser in
 open LexedText in
-private meta def jsonHl : Highlighter where
+/-- A highlighter for JSON. -/
+meta def jsonHl : Highlighter where
   name := "json"
   lexer :=
     token `brace (chFn '{' <|> chFn '}') <|>

@@ -63,6 +63,7 @@ The {keywordOf Lean.Parser.Tactic.vcgen}`until` clause stops verification condit
 The {keywordOf Lean.Parser.Tactic.vcgen}`invariants` clause allows {tech}[loop invariants] to be specified.
 These invariants are used during verification condition generation and can inform the simplification and automation passes.
 By default, all the hypotheses that {tactic}`vcgen` introduces, the program's intermediate states, and the resulting verification conditions are simplified according to the {attr}`vcgen_simp` set.
+It also splits conjunctions into separate hypotheses and substitutes equations of the form `x = t` when `x` occurs only in the goal and not in other hypotheses.
 The {keywordOf Lean.Parser.Tactic.vcgen}`simp` clause adds further theorems.
 Simplification can be switched off by setting the {name Lean.Elab.Tactic.Do.VCGen.Config.simp}`simp` flag to {lean}`false`.
 Because {tactic}`vcgen` shares much of its implementation with {tactic}`grind`, the {keywordOf Lean.Parser.Tactic.vcgen}`with` clause allows either an {ref "grind-interactive"}`interactive `grind` tactic` or an ordinary tactic to be applied in all generated verification conditions.
@@ -86,6 +87,36 @@ case vc1
 theorem groundTest_spec' :
     ⦃True⦄ groundTest "y" ⦃fun r => r = 0⦄ := by
   vcgen -simp [groundTest]
+```
+
+```lean -show
+-- An introduced equation `x = t` rewrites `x` to `t` in the goal when no other hypothesis
+-- mentions `x`. Here, `x✝ + 1 = 5` becomes `3 + 1 = 5`, which simplifies to `False`.
+def eqTest (n : Nat) : Id Nat := pure (n + 1)
+
+/--
+error: unsolved goals
+case vc1
+x✝ : Nat
+a✝ : x✝ = 3
+⊢ False
+-/
+#guard_msgs in
+example : ∀ (x : Nat), x = 3 → ⦃True⦄ eqTest x ⦃fun r => r = 5⦄ := by
+  vcgen [eqTest]
+
+-- The hypothesis `2 < x✝` mentions `x✝`, so the goal keeps `x✝`.
+/--
+error: unsolved goals
+case vc1
+x✝ : Nat
+a✝¹ : 2 < x✝
+a✝ : x✝ = 3
+⊢ x✝ + 1 = 5
+-/
+#guard_msgs in
+example : ∀ (x : Nat), x > 2 → x = 3 → ⦃True⦄ eqTest x ⦃fun r => r = 5⦄ := by
+  vcgen [eqTest]
 ```
 :::
 

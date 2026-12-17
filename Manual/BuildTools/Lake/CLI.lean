@@ -527,8 +527,9 @@ This sandbox restricts untrusted code's access to files and the network.
 If {lakeOpt}`--inadvisably-no-sandbox` is specified, all sandboxing is summarily disabled.
 Setting {envVar}`LAKE_INADVISABLY_NO_SANDBOX` to `1` disables the sandbox for other commands, but not the default sandbox used for {lake}`comparator` and {lake}`check`.
 
-Sandboxing of commands other than {lake}`comparator` and {lake}`check` cannot be combined with {lakeOpt}`--dir` or {lakeOpt}`--file`, so Lake must be run from the appropriate {tech}[workspace].
-{lake}`comparator` and {lake}`check` support {lakeOpt}`--dir` but ignore {lakeOpt}`--file`.
+Sandboxing cannot be combined with {lakeOpt}`--dir` or {lakeOpt}`--file`.
+As a result, Lake must be run from the appropriate {tech}[workspace] to use sandboxing.
+
 
 :::paragraph
 On Linux, `bubblewrap` is used, while `sandbox-exec` is used on macOS.
@@ -1011,7 +1012,7 @@ The {lakeMeta}`options` may be:
 tag := "lake-comparator"
 %%%
 
-Lake supports invoking {ref "validating-comparator"}[`comparator`] and {ref "validating-lean4checker"}[`lean4checker`] as part of {ref "validating-proofs"}[performing extra validation on proofs].
+Lake supports invoking {ref "validating-comparator"}[{executable}`comparator`] as part of {ref "validating-proofs"}[performing extra validation on proofs].
 This should only be necessary in high-risk scenarios, such as proof marketplaces, high-reward competitions, or when dealing with potentially unaligned AI systems.
 
 ```lakeHelp comparator
