@@ -716,11 +716,18 @@ tag := "squash-types"
 ```lean -show
 section
 variable {α : Sort u}
+
+-- Squash types are never propositions, even when the squashed type is one
+example : Sort (max 1 u) := Squash α
+example (p : Prop) : Type := Squash p
 ```
 Squash types are a quotient by the relation that relates all elements, transforming it into a {tech}[subsingleton].
 In other words, if {lean}`α` is inhabited, then {lean}`Squash α` has a single element, and if {lean}`α` is uninhabited, then {lean}`Squash α` is also uninhabited.
 Unlike {lean}`Nonempty α`, which is a proposition stating that {lean}`α` is inhabited and is thus represented by a dummy value at runtime, {lean}`Squash α` is a type that is represented identically to {lean}`α`.
-Because {lean}`Squash α` is in the same universe as {lean}`α`, it is not subject to the restrictions on computing data from propositions.
+{lean}`Squash α` is always a type, never a proposition.
+If {lean}`α` is a {lean}`Prop`, then {lean}`Squash α` is a {lean}`Type`.
+Otherwise, {lean}`Squash α` is in the same universe as {lean}`α`.
+Because it is never a proposition, {name}`Squash` is not subject to the restrictions on computing data from propositions.
 
 ```lean -show
 end
