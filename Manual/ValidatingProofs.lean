@@ -166,104 +166,6 @@ This check is meaningful if one believes the formal theorem statement correspond
 * Custom axioms
 :::
 
-# Re-Checking Proofs
-%%%
-tag := "validating-lean4checker"
-%%%
-
-There is a small class of bugs and some dishonest ways of presenting proofs that can be caught by re-checking the proofs that are stored in {tech}[`.olean` files] when building the project.
-
-## Instructions
-
-Run {lake}`check` in your project root.
-This builds the project in a sandbox and re-checks its proofs using {executable}`leanchecker`, which invokes Lean's default kernel on a JSON representation of the declarations and proofs in the project.
-The {lakeOpt}`--paranoid` flag causes the check to be run using every {ref "external-kernels"}[included kernel], instead of just {executable}`leanchecker`.
-
-::::example "Re-Checking an Unchecked Theorem"
-:::lakeSession
-```toml -show
-name = "unchecked"
-defaultTargets = ["Unchecked"]
-
-[[lean_lib]]
-name = "Unchecked"
-```
-This module includes a dishonest presentation of a proof.
-It uses a metaprogram to add an incorrect “theorem” named {lit}`falseIsTrue` to the environment.
-A debugging option called {option}`debug.skipKernelTC` causes the kernel check to be skipped when {name}`falseIsTrue` it is added:
-```lean (file := "Unchecked.lean")
-module
-meta import Lean.AddDecl
-
-open Lean in
-set_option debug.skipKernelTC true in
-run_meta
-  addDecl <| .thmDecl {
-    name := `falseIsTrue
-    levelParams := []
-    type := mkConst ``False
-    value := mkConst ``True.intro
-  }
-
-public theorem oops : False := falseIsTrue
-
-/--
-info: 'oops' does not depend on any axioms
--/
-#guard_msgs in
-#print axioms oops
-```
-```lakeCmd "lake update" +ignoreOutput -show
-```
-Lean accepts the module.
-Running {lake}`check` builds the project, exports it, and replays the export through the kernel, which rejects it:
-```lakeCmd "env LAKE_ARTIFACT_CACHE=false lake check --inadvisably-no-sandbox" +error (display := "lake check") (hide := "WARNING: Sandbox disabled")
-Resolving dependencies
-Building and exporting
-Uses axioms: propext, Classical.choice, Quot.sound
-Running Lean default kernel on the solution
-Lean default kernel rejected the solution
-✔ [3/5] Built Unchecked
-error: Lean default exited with 1
-```
-:::
-::::
-
-## Significance
-
-Internally, {lake}`check` carries out the following steps:
- 1. It begins by building the project's {tech}[`.olean` files] in a sandbox.
- 2. In a separate sandbox, it uses the {executable}`leanexport` tool to produce a {ref "export-format"}[well-defined JSON representation] of Lean declarations and proofs from the {tech}[`.olean` files].
- 3. In yet another sandbox, it uses the {executable}`leanchecker` tool to read these exported values and re-checks them using the Lean kernel. In {lakeOpt}`--paranoid` mode, it additionally checks the exported values with {ref "external-kernels"}[external kernels].
-
-This ensures that the kernel was not bypassed by dishonest language extensions.
-In addition, the {lakeOpt}`--paranoid` ensures that the proof is accepted by all the included kernels, greatly reducing the risk that it might rely on a previously-unknown kernel implementation bug.
-
-## Trust
-
-This check is meaningful if one believes the formal theorem statement corresponds to its intended informal meanings and believes the authors of the imported libraries to not be very cunningly {tech}[malicious], and to neither compromise the user’s system nor use Lean’s extensibility to change the interpretation of the theorem statement.
-
-## Protection
-
-:::listBullet "🛡️"
-(In addition to the list above)
-
-* Bugs in Lean’s core handling of the kernel’s state (e.g. due to parallel proof processing, or import handling)
-* Meta-programs or tactics intentionally bypassing that state (e.g. using low-level functionality to add unchecked theorems)
-:::
-
-## Comments
-
-Lean tactics and other meta-code can perform arbitrary actions when run.
-Importing libraries created by a determined {tech}[malicious] attacker and building them without further protection can compromise the user's system, after which no further meaningful checks are possible.
-
-We recommend running {executable}`leanchecker` as part of CI for the additional protection against bugs in Lean's handling of declarations and as a deterrent against simple attacks.
-:::TODO
-Re-enable this line when it works with the latest version again.
-
-The [lean-action](https://github.com/leanprover/lean-action) GitHub Action provides this functionality by setting `leanchecker: true`.
-:::
-
 # Gold Standard: {executable}`comparator` and External Checkers
 %%%
 tag := "validating-comparator"
@@ -345,6 +247,80 @@ Your solution is okay!
 :::
 ::::
 
+::::example "Rejecting an Unchecked Theorem"
+:::lakeSession
+```toml -show
+name = "unchecked"
+defaultTargets = ["Challenge", "Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+```
+The challenge asks for a proof of {lean}`False`:
+```lean (file := "Challenge.lean")
+theorem oops : False := by
+  sorry
+```
+
+This solution includes a dishonest proof that {lake}`comparator` can catch.
+It uses a metaprogram to add an incorrect “theorem” named {lit}`falseIsTrue` to the environment.
+A debugging option called {option}`debug.skipKernelTC` causes the kernel check to be skipped when {lit}`falseIsTrue` is added:
+```lean (file := "Solution.lean")
+module
+meta import Lean.AddDecl
+
+open Lean in
+set_option debug.skipKernelTC true in
+run_meta
+  addDecl <| .thmDecl {
+    name := `falseIsTrue
+    levelParams := []
+    type := mkConst ``False
+    value := mkConst ``True.intro
+  }
+
+public theorem oops : False := falseIsTrue
+
+/-- info: 'oops' does not depend on any axioms -/
+#guard_msgs in
+#print axioms oops
+```
+{keywordOf Lean.Parser.Command.printAxioms}`#print axioms` reports that it uses no axioms.
+
+The configuration file is the same as in the previous example, except that it selects {lit}`oops` as the theorem to be judged:
+```json (file := "comparator.json")
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["oops"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
+```
+```lakeCmd "lake update" +ignoreOutput -show
+```
+
+Running {lake}`comparator` replays the exported solution through the kernel, which rejects it:
+```lakeCmd "env LAKE_ARTIFACT_CACHE=false lake comparator --inadvisably-no-sandbox" +error (display := "lake comparator") (hide := "WARNING: Sandbox disabled")
+Resolving dependencies
+Building Challenge
+⚠ [3/5] Built Challenge
+warning: Challenge.lean:1:8: declaration uses `sorry`
+Build completed successfully (5 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, oops, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam, ByteArray, ByteArray.size, ByteArray.getAsNat!, UInt8, UInt8.ofNat, Array, Array.mk] from Challenge
+Building Solution
+✔ [3/5] Built Solution
+Build completed successfully (5 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, oops, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam, ByteArray, ByteArray.size, ByteArray.getAsNat!, UInt8, UInt8.ofNat, Array, Array.mk] from Solution
+Running Lean default kernel on the solution
+Lean default kernel rejected the solution
+error: Lean default exited with 1
+```
+:::
+::::
+
 ## Significance
 
 If the invocation satisfies the {ref "lake-comparator-requirements"}[requirements] for using {lake}`comparator`, a positive judgment by {executable}`comparator` establishes the following facts:
@@ -369,8 +345,10 @@ In particular, the theorem statements in the challenge file and everything they 
 :::listBullet "🛡️"
 (In addition to the list above)
 
+* Bugs in Lean’s core handling of the kernel’s state (e.g. due to parallel proof processing, or import handling)
+* Metaprograms or tactics intentionally bypassing that state (e.g. using low-level functionality to add unchecked theorems)
 * Actively {tech}[malicious] proofs
-* Implementation bugs present in some (but not simultaneously in all) of the used checkers.
+* Implementation bugs present in some (but not simultaneously in all) of the used checkers
 :::
 
 ## Comments
@@ -394,6 +372,9 @@ When they are bundled again, replace the paragraph about independently developed
 * The external checker [`nanoda`](https://github.com/ammkrn/nanoda_lib), which is developed independently and implemented in Rust.
 ```
 :::
+
+Even when there's no challenge available, it's still possible to check a codebase with external kernels using {lake}`check` with the {lakeOpt}`--paranoid` flag.
+This re-checks the proofs, but does not guard against {tech}[malicious] manipulation of theorem statements.
 
 # Remaining Issues
 
