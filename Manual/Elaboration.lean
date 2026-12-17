@@ -289,9 +289,9 @@ set_option pp.match false
 info: @[reducible] def third_of_five._sparseCasesOn_1.{u_1, u} : {α : Type u} →
   {motive : List α → Sort u_1} →
     (t : List α) →
-      ((head : α) → (tail : List α) → motive (head :: tail)) → (Nat.hasNotBit 2 t.ctorIdx → motive t) → motive t :=
+      ((head : α) → (tail : List α) → motive (head :: tail)) → (Lean.HasNotBit 2 t.ctorIdx → motive t) → motive t :=
 fun {α} {motive} t cons =>
-  List.rec (motive := fun t => (Nat.hasNotBit 2 t.ctorIdx → motive t) → motive t) (fun «else» => «else» ⋯)
+  List.rec (motive := fun t => (Lean.HasNotBit 2 t.ctorIdx → motive t) → motive t) (fun «else» => «else» ⋯)
     (fun head tail tail_ih «else» => cons head tail) t
 -/
 #check_msgs in

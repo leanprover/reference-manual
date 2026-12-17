@@ -258,11 +258,10 @@ def example.descr : BlockDescr where
           let liveLink := match liveText with
           | .none => Output.Html.empty
           | .some content =>
-            let href := s!"javascript:openLiveLink(\"{lzCompress content}\")"
-            -- This link is `display: none` hidden by default, and enabled by maybeShowLiveLinks,
-            -- assuming we detect that we're a sufficiently recent version of the manual
-            -- to be compatible with the versions served by https://live.lean-lang.org
-            html%{<div class="live-link"><a href={href}>Live ↪</a></div>}
+            -- This link is hidden by default. `maybeShowLiveLinks` gives it a destination and
+            -- shows it when this version of the manual is compatible with the Lean versions
+            -- served by https://live.lean-lang.org
+            html%{<div class="live-link"><a data-live-code={lzCompress content}>Live ↪</a></div>}
           pure html%{
             <details class="example" {...attrs}>
               <summary class="description">{← description.mapM goI}</summary>
@@ -298,34 +297,25 @@ r#"function openDetailsForHashTarget() {
   }
 }
 
-function liveLinkUrlOfCodez(codez) {
+function liveLinkUrl(compressedCode) {
   if (window.metadata !== undefined && window.metadata.stable) {
-    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + codez;
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
   }
   if (window.metadata !== undefined && window.metadata.latest) {
-    return "https://live.lean-lang.org/#codez=" + codez;
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
   }
   return undefined;
 }
 
 function maybeShowLiveLinks() {
-  if (liveLinkUrlOfCodez('') !== undefined) {
-    const style = document.createElement('style');
-    style.textContent = `.live-link { display: initial !important; }`;
-    document.head.appendChild(style);
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
   }
-}
-
-function openLiveLink(codez) {
-  const url = liveLinkUrlOfCodez(codez);
-  if (url !== undefined) {
-    window.open(url, '_blank')
-  }
-  else {
-    // This case shouldn't be possible, because maybeShowLiveLinks returns undefined,
-    // then maybeShowLiveLinks wouldn't have ever shown the links in the first place.
-    // Just in case, throw up a dialog.
-    alert("Don't know which version of live to use. Please report this at https://github.com/leanprover/reference-manual/issues");
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
   }
 }
 

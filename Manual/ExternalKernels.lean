@@ -7,6 +7,8 @@ Author: Leo de Moura, Kim Morrison
 import VersoManual
 
 import Lean.Parser.Term
+import LeanExport.Basic
+import LeanExport.Parse
 
 import Manual.Meta
 
@@ -44,6 +46,41 @@ This provides an extra layer of assurance.
 :::paragraph
 Lean distributions include the following independently implemented kernels:
 
+: {executable +def}`con-leche`
+
+  An implementation of the Lean kernel in Lean by the Lean FRO ([source](https://github.com/leanprover/con-leche)).
+  It includes a machine-checked proof that every environment it accepts has a model in set theory, so it never accepts a proof of {name}`False`.
+  {executable}`con-leche` can additionally compare a {tech}[challenge] file to a solution, ensuring that they correspond.
+
+: {executable +def}`con-ron`
+
+  A port of {executable}`con-leche` to Rust by the Lean FRO ([source](https://github.com/leanprover/con-ron)).
+
+:::
+
+:::paragraph
+Other independently implemented kernels are developed outside of the Lean project and must be installed separately, including:
+
+: Nanoda ({executable +def}`nanoda_bin`)
+
+  An implementation of the Lean kernel in Rust by Chris Bailey ([source](https://github.com/ammkrn/nanoda_lib)).
+
+: {executable +def}`lean4lean`
+
+  A port of the official kernel to Lean by Mario Carneiro ([source](https://github.com/digama0/lean4lean)).
+  Significant parts of it are formally verified against a specification of Lean's type theory.
+
+The [Lean Kernel Arena](https://arena.lean-lang.org/) lists further external kernels.
+:::
+
+:::TODO
+Lean temporarily stopped bundling Nanoda and `lean4lean` in lean4#16903, until they catch up with the kernel renovation (lean4#14977).
+When they are bundled again, replace the two lists above with the original text:
+
+```
+:::paragraph
+Lean distributions include the following independently implemented kernels:
+
 : Nanoda ({executable +def}`nanoda_bin`)
 
   An implementation of the Lean kernel in Rust by Chris Bailey ([source](https://github.com/ammkrn/nanoda_lib)).
@@ -63,6 +100,8 @@ Lean distributions include the following independently implemented kernels:
   A port of {executable}`con-leche` to Rust by the Lean FRO ([source](https://github.com/leanprover/con-ron)).
 
 :::
+```
+:::
 
 Kernels do not need to be able to call any particular external API or use any particular data structures.
 They are provided with a newline-delimited JSON file that contains all the terms and definitions to be checked.
@@ -72,7 +111,7 @@ They are provided with a newline-delimited JSON file that contains all the terms
 tag := "export-format"
 %%%
 
-This section describes version 3.1.0 of the export format.
+This section describes version 3.2.0 of the export format.
 The export is [newline-delimited JSON](https://github.com/ndjson/ndjson-spec): there is one object per line, and objects do not themselves contain newline characters.
 An exported `.ndjson` file will begin with an {exportType "Initial metadata object"}[initial metadata object] which includes version info for the exporter, Lean, and export format:
 
@@ -102,12 +141,16 @@ These are included for the benefit of other tools that want all constants with t
 The construction of these elements is as described below.
 Line breaks are included for readability; note that the NDJSON format requires these JSON objects to be rendered without any line breaks.
 
+Strings must be valid UTF-8.
+A `\u` escape of a high surrogate (`\uD800`–`\uDBFF`) must be immediately followed by one of a low surrogate (`\uDC00`–`\uDFFF`), and a low surrogate escape may only appear there.
+Otherwise, the kernel should reject the code.
+
 ## Indices
 
 :::paragraph
 The export format uses explicit indices to refer to names, levels, and expressions.
 Each kind of object occupies its own table, and indices may be reused between tables.
-Within a table, each index is unique.
+For each kind of object, the indices are defined in increasing consecutive order, starting from 0 for expressions and 1 for levels and names.
 The spec uses the following types to describe natural numbers that refer to entries in the table:
 
 : {exportType +def}`NameIdx`
@@ -143,7 +186,7 @@ Every definition of an index must precede all uses; if an undefined index is enc
 
 Other integer fields represent integer values.
 They may be de Bruijn indices ({exportField}`bvar`), numeric name components ({exportField}`i`), field indices ({exportField}`idx`), definition heights ({exportField}`regular`), constructor positions ({exportField}`cidx`), or counts ({exportField}`numParams`, {exportField}`numIndices`, {exportField}`numNested`, {exportField}`numFields`, {exportField}`numMotives`, {exportField}`numMinors`, {exportField}`nfields`).
-Natural number literals are encoded as JSON string literals instead of JSON numbers to reduce the risk of parsers truncating values at limits such as $`2^{53}`.
+Natural number literals are encoded as JSON string literals consisting of only digits (`0|[1-9][0-9]*`) instead of JSON numbers to reduce the risk of parsers truncating values at limits such as $`2^{53}`.
 
 
 ## Names
@@ -401,13 +444,28 @@ The export format includes the data of these generated declarations for convenie
 }
 ```
 
-### Inductive Declaration:
+### Inductive Declarations
 
 The official Lean kernel expects a {name}`Lean.Declaration.inductDecl`, which contains a (mutual) group of inductive declarations with their constructors.
-From that the kernel derives the {tech}[recursors] and informational fields like {name Lean.InductiveVal.isRec}`isRec`, {name Lean.InductiveVal.isReflexive}`isReflexive` or {name Lean.ConstructorVal.cidx}`cidx`.
+From that the kernel derives the {tech}[recursors] and informational fields like {name Lean.InductiveVal.isRec}`isRec`, {name Lean.InductiveVal.numNested}`numNested` or {name Lean.ConstructorVal.cidx}`cidx`.
 The export format includes the data of these generated declarations for convenience.
 {tech}[ι-reductions] are specified by {exportType}`RecursorRule` entries.
 Independent kernels may either trust the included derived recursor information or regenerate and check it for extra assurance.
+
+:::paragraph
+Inductive declarations include five flags that are set by the Lean elaborator:
+
+* {exportField}`isImpredicative` means that the inductive declaration is {ref "inductive-is-impredicative"}[impredicative]
+* {exportField}`isK` means that it supports {ref "k-like-reduction"}[K-like reduction]
+* {exportField}`hasProjections` means that it supports the {ref "inductive-projection"}[primitive projection operator]
+* {exportField}`hasEta` means that it has {ref "inductive-eta"}[structure η]
+* {exportField}`hasLargeElim` means that it supports {ref "subsingleton-elimination"}[large elimination]
+
+Kernels must check that the inductive declaration satisfies the requirements for each flag value.
+If {exportField}`isImpredicative` is {json}`false` then the kernel must check that the type is in fact not impredicative.
+If {exportField}`isImpredicative` is {json}`true`, then the kernel must check that the type is a {lean}`Prop` for all assignments of universe parameters.
+A value of {json}`false` may always be accepted for the other four flags, even if the inductive type otherwise qualifies.
+:::
 
 ```exportFormat "Inductive Declaration"
 {
@@ -431,7 +489,11 @@ Independent kernels may either trust the included derived recursor information o
   "numNested": integer,
   "isRec": boolean,
   "isUnsafe": boolean,
-  "isReflexive": boolean
+  "isImpredicative": boolean,
+  "isK": boolean,
+  "hasProjections": boolean,
+  "hasEta": boolean,
+  "hasLargeElim": boolean
 }
 ```
 
@@ -470,4 +532,102 @@ Independent kernels may either trust the included derived recursor information o
   "nfields": integer,
   "rhs": ExprIdx
 }
+```
+
+```lean -show
+/-
+This test catches changes to the export format. When it fails, update the description of the format
+in this chapter before accepting the new output.
+
+The declarations contain one of each kind of name, level, expression, and declaration, apart from
+string literals.
+-/
+namespace Exported
+
+universe u v
+
+structure Pair (α : Type u) (β : Type v) where
+  fst : α
+  snd : β
+
+def Fn (α : Sort u) (β : Sort v) : Sort (imax u v) := α → β
+
+axiom start : Nat
+
+def twice (f : Nat → Nat) (n : Nat) : Nat :=
+  let m := f n
+  f (no_index m)
+
+opaque two : Nat := nat_lit 2
+
+private theorem same (p : Prop) (h : p) : p := h
+
+def classOf (r : Nat → Nat → Prop) (n : Nat) : Quot r := Quot.mk r n
+
+/-- Summarizes a JSON value by its fields and the types of its atoms. -/
+partial def shape : Lean.Json → String
+  | .obj fields =>
+    let fields := fields.toArray.toList.map fun (key, value) => s!"{key}: {shape value}"
+    "{" ++ ", ".intercalate fields ++ "}"
+  | .arr values => "[" ++ " | ".intercalate (values.toList.map shape).eraseDups ++ "]"
+  | .str _ => "string"
+  | .num _ => "number"
+  | .bool _ => "boolean"
+  | .null => "null"
+
+end Exported
+
+/--
+info: format version: 3.2.0
+{app: {arg: number, fn: number}, ie: number}
+{axiom: {isUnsafe: boolean, levelParams: [], name: number, type: number}}
+{bvar: number, ie: number}
+{const: {name: number, us: []}, ie: number}
+{const: {name: number, us: [number]}, ie: number}
+{def: {all: [number], hints: string, levelParams: [number], name: number, safety: string, type: number, value: number}}
+{def: {all: [number], hints: {regular: number}, levelParams: [], name: number, safety: string, type: number, value: number}}
+{def: {all: [number], hints: {regular: number}, levelParams: [number], name: number, safety: string, type: number, value: number}}
+{forallE: {binderInfo: string, body: number, name: number, type: number}, ie: number}
+{ie: number, lam: {binderInfo: string, body: number, name: number, type: number}}
+{ie: number, letE: {body: number, name: number, nondep: boolean, type: number, value: number}}
+{ie: number, mdata: {data: {noindex: string}, expr: number}}
+{ie: number, natVal: string}
+{ie: number, proj: {idx: number, struct: number, typeName: number}}
+{ie: number, sort: number}
+{il: number, imax: [number]}
+{il: number, max: [number]}
+{il: number, param: number}
+{il: number, succ: number}
+{in: number, num: {i: number, pre: number}}
+{in: number, str: {pre: number, str: string}}
+{inductive: {ctors: [{cidx: number, induct: number, isUnsafe: boolean, levelParams: [], name: number, numFields: number, numParams: number, type: number}], recs: [{all: [number], isUnsafe: boolean, k: boolean, levelParams: [number], name: number, numIndices: number, numMinors: number, numMotives: number, numParams: number, rules: [{ctor: number, nfields: number, rhs: number}], type: number}], types: [{all: [number], ctors: [number], hasEta: boolean, hasLargeElim: boolean, hasProjections: boolean, isImpredicative: boolean, isK: boolean, isRec: boolean, isUnsafe: boolean, levelParams: [], name: number, numIndices: number, numNested: number, numParams: number, type: number}]}}
+{inductive: {ctors: [{cidx: number, induct: number, isUnsafe: boolean, levelParams: [number], name: number, numFields: number, numParams: number, type: number}], recs: [{all: [number], isUnsafe: boolean, k: boolean, levelParams: [number], name: number, numIndices: number, numMinors: number, numMotives: number, numParams: number, rules: [{ctor: number, nfields: number, rhs: number}], type: number}], types: [{all: [number], ctors: [number], hasEta: boolean, hasLargeElim: boolean, hasProjections: boolean, isImpredicative: boolean, isK: boolean, isRec: boolean, isUnsafe: boolean, levelParams: [number], name: number, numIndices: number, numNested: number, numParams: number, type: number}]}}
+{meta: {exporter: {name: string, version: string}, format: {version: string}, lean: {githash: string, version: string}}}
+{opaque: {all: [number], isUnsafe: boolean, levelParams: [], name: number, type: number, value: number}}
+{quot: {kind: string, levelParams: [number], name: number, type: number}}
+{thm: {all: [number], levelParams: [], name: number, type: number, value: number}}
+parsed 21 constants
+-/
+#guard_msgs in
+#eval show Lean.CoreM Unit from do
+  let constants := [
+    ``Exported.Pair, ``Exported.Pair.fst, ``Exported.Fn, ``Exported.start, ``Exported.twice,
+    ``Exported.two, ``Exported.same, ``Exported.classOf
+  ]
+  let (out, _) ← IO.FS.withIsolatedStreams <|
+    LeanExport.dumpEnv (← Lean.getEnv) (some constants) ["--export-mdata"]
+  let lines ← out.splitOn "\n" |>.filter (· ≠ "") |>.mapM fun line =>
+    IO.ofExcept (Lean.Json.parse line)
+  let some metadata := lines.head?
+    | throwError "The export is empty"
+  let version ← IO.ofExcept do
+    let format ← (← metadata.getObjVal? "meta").getObjVal? "format"
+    format.getObjValAs? String "version"
+  IO.println s!"format version: {version}"
+  let shapes := lines.map Exported.shape |>.eraseDups |>.toArray.qsort (· < ·)
+  for shape in shapes do
+    IO.println shape
+  let stream := IO.FS.Stream.ofBuffer (← IO.mkRef { data := out.toUTF8 })
+  let parsed ← LeanExport.parseStream stream
+  IO.println s!"parsed {parsed.constOrder.size} constants"
 ```

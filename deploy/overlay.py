@@ -4,8 +4,37 @@ import json
 import os
 import re
 import urllib.request
-from release_utils import run_git_command, is_git_ancestor, find_latest_version, find_latest_stable_version
+from release_utils import (
+    run_git_command,
+    is_git_ancestor,
+    find_latest_version,
+    find_latest_stable_version,
+)
 from pathlib import Path
+import importlib.util
+
+
+def load_verso_csp_helper():
+    """
+    Load Verso's Content Security Policy helper from a Verso checkout.
+
+    The checkout is in the directory given in the environment variable VERSO_DIR. If VERSO_DIR
+    is unset, it is in .lake/packages/verso, which is maintained by Lake. It should be at the
+    commit in lake-manifest.json.
+    """
+    default = Path(__file__).resolve().parent.parent / ".lake" / "packages" / "verso"
+    verso_dir = Path(os.environ.get("VERSO_DIR", default))
+    helper = verso_dir / "deploy" / "extend_content_security_policy.py"
+    spec = importlib.util.spec_from_file_location(
+        "extend_content_security_policy", helper
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+extend_policy = load_verso_csp_helper().extend_policy
+
 
 def add_metadata(directory, version_name, site_dir, extensions=(".html", ".htm")):
     """
@@ -28,13 +57,19 @@ def add_metadata(directory, version_name, site_dir, extensions=(".html", ".htm")
 
                 # Only edit if <head> exists and we haven't already added the meta tag
                 if "<head>" in content and 'name="robots"' not in content:
-                    href = f"https://lean-lang.org/doc/{site_dir}/{root}/{filename}".removesuffix("index.html")
-                    noindex = '' if version_name == "latest" else '\n<meta name="robots" content="noindex">'
+                    href = f"https://lean-lang.org/doc/{site_dir}/{root}/{filename}".removesuffix(
+                        "index.html"
+                    )
+                    noindex = (
+                        ""
+                        if version_name == "latest"
+                        else '\n<meta name="robots" content="noindex">'
+                    )
                     new_content = content.replace(
                         "<head>",
                         f'''<head>{noindex}
                         <link rel="canonical" href="{href}" />
-                        '''
+                        ''',
                     )
 
                     # Write back the modified file
@@ -43,6 +78,7 @@ def add_metadata(directory, version_name, site_dir, extensions=(".html", ".htm")
                     print(f"Updated: {filepath}")
                 else:
                     print(f"Skipped: {filepath}")
+
 
 def fetch_verso_unicode_js():
     """
@@ -125,6 +161,8 @@ def update_find_page(version_dir, find_js):
     updated page declares it as `window.xref`. Here, we rewrite all to `window.xref`, which
     is where the current script reads it from.
 
+    The page's content security policy, if any, is extended to allow the new script.
+
     Args:
         version_dir (Path): The version's directory
         find_js (str): The contents of Verso's find.js
@@ -138,18 +176,22 @@ def update_find_page(version_dir, find_js):
         print(f"No cross-reference data, skipping: {page}")
         return
     _, data_end = json.JSONDecoder().raw_decode(content, match.end())
+    script_start = content.rfind("<script", 0, match.start())
     script_end = content.find("</script>", data_end)
-    if script_end < 0:
+    if script_start < 0 or script_end < 0:
         print(f"Unexpected find page layout, skipping: {page}")
         return
-    new_content = (
-        content[: match.start()]
+    body_start = content.index(">", script_start) + 1
+    body = (
+        content[body_start : match.start()]
         + "window.xref = "
         + content[match.end() : data_end]
         + ";\n"
         + find_js
         + "\n"
-        + content[script_end:]
+    )
+    new_content = extend_policy(
+        content[:body_start] + body + content[script_end:], [body]
     )
     page.write_text(new_content, encoding="utf-8")
     print(f"Updated: {page}")
@@ -222,6 +264,107 @@ def update_verso_scripts(deploy_dir, verso_scripts):
             update_search_scripts(inner, verso_scripts)
 
 
+# The live link code in the example script of versions built before live links became compatible
+# with the Content Security Policy, from the definition of liveLinkUrlOfCodez up to pageInit.
+OLD_LIVE_LINK_JS = """function liveLinkUrlOfCodez(codez) {
+  if (window.metadata !== undefined && window.metadata.stable) {
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + codez;
+  }
+  if (window.metadata !== undefined && window.metadata.latest) {
+    return "https://live.lean-lang.org/#codez=" + codez;
+  }
+  return undefined;
+}
+
+function maybeShowLiveLinks() {
+  if (liveLinkUrlOfCodez('') !== undefined) {
+    const style = document.createElement('style');
+    style.textContent = `.live-link { display: initial !important; }`;
+    document.head.appendChild(style);
+  }
+}
+
+function openLiveLink(codez) {
+  const url = liveLinkUrlOfCodez(codez);
+  if (url !== undefined) {
+    window.open(url, '_blank')
+  }
+  else {
+    // This case shouldn't be possible, because maybeShowLiveLinks returns undefined,
+    // then maybeShowLiveLinks wouldn't have ever shown the links in the first place.
+    // Just in case, throw up a dialog.
+    alert("Don't know which version of live to use. Please report this at https://github.com/leanprover/reference-manual/issues");
+  }
+}
+"""
+
+# The replacement for OLD_LIVE_LINK_JS, as in Manual/Meta/Example.lean. It reads the compressed
+# code from the data-live-code attribute of each link.
+LIVE_LINK_JS = """function liveLinkUrl(compressedCode) {
+  if (window.metadata !== undefined && window.metadata.stable) {
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
+  }
+  if (window.metadata !== undefined && window.metadata.latest) {
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
+  }
+  return undefined;
+}
+
+function maybeShowLiveLinks() {
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
+  }
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
+  }
+}
+"""
+
+OLD_LIVE_LINK = re.compile(
+    r'<a href="javascript:openLiveLink\(&quot;([A-Za-z0-9+/=]*)&quot;\)">'
+)
+
+CSP_META = '<meta http-equiv="Content-Security-Policy"'
+
+
+def update_live_links(version_dir):
+    """
+    Make the live links in a version's pages work under the page's Content Security Policy.
+
+    The Content Security Policy blocks `javascript:` URLs. In each page that has a policy, links
+    that open live.lean-lang.org with a `javascript:` URL get the compressed code in a
+    `data-live-code` attribute instead. The page's example script is updated to give these links
+    their destinations, and the policy is extended to allow the updated script.
+
+    Args:
+        version_dir (Path): The version's directory
+    """
+    for page in version_dir.rglob("*.html"):
+        content = page.read_text(encoding="utf-8")
+        if CSP_META not in content or OLD_LIVE_LINK_JS not in content:
+            continue
+        scripts = []
+
+        def update_script(match):
+            body = match.group(2)
+            if OLD_LIVE_LINK_JS in body:
+                body = body.replace(OLD_LIVE_LINK_JS, LIVE_LINK_JS)
+                scripts.append(body)
+            return match.group(1) + body + match.group(3)
+
+        new_content = re.sub(
+            r"(<script>)(.*?)(</script>)", update_script, content, flags=re.S
+        )
+        new_content = OLD_LIVE_LINK.sub(r'<a data-live-code="\1">', new_content)
+        if "javascript:openLiveLink" in new_content:
+            raise Exception(f"Unexpected live link layout in {page}")
+        page.write_text(extend_policy(new_content, scripts), encoding="utf-8")
+        print(f"Updated live links: {page}")
+
+
 # This function is the right thing to change to change the
 # content of the overlays that are applied.
 #
@@ -237,28 +380,32 @@ def apply_overlays(deploy_dir, site_dir):
     """
     latest_version = find_latest_version(deploy_dir)
     latest_stable_version = find_latest_stable_version(deploy_dir)
-    print (f"overlay.py: the latest lean version is {latest_version}")
-    print (f"overlay.py: the latest stable lean version is {latest_stable_version}")
+    print(f"overlay.py: the latest lean version is {latest_version}")
+    print(f"overlay.py: the latest stable lean version is {latest_stable_version}")
     verso_js = fetch_verso_unicode_js()
     replace_unicode_js(deploy_dir, verso_js)
     update_verso_scripts(deploy_dir, fetch_verso_scripts())
-    header = "// This file was automatically generated by reference-manual/deploy/overlay.py"
+    header = (
+        "// This file was automatically generated by reference-manual/deploy/overlay.py"
+    )
     for inner in Path(deploy_dir).iterdir():
-      # Check for index.html to identify version directories
-      if inner.is_dir() and (inner / "index.html").is_file():
-        # Generate metadata.js only for reference manual (it has static/)
-        if site_dir == "reference" and (inner / "static").is_dir():
-          filename = inner / "static" / "metadata.js"
-          content = f"{header}\nwindow.metadata = {{versionString: \"{inner}\"}};\n"
-          if str(inner) == latest_version or str(inner) == "latest":
-            content += f"window.metadata.latest = true;\n"
-          if str(inner) == latest_stable_version or str(inner) == "stable":
-            content += f"window.metadata.stable = true;\n"
-          with open(filename, 'a') as file:
-            file.write(content)
+        # Check for index.html to identify version directories
+        if inner.is_dir() and (inner / "index.html").is_file():
+            # Generate metadata.js only for reference manual (it has static/)
+            if site_dir == "reference" and (inner / "static").is_dir():
+                filename = inner / "static" / "metadata.js"
+                content = f'{header}\nwindow.metadata = {{versionString: "{inner}"}};\n'
+                if str(inner) == latest_version or str(inner) == "latest":
+                    content += f"window.metadata.latest = true;\n"
+                if str(inner) == latest_stable_version or str(inner) == "stable":
+                    content += f"window.metadata.stable = true;\n"
+                with open(filename, "a") as file:
+                    file.write(content)
+                update_live_links(inner)
 
-        # Add appropriate metadata to every file at every version
-        add_metadata(inner, str(inner), site_dir)
+            # Add appropriate metadata to every file at every version
+            add_metadata(inner, str(inner), site_dir)
+
 
 def deploy_overlays(deploy_dir, src_branch, tgt_branch, site_dir):
     """
@@ -277,7 +424,9 @@ def deploy_overlays(deploy_dir, src_branch, tgt_branch, site_dir):
     current_branch = run_git_command(["git", "branch", "--show-current"])
     try:
         if is_git_ancestor(tgt_branch, src_branch):
-          raise Exception(f"Git merge will have bad behavior if {tgt_branch} is an ancestor of {src_branch}, try creating a vacuous commit on {tgt_branch} first.")
+            raise Exception(
+                f"Git merge will have bad behavior if {tgt_branch} is an ancestor of {src_branch}, try creating a vacuous commit on {tgt_branch} first."
+            )
         run_git_command(["git", "switch", src_branch])
 
         if find_latest_version(deploy_dir) is None:
@@ -302,7 +451,19 @@ def deploy_overlays(deploy_dir, src_branch, tgt_branch, site_dir):
         # All of this complication is due to the fact that "-s theirs" doesn't
         # exist and "-X theirs" isn't what we want.
         # (see https://stackoverflow.com/questions/4911794/git-command-for-making-one-branch-like-another/4912267#4912267 for context)
-        run_git_command(["git", "merge", "-m", "merge overlays", "--no-ff", "--no-edit", "-s",  "ours", tgt_branch])
+        run_git_command(
+            [
+                "git",
+                "merge",
+                "-m",
+                "merge overlays",
+                "--no-ff",
+                "--no-edit",
+                "-s",
+                "ours",
+                tgt_branch,
+            ]
+        )
         run_git_command(["git", "switch", tgt_branch])
         run_git_command(["git", "reset", "--hard", src_branch, "--"])
         run_git_command(["git", "switch", src_branch])
@@ -314,20 +475,29 @@ def deploy_overlays(deploy_dir, src_branch, tgt_branch, site_dir):
     finally:
         run_git_command(["git", "switch", current_branch])
 
+
 def main():
-    parser = argparse.ArgumentParser(description="Applies overlays to a site predeployment branch")
+    parser = argparse.ArgumentParser(
+        description="Applies overlays to a site predeployment branch"
+    )
     parser.add_argument("deploy_dir", help="Directory to operate on")
     parser.add_argument("src_branch", help="Git branch to apply overlays to")
     parser.add_argument("tgt_branch", help="Git branch to commit to")
-    parser.add_argument("--site-dir", default="reference",
-                        choices=["reference", "tutorials"],
-                        help="Site directory for canonical URLs (default: reference)")
+    parser.add_argument(
+        "--site-dir",
+        default="reference",
+        choices=["reference", "tutorials"],
+        help="Site directory for canonical URLs (default: reference)",
+    )
 
     args = parser.parse_args()
 
-    print(f"Applying overlays to directory {args.deploy_dir} branch {args.src_branch} to produce {args.tgt_branch}")
+    print(
+        f"Applying overlays to directory {args.deploy_dir} branch {args.src_branch} to produce {args.tgt_branch}"
+    )
 
     deploy_overlays(args.deploy_dir, args.src_branch, args.tgt_branch, args.site_dir)
+
 
 if __name__ == "__main__":
     main()

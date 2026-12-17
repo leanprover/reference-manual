@@ -288,7 +288,7 @@ Recall {lean}`List.findIndex` from an earlier example:
 def List.findIndex (xs : List α) (p : α → Bool) : Option Nat :=
   match xs with
   | [] => none
-  | x::ys =>
+  | x :: ys =>
     if p x then
       some 0
     else
@@ -303,14 +303,16 @@ List.findIndex.partial_correctness.{u_1} {α : Type u_1}
   (p : α → Bool)
   (motive : List α → Nat → Prop)
   (h :
-    ∀ (findIndex : List α → Option Nat),
-      (∀ (xs : List α) (r : Nat), findIndex xs = some r → motive xs r) →
+    ∀ (findIndex' : List α → Option Nat),
+      (∀ (xs : List α) (r : Nat),
+        findIndex' xs = some r → xs.findIndex p = some r) →
+      (∀ (xs : List α) (r : Nat), findIndex' xs = some r → motive xs r) →
         ∀ (xs : List α) (r : Nat),
           (match xs with
               | [] => none
               | x :: ys =>
                 if p x = true then some 0
-                else (fun x => x + 1) <$> findIndex ys) = some r →
+                else (fun x => x + 1) <$> findIndex' ys) = some r →
             motive xs r)
   (xs : List α) (r : Nat) :
   xs.findIndex p = some r →
@@ -319,13 +321,15 @@ List.findIndex.partial_correctness.{u_1} {α : Type u_1}
 
 :::paragraph
 Here, the motive is a relation between the parameter and return types of {lean}`List.findIndex`, with the {name}`Option` removed from the return type.
-If, when given an arbitrary partial function with a signature that's compatible with {lean}`List.findIndex`, the following hold:
+The hypothesis `h` describes one step of the function.
+In this step, the recursive calls go to an arbitrary function from lists to optional indices.
+This arbitrary function is an _approximation_.
+This means that whenever the approximation returns a value (rather than {name}`none`), {lean}`List.findIndex` returns the same value.
+Additionally, the step may assume that the motive is satisfied for all inputs for which the approximation returns a value.
 
- * the motive is satisfied for all inputs for which the arbitrary function returns a value (rather than {name}`none`),
-
- * taking one rewriting step with the defining equation, in which the recursive calls are replaced by the arbitrary function, also implies the satisfaction of the motive
-
-then the motive is satisfied for all inputs for which the {lean}`List.findIndex` returns {name}`some`.
+The step must show that taking one rewriting step with the defining equation also implies the satisfaction of the motive.
+Because the arbitrary function is an approximation, the step can use facts that have already been proved about {lean}`List.findIndex` at its recursive calls.
+If the step is valid, then the motive is satisfied for all inputs for which {lean}`List.findIndex` returns {name}`some`.
 
 :::
 
@@ -339,7 +343,7 @@ theorem List.findIndex_implies_pred
     ∃x, xs[i]? = some x ∧ p x := by
   apply List.findIndex.partial_correctness
           (motive := fun xs i => ∃ x, xs[i]? = some x ∧ p x)
-  intro findIndex ih xs r hsome
+  intro findIndex' _ ih xs r hsome
   split at hsome
   next => contradiction
   next x ys =>
