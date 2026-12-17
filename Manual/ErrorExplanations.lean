@@ -14,6 +14,7 @@ import Manual.ErrorExplanations.InferBinderTypeFailed
 import Manual.ErrorExplanations.InferDefTypeFailed
 import Manual.ErrorExplanations.InvalidDottedIdent
 import Manual.ErrorExplanations.InvalidField
+import Manual.ErrorExplanations.ProjNonPropFromProp
 import Manual.ErrorExplanations.PropRecLargeElim
 import Manual.ErrorExplanations.RedundantMatchAlt
 import Manual.ErrorExplanations.SynthInstanceFailed
@@ -96,6 +97,8 @@ by Lean when processing a source file. All error names listed below have the
 {include 0 Manual.ErrorExplanations.InvalidDottedIdent}
 
 {include 0 Manual.ErrorExplanations.InvalidField}
+
+{include 0 Manual.ErrorExplanations.ProjNonPropFromProp}
 
 {include 0 Manual.ErrorExplanations.PropRecLargeElim}
 

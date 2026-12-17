@@ -299,11 +299,6 @@ Lake itself can be configured with the following environment variables:
     This key is always used for {lake}`cache put`, regardless of the selected {tech}[cache service].
 
 *
-  * {envVar +def}`LAKE_CACHE_SESSION_TOKEN`
-  * Defines the session token that goes with the temporary credentials in {envVar}`LAKE_CACHE_KEY`.
-    An empty or blank value counts as unset.
-
-*
   * {envVar +def}`LAKE_CACHE_ARTIFACT_ENDPOINT`
   * The base URL for the {ref "lake-cache-remote"}[remote artifact cache] used for artifact uploads.
     If set, then {envVar}`LAKE_CACHE_REVISION_ENDPOINT` must also be set.
@@ -1427,8 +1422,6 @@ The challenge configuration is a JSON file that contains an object with the foll
 :::
 
 
-On macOS, the profile restricts processes but does not isolate them in namespaces, so unlike on Linux, processes that the untrusted code starts are not terminated at the end of the run.
-
 # Development Tools
 
 Lake includes support for specifying standard development tools and workflows.
@@ -2062,7 +2055,6 @@ See {lake}`cache services` for more information on how to configure services.
 Files are uploaded using the AWS Signature Version 4 authentication protocol via `curl`.
 Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the {envVar}`LAKE_CACHE_KEY` environment variable.
-With temporary credentials, {envVar}`LAKE_CACHE_KEY` holds the temporary key, and the {envVar}`LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
 
 Temporary credentials, to be sent in the `x-amz-security-token` header, may be set in the {envVar +def}`LAKE_CACHE_SESSION_TOKEN` environment variable.
 This header is not sent if {envVar}`LAKE_CACHE_SESSION_TOKEN` is unset or empty.
@@ -2089,8 +2081,7 @@ With {lakeOpt}`--repo`, Lake will produce a scope by augmenting the repository w
 With {lakeOpt}`--scope`, Lake will use the specified scope verbatim.
 
 Artifacts are uploaded to the artifact endpoint with a file name derived from their Lake content hash (and prefixed by the repository or scope).
-Artifacts that already exist in the bucket are not overwritten unless {lakeOpt}`--force-overwrite` is specified.
-The mappings file is uploaded to the revision endpoint with a file name derived from the package's current Git revision (and prefixed by the full scope), and it overwrites any existing file.
+The mappings file is uploaded to the revision endpoint with a file name derived from the package's current Git revision (and prefixed by the full scope).
 As such, the command will warn if the work tree currently has changes.
 ::::
 
