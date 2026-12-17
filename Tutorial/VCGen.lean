@@ -272,7 +272,8 @@ cur✝ : Int
 suff✝ : List Int
 _h✝ : ForIn.toList l = pref✝ ++ cur✝ :: suff✝
 b✝ : Std.HashSet Int
-a✝ : (∀ (x : Int), x ∈ b✝ ↔ x ∈ pref✝) ∧ pref✝.Nodup
+left✝ : ∀ (x : Int), x ∈ b✝ ↔ x ∈ pref✝
+right✝ : pref✝.Nodup
 h✝ : cur✝ ∈ b✝
 ⊢ False ↔ l.Nodup
 ```
