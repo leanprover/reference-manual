@@ -33,6 +33,7 @@ tag := "char-model"
 %%%
 
 From the perspective of Lean's logic, characters consist of a 32-bit unsigned integer paired with a proof that it is a valid Unicode scalar value.
+This proof has type {name}`UInt32.IsValidChar`, which is itself defined in terms of {name}`Nat.IsValidChar`.
 
 {docstring Char}
 
@@ -80,8 +81,6 @@ tag := "char-api"
 {docstring Char.ofNat}
 
 {docstring Char.toNat}
-
-{docstring Char.isValidCharNat}
 
 {docstring Char.ofUInt8}
 

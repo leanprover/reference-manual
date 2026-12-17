@@ -113,18 +113,21 @@ variable {α : Sort u} {β : Sort v} {γ : Type w}
 ```
 
 There are also the variants {lean}`α ×' β` (which is notation for {lean}`PProd α β`) and {lean}`MProd`, which differ with respect to {tech}[universe] levels: like {name}`PSum`, {name}`PProd` allows either {lean}`α` or {lean}`β` to be a proposition, while {lean}`MProd` requires that both be types at the _same_ universe level.
+When both {lean}`α` and {lean}`β` are propositions, {lean}`PProd α β` is itself a proposition.
 Generally speaking, {name}`PProd` is primarily used in the implementation of proof automation and the elaborator, as it tends to give rise to universe level unification problems that can't be solved.
 {lean}`MProd`, on the other hand, can simplify universe level issues in certain advanced use cases.
 
 ```lean -show
 end
+example : Prop := True ×' True
+example : Type := Nat ×' True
 ```
 
 :::syntax term (title := "Products of Arbitrary Sorts")
 ```grammar
 $_ ×' $_
 ```
-The product {lean}`PProd α β`, in which both types could be propositions, is written {lean}`α × β`.
+The product {lean}`PProd α β`, in which both types could be propositions, is written {lean}`α ×' β`.
 :::
 
 
@@ -155,7 +158,11 @@ As a mere pair, the primary API for {lean}`Prod` is provided by pattern matching
 
 ### Ordering
 
-{docstring Prod.lexLt}
+{docstring Prod.Lex}
+
+{docstring Prod.Lex.left}
+
+{docstring Prod.Lex.right}
 
 
 # Dependent Pairs
@@ -350,8 +357,14 @@ def Sum'.swap : Sum' α β → Sum' β α
 
 
 Just as {name}`Prod` has a variant {name}`PProd` that accepts propositions as well as types, {name}`PSigma` allows its projections to be propositions.
+When both projections are propositions, resulting dependent pair type is itself a proposition.
 This has the same drawbacks as {name}`PProd`: it is much more likely to lead to failures of universe level unification.
 However, {name}`PSigma` can be necessary when implementing custom proof automation or in some rare, advanced use cases.
+
+```lean -show
+example : Prop := (_ : True) ×' True
+example : Type := (_ : Nat) ×' True
+```
 
 :::syntax term (title := "Fully-Polymorphic Dependent Pair Types")
 
