@@ -121,7 +121,11 @@ The proof found by {tactic}`simp` relies on two of the three standard axioms:
 'map_zero_add' depends on axioms: [propext, Quot.sound]
 ```
 
-This theorem uses both {tactic}`native_decide`, and {tactic}`sorry`:
+
+```lean -show
+set_option trustEvalAsAxioms true
+```
+This theorem uses both {tactic}`native_decide` and {tactic}`sorry`:
 ```lean
 theorem sums :
     (List.range 1_001).sum = 500_500 ∧
@@ -217,7 +221,7 @@ Running {lake}`check` builds the project, exports it, and replays the export thr
 Resolving dependencies
 Building and exporting
 Uses axioms: propext, Classical.choice, Quot.sound
-Running Lean default kernel on solution
+Running Lean default kernel on the solution
 Lean default kernel rejected the solution
 ✔ [3/5] Built Unchecked
 error: Lean default exited with 1
@@ -329,12 +333,12 @@ Building Challenge
 ⚠ [3/5] Built Challenge
 warning: Challenge.lean:1:8: declaration uses `sorry`
 Build completed successfully (5 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, add_assoc, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Challenge
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, add_assoc, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam, ByteArray, ByteArray.size, ByteArray.getAsNat!, UInt8, UInt8.ofNat, Array, Array.mk] from Challenge
 Building Solution
 ✔ [3/5] Built Solution
 Build completed successfully (5 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, add_assoc, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from Solution
-Running Lean default kernel on solution
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, add_assoc, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam, ByteArray, ByteArray.size, ByteArray.getAsNat!, UInt8, UInt8.ofNat, Array, Array.mk] from Solution
+Running Lean default kernel on the solution
 Lean default kernel accepts the solution
 Your solution is okay!
 ```
