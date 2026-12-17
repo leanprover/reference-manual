@@ -66,6 +66,10 @@ def process_html_file(filepath, output_filepath):
     for element in soup.find_all("svg"):
         element.decompose()
 
+    # Delete Lean messages that are shown inline in code. They are output, not prose.
+    for element in soup.find_all(class_="hover-info"):
+        element.decompose()
+
     # Delete all content in error explanation pages. This comes from the lean4 repo
     # and shouldn't be linted here.
     for element in soup.find_all(class_="error-example-container"):

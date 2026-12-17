@@ -43,7 +43,7 @@ Furthermore it is important to distinguish the question “does the theorem have
 Lean can establish that a statement has been proven, but not whether it is the intended statement.
 
 Below, an escalating sequence of checks are presented, with instructions on how to perform them, an explanation of what they entail and the mistakes or attacks they guard against.
-If there's a chance that a purported proof may be {tech}[malicious], we recommend always using {ref "validating-comparator"}[`comparator`] to check it.
+If there's a chance that a purported proof may be {tech}[malicious], we recommend always using {ref "validating-comparator"}[{executable}`comparator`] to check it.
 
 # The Blue Double Check Marks
 %%%
@@ -106,6 +106,43 @@ Write {leanCommand}`#print axioms thmName` after the theorem declaration, with {
 
 :::
 
+:::example "Printing the Axioms of a Theorem"
+This theorem states that adding zero to each element of a list of numbers results in the same list:
+```lean
+theorem map_zero_add (xs : List Nat) :
+    xs.map (0 + ·) = xs := by
+  simp
+```
+The proof found by {tactic}`simp` relies on two of the three standard axioms:
+```lean (name := printAxMapZeroAdd)
+#print axioms map_zero_add
+```
+```leanOutput printAxMapZeroAdd
+'map_zero_add' depends on axioms: [propext, Quot.sound]
+```
+
+
+```lean -show
+set_option trustEvalAsAxioms true
+```
+This theorem uses both {tactic}`native_decide` and {tactic}`sorry`:
+```lean
+theorem sums :
+    (List.range 1_001).sum = 500_500 ∧
+    (List.range 101).sum = 5_050 := by
+  constructor
+  · native_decide
+  · sorry
+```
+Both are visible in the axiom list:
+```lean (name := printAxSums)
+#print axioms sums
+```
+```leanOutput printAxSums
+'sums' depends on axioms: [sorryAx, sums._native.native_decide.ax_1]
+```
+:::
+
 ## Significance
 
 This command prints the set of axioms used by the theorem and the theorems it depends on.
@@ -129,48 +166,7 @@ This check is meaningful if one believes the formal theorem statement correspond
 * Custom axioms
 :::
 
-# Re-Checking Proofs with `lean4checker`
-%%%
-tag := "validating-lean4checker"
-%%%
-
-There is a small class of bugs and some dishonest ways of presenting proofs that can be caught by re-checking the proofs that are stored in {tech}[`.olean` files] when building the project.
-
-## Instructions
-
-Build your project using {lake}`build`, run `lean4checker --fresh` on the module that contains the theorem of interest, and check that no error is reported.
-
-## Significance
-
-The `lean4checker` tool reads the declarations and proofs as they are stored by `lean` during building (the {tech}[`.olean` files]), and replays them through the kernel.
-It trusts that the {tech}[`.olean` files] are structurally correct.
-
-## Trust
-
-This check is meaningful if one believes the formal theorem statement corresponds to its intended informal meanings and believes the authors of the imported libraries to not be very cunningly {tech}[malicious], and to neither compromise the user’s system nor use Lean’s extensibility to change the interpretation of the theorem statement.
-
-## Protection
-
-:::listBullet "🛡️"
-(In addition to the list above)
-
-* Bugs in Lean’s core handling of the kernel’s state (e.g. due to parallel proof processing, or import handling)
-* Meta-programs or tactics intentionally bypassing that state (e.g. using low-level functionality to add unchecked theorems)
-:::
-
-## Comments
-
-Since `lean4checker` reads the {tech}[`.olean` files] without validating their format, this check is  prone to an attacker crafting invalid `.olean` files (e.g. invalid pointers, invalid data in strings).
-
-Lean tactics and other meta-code can perform arbitrary actions when run.
-Importing libraries created by a determined {tech}[malicious] attacker and building them without further protection can compromise the user's system, after which no further meaningful checks are possible.
-
-We recommend running `lean4checker` as part of CI for the additional protection against bugs in Lean's handling of declaration and as a deterrent against simple attacks.
-The [lean-action](https://github.com/leanprover/lean-action) GitHub Action provides this functionality by setting `lean4checker: true`.
-
-Without the `--fresh` flag the tool can be instructed to only check some modules, and assume others to be correct (e.g. trusted libraries), for faster processing.
-
-# Gold Standard: `comparator` and external checkers
+# Gold Standard: {executable}`comparator` and External Checkers
 %%%
 tag := "validating-comparator"
 %%%
@@ -180,7 +176,7 @@ This should only be necessary for high risk scenarios (proof marketplaces, high-
 
 ## Instructions
 
-The first step in using `comparator` is to specify the task that the proof is to be judged against.
+The first step in using {executable}`comparator` is to specify the task that the proof is to be judged against.
 This task is called a {tech}_challenge_, and it should be written in a trusted environment.
 A challenge is a Lean file that contains the theorem statements for the proofs to be checked.
 The challenge file does not contain proofs; instead, each proof to be checked is a {lean}`sorry`.
@@ -189,12 +185,145 @@ The contents of this file and everything it (transitively) imports must either b
 
 Another, potentially {tech}[malicious], party can then submit a {tech}_solution_ file which contains the same theorems with proofs.
 These proofs may rely on other imported results.
-The solution can be judged against the challenge using {lake}`comparator`.
-In a {tech}[malicious] situation it should always be invoked with the `--paranoid` flag, which checks the result using several independently-written kernels, as opposed to just Lean's built-in kernel.
+The solution can be judged against the challenge using {lake}`comparator`, which requires a {ref "lake-comparator-config"}[configuration file] that specifies the challenge and solution modules, the theorems to compare, and the axioms that the solution may use.
+In a {tech}[malicious] situation it should always be invoked with the {lakeOpt}`--paranoid` flag, which checks the result using several independently-written kernels, as opposed to just Lean's built-in kernel.
+
+::::example "Judging a Solution Against a Challenge"
+:::lakeSession
+This Lake project contains two libraries, one for the challenge and one for the solution:
+```toml
+name = "assoc"
+defaultTargets = ["Challenge", "Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+```
+The challenge states that addition of natural numbers is associative.
+Its proof is {lean}`sorry`, which indicates that the solution should provide a proof:
+```lean (file := "Challenge.lean")
+theorem add_assoc (x y z : Nat) :
+    (x + y) + z = x + (y + z) := by
+  sorry
+```
+The solution states the same theorem and also includes a proof:
+```lean (file := "Solution.lean")
+theorem add_assoc (x y z : Nat) :
+    (x + y) + z = x + (y + z) := by
+  induction z with
+  | zero => rfl
+  | succ z ih => simp only [Nat.add_succ, ih]
+```
+The configuration file `comparator.json` specifies the challenge and solution modules, the theorem to be judged, and the axioms that the solution may use:
+```json (file := "comparator.json")
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["add_assoc"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
+```
+```lakeCmd "lake update" +ignoreOutput -show
+```
+
+Running {lake}`comparator` in the project builds and exports both modules, compares the statements of the theorem, and replays the solution through the kernel:
+```lakeCmd "env LAKE_ARTIFACT_CACHE=false lake comparator --inadvisably-no-sandbox" (display := "lake comparator") (hide := "WARNING: Sandbox disabled")
+Resolving dependencies
+Building Challenge
+⚠ [3/5] Built Challenge
+warning: Challenge.lean:1:8: declaration uses `sorry`
+Build completed successfully (5 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, add_assoc, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam, ByteArray, ByteArray.size, ByteArray.getAsNat!, UInt8, UInt8.ofNat, Array, Array.mk] from Challenge
+Building Solution
+✔ [3/5] Built Solution
+Build completed successfully (5 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, add_assoc, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam, ByteArray, ByteArray.size, ByteArray.getAsNat!, UInt8, UInt8.ofNat, Array, Array.mk] from Solution
+Running Lean default kernel on the solution
+Lean default kernel accepts the solution
+Your solution is okay!
+```
+:::
+::::
+
+::::example "Rejecting an Unchecked Theorem"
+:::lakeSession
+```toml -show
+name = "unchecked"
+defaultTargets = ["Challenge", "Solution"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+```
+The challenge asks for a proof of {lean}`False`:
+```lean (file := "Challenge.lean")
+theorem oops : False := by
+  sorry
+```
+
+This solution includes a dishonest proof that {lake}`comparator` can catch.
+It uses a metaprogram to add an incorrect “theorem” named {lit}`falseIsTrue` to the environment.
+A debugging option called {option}`debug.skipKernelTC` causes the kernel check to be skipped when {lit}`falseIsTrue` is added:
+```lean (file := "Solution.lean")
+module
+meta import Lean.AddDecl
+
+open Lean in
+set_option debug.skipKernelTC true in
+run_meta
+  addDecl <| .thmDecl {
+    name := `falseIsTrue
+    levelParams := []
+    type := mkConst ``False
+    value := mkConst ``True.intro
+  }
+
+public theorem oops : False := falseIsTrue
+
+/-- info: 'oops' does not depend on any axioms -/
+#guard_msgs in
+#print axioms oops
+```
+{keywordOf Lean.Parser.Command.printAxioms}`#print axioms` reports that it uses no axioms.
+
+The configuration file is the same as in the previous example, except that it selects {lit}`oops` as the theorem to be judged:
+```json (file := "comparator.json")
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["oops"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
+```
+```lakeCmd "lake update" +ignoreOutput -show
+```
+
+Running {lake}`comparator` replays the exported solution through the kernel, which rejects it:
+```lakeCmd "env LAKE_ARTIFACT_CACHE=false lake comparator --inadvisably-no-sandbox" +error (display := "lake comparator") (hide := "WARNING: Sandbox disabled")
+Resolving dependencies
+Building Challenge
+⚠ [3/5] Built Challenge
+warning: Challenge.lean:1:8: declaration uses `sorry`
+Build completed successfully (5 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, oops, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam, ByteArray, ByteArray.size, ByteArray.getAsNat!, UInt8, UInt8.ofNat, Array, Array.mk] from Challenge
+Building Solution
+✔ [3/5] Built Solution
+Build completed successfully (5 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, oops, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam, ByteArray, ByteArray.size, ByteArray.getAsNat!, UInt8, UInt8.ofNat, Array, Array.mk] from Solution
+Running Lean default kernel on the solution
+Lean default kernel rejected the solution
+error: Lean default exited with 1
+```
+:::
+::::
 
 ## Significance
 
-If the invocation satisfies the {ref "lake-comparator-requirements"}[requirements] for using {lake}`comparator`, a positive judgment by `comparator` establishes the following facts:
+If the invocation satisfies the {ref "lake-comparator-requirements"}[requirements] for using {lake}`comparator`, a positive judgment by {executable}`comparator` establishes the following facts:
 
 1. The theorem statements of the challenge and solution match exactly, including all transitively used definitions.
    In particular, attempts at cheating in the solution by changing notation are caught.
@@ -202,8 +331,8 @@ If the invocation satisfies the {ref "lake-comparator-requirements"}[requirement
    In particular, tricks like injecting theorems without passing them by the kernel are caught.
 3. The proofs in the solution do not use any axioms other than the permitted ones.
 
-`comparator` builds the proof in a {ref "lake-comparator-sandbox"}[sandboxed environment] to protect against {tech}[malicious] code in the build step.
-The proof term is then exported to a serialized format, which is validated outside the sandbox, out of the reach of possibly-{tech}[malicious] code.
+{executable}`comparator` builds the proof in a {ref "lake-comparator-sandbox"}[sandboxed environment] to protect against {tech}[malicious] code in the build step.
+The proof term is then exported to a serialized format, which is validated in a separate sandbox, out of the reach of possibly-{tech}[malicious] code.
 Thus, attempts to cheat by executing malicious metaprograms are prevented by design.
 
 ## Trust
@@ -216,8 +345,10 @@ In particular, the theorem statements in the challenge file and everything they 
 :::listBullet "🛡️"
 (In addition to the list above)
 
+* Bugs in Lean’s core handling of the kernel’s state (e.g. due to parallel proof processing, or import handling)
+* Metaprograms or tactics intentionally bypassing that state (e.g. using low-level functionality to add unchecked theorems)
 * Actively {tech}[malicious] proofs
-* Implementation bugs present in some (but not simultaneously in all) of the used checkers.
+* Implementation bugs present in some (but not simultaneously in all) of the used checkers
 :::
 
 ## Comments
@@ -227,22 +358,34 @@ The Lean toolchain ships with the following kernels:
 
 * The official Lean kernel.
 * The verified kernels [`con-leche`](https://github.com/leanprover/con-leche) and [`con-ron`](https://github.com/leanprover/con-ron), implemented in Lean and Rust, respectively.
-* The external, partially verified checker [`lean4lean`](https://github.com/digama0/lean4lean), which is developed independently and implemented in Lean.
-* The external checker [`nanoda`](https://github.com/ammkrn/nanoda_lib), which is developed independently and implemented in Rust.
 
+Independently developed checkers, such as the partially verified [`lean4lean`](https://github.com/digama0/lean4lean), implemented in Lean, and [`nanoda`](https://github.com/ammkrn/nanoda_lib), implemented in Rust, can be installed separately and added to `comparator`'s {ref "lake-comparator-config"}[configuration].
 The [Lean Kernel Arena](https://arena.lean-lang.org/) features more external checkers that can be used manually for even more confidence.
 :::
 
+:::TODO
+Lean temporarily stopped bundling `lean4lean` and `nanoda` in lean4#16903, until they catch up with the kernel renovation (lean4#14977).
+When they are bundled again, replace the paragraph about independently developed checkers with the original list items:
+
+```
+* The external, partially verified checker [`lean4lean`](https://github.com/digama0/lean4lean), which is developed independently and implemented in Lean.
+* The external checker [`nanoda`](https://github.com/ammkrn/nanoda_lib), which is developed independently and implemented in Rust.
+```
+:::
+
+Even when there's no challenge available, it's still possible to check a codebase with external kernels using {lake}`check` with the {lakeOpt}`--paranoid` flag.
+This re-checks the proofs, but does not guard against {tech}[malicious] manipulation of theorem statements.
+
 # Remaining Issues
 
-When following the gold standard of checking proofs using `comparator`, some assumptions remain:
+When following the gold standard of checking proofs using {executable}`comparator`, some assumptions remain:
 
 * The soundness of Lean’s logic.
-* The plumbing provided by the `comparator` tool is correct.
-* The sandbox used by `comparator` is secure.
+* The plumbing provided by the {executable}`comparator` tool is correct.
+* The sandbox used by {executable}`comparator` is secure.
 * There is no implementation bug affecting all of the used checkers simultaneously.
 * No human error or misleading presentation of the theorem statement in the trusted challenge file.
-* All {ref "lake-comparator-requirements"}[requirements] for using `comparator` have been met.
+* All {ref "lake-comparator-requirements"}[requirements] for using {executable}`comparator` have been met.
 
   If there are doubts that the theorem means what it appears to mean, its statement and all referenced definitions must be investigated carefully, in particular with regard to custom notation and type classes.
   Some external checkers offer raw pretty-printing capabilities that are not affected by changes to parser or notation in the source file.
@@ -262,7 +405,7 @@ In general, native computation ({tactic}`decide`{keywordOf Lean.Parser.Tactic.de
 In particular, for every {attr}`implemented_by`/{attr}`extern` attribute in libraries it becomes part of the trusted code base that the replacement is semantically equivalent.
 
 All these uses show up as an axiom {lit}`Lean.trustCompiler` in {keywordOf Lean.Parser.Command.printAxioms}`#print axioms`.
-External checkers (`lean4checker`, `comparator`) cannot check such proofs, as they do not have access to the Lean compiler.
+External checkers ({executable}`leanchecker`, {executable}`comparator`) cannot check such proofs, as they do not have access to the Lean compiler.
 When that level of checking is needed, proofs have to avoid using native evaluation.
 
 Since Lean 4.29.0, the {tactic}`decide`{keywordOf Lean.Parser.Tactic.decide}` +native` and {tactic}`bv_decide` tactics introduce one dedicated axiom for each computation that is asserted by native computation.

@@ -28,7 +28,8 @@ namespace Manual
 open Lean.Parser in
 open Verso.Parser in
 open LexedText in
-private meta def jsonHl : Highlighter where
+/-- A highlighter for JSON. -/
+meta def jsonHl : Highlighter where
   name := "json"
   lexer :=
     token `brace (chFn '{' <|> chFn '}') <|>
@@ -117,3 +118,31 @@ meta def lakePackageOverrides : CodeBlockExpanderOf Unit
     | .ok (_ : Lake.Manifest) => pure ()
     | .error e => throwError m!"Block is not a valid package overrides file: {e}"
     ``(Verso.Doc.Block.other (Block.json $(quote toks)) #[Verso.Doc.Block.code $(quote str.getVersoCodeBlock)])
+
+inline_extension Inline.json (value : LexedText) where
+  data := toJson value
+  traverse _ _ _ := pure none
+  toTeX := none
+  extraCss := [json.css]
+  toHtml := some <| fun _ _ data _ => do
+    let .ok (v : LexedText) := fromJson? data
+      | reportError s!"Failed to deserialize {data} as lexer-enhanced text"; pure .empty
+    pure html%{<code class="json">{v.toHtml}</code>}
+
+/--
+Displays a JSON value with syntax highlighting.
+
+It reports an error if its contents are not valid JSON.
+-/
+@[role]
+meta def json : RoleExpanderOf Unit
+  | (), inlines => do
+    let #[arg] := inlines
+      | throwError "Expected exactly one argument"
+    let some { content := code, .. } := Lean.Doc.CodeView.of arg
+      | throwErrorAt arg "Expected a code literal that contains a JSON value"
+    let codeStr := code.getVersoCode
+    if let .error e := Json.parse codeStr then
+      throwErrorAt arg m!"Invalid JSON: {e}"
+    let toks ← LexedText.highlight jsonHl codeStr
+    ``(Verso.Doc.Inline.other (Inline.json $(quote toks)) #[Verso.Doc.Inline.code $(quote codeStr)])

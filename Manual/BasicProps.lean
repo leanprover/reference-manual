@@ -43,7 +43,7 @@ It is always possible to prove {lean}`True`.
 {lean}`False`, on the other hand, is an inductively defined proposition with no constructors.
 Proving it requires finding an inconsistency in the current context.
 
-Both {lean}`True` and {lean}`False` are {ref "subsingleton-elimination"}[subsingletons]; this means that they can be used to compute inhabitants of non-propositional types.
+Both {lean}`True` and {lean}`False` support {ref "subsingleton-elimination"}[large elimination]; this means that they can be used to compute inhabitants of non-propositional types.
 For {lean}`True`, this amounts to ignoring the proof, which is not informative.
 For {lean}`False`, this amounts to a demonstration that the current code is unreachable and does not need to be completed.
 
@@ -53,7 +53,7 @@ For {lean}`False`, this amounts to a demonstration that the current code is unre
 
 {docstring False.elim}
 
-:::example "Dead Code and Subsingleton Elimination"
+:::example "Dead Code and Large Elimination"
 
 
 The fourth branch in the definition of {lean}`f` is unreachable, so no concrete {lean}`String` value needs to be provided:
@@ -94,7 +94,7 @@ termination_by n
 Conjunction is implemented as the inductively defined proposition {name}`And`.
 The constructor {name}`And.intro` represents the introduction rule for conjunction: to prove a conjunction, it suffices to prove both conjuncts.
 Similarly, {name}`And.elim` represents the elimination rule: given a proof of a conjunction and a proof of some other statement that assumes both conjuncts, the other statement can be proven.
-Because {name}`And` is a {tech}[subsingleton], {name}`And.elim` can also be used as part of computing data.
+Because {name}`And` supports {tech}[large elimination], {name}`And.elim` can also be used as part of computing data.
 However, it should not be confused with {name}`PProd`: using non-computable reasoning principles such as the Axiom of Choice to define data (including {lean}`Prod`) causes Lean to be unable to compile and run the resulting program, while using them in a proof of a proposition causes no such issue.
 
 In a {ref "tactics"}[tactic] proof, conjunctions can be proved using {name}`And.intro` explicitly via {tactic}`apply`, but {tactic}`constructor` is more common.
@@ -110,7 +110,7 @@ It has two constructors, one for each introduction rule: a proof of either disju
 While the definition of {lean}`Or` is similar to that of {lean}`Sum`, it is quite different in practice.
 Because {lean}`Sum` is a type, it is possible to check _which_ constructor was used to create any given value.
 {lean}`Or`, on the other hand, forms propositions: terms that prove a disjunction cannot be interrogated to check which disjunct was true.
-In other words, because {lean}`Or` is not a {tech}[subsingleton], its proofs cannot be used as part of a computation.
+In other words, because {lean}`Or` is a proposition without {tech}[large elimination], its proofs cannot be used as part of a computation.
 
 In a {ref "tactics"}[tactic] proof, disjunctions can be proved using either constructor ({name}`Or.inl` or {name}`Or.inr`) explicitly via {tactic}`apply`.
 The {tactic}`left` and {tactic}`right` tactics select the left and right disjuncts.
@@ -375,6 +375,15 @@ example {α : Sort u} {a : α}
     {motive : {x : α} → x = x → Sort u}
     {d : {x : α} → motive (Eq.refl x)} :
     K (motive := motive) d a rfl = d := by
+  rfl
+```
+
+{ref "k-like-reduction"}[K-like reduction] causes {name}`Eq.rec` itself to behave like {name}`K`: applied to any proof of an equation whose two sides are definitionally equal, it reduces to its minor premise.
+```lean
+example {α : Sort u} {a : α}
+    {motive : (b : α) → a = b → Sort v}
+    (d : motive a rfl) (p : a = a) :
+    Eq.rec (motive := motive) d p = d := by
   rfl
 ```
 
