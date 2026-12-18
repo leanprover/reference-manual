@@ -7,6 +7,7 @@ Author: Joachim Breitner
 import VersoManual
 
 import Manual.Releases.«v4_38_0»
+import Manual.Releases.«v4_37_1»
 import Manual.Releases.«v4_37_0»
 import Manual.Releases.«v4_36_0»
 import Manual.Releases.«v4_35_0»
@@ -74,6 +75,8 @@ read the corresponding release notes. They may contain advice that will help you
 the differences with the previous version and upgrade your projects.
 
 {include 0 Manual.Releases.«v4_38_0»}
+
+{include 0 Manual.Releases.«v4_37_1»}
 
 {include 0 Manual.Releases.«v4_37_0»}
 
