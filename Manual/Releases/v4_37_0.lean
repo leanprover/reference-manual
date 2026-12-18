@@ -107,7 +107,7 @@ example (b c : Bool) (n : Nat) :
   trace_state
   lia
 ```
-```leanOutput vcgenJp
+```
 case vc1
 b c : Bool
 n x✝¹ : Nat
