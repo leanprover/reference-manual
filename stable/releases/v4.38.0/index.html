@@ -1,0 +1,3262 @@
+<!-- Generated from commit 639e9142c599aa96c85cb9ab4f64ba11e7287b94 at 2026-12-18T21:42:24Z -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-TT3oY8XNMJqEW2A5vf+VxaqC7YS3g4X/pwu6V3hjab4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o='; base-uri 'self'"/><script>(function () {
+    const {
+        protocol: proto,
+        host: hostName,
+        pathname: path,
+        search: srch,
+        hash: hsh,
+    } = window.location;
+    if (!(path.endsWith("/") || path.endsWith(".html"))) {
+        window.location.replace(`${proto}//${hostName}${path}/${srch}${hsh}`);
+    }
+})();
+</script><script>// Enable TypeScript checking.
+// @ts-check
+
+// Applies a saved table-of-contents width before the first paint.
+//
+// This is a tiny inline counterpart to toc-resize.js: it runs in the page head so that
+// returning desktop readers do not see the default width flash to their saved width.
+// It only records the width in the --verso-toc-user-width custom property; the
+// stylesheet clamps it and ignores it on mobile, and toc-resize.js then takes over the
+// interactive resizing. Keep the storage key in sync with toc-resize.js.
+
+(function () {
+    try {
+        const saved = localStorage.getItem("verso-toc-width");
+        // Parse to a number (as toc-resize.js does) and write that back, so a stored
+        // value with stray whitespace becomes a valid length rather than `" 420 px"`.
+        const width = saved === null ? NaN : Number(saved);
+        if (Number.isFinite(width)) {
+            document.documentElement.style.setProperty("--verso-toc-user-width", `${width}px`);
+        }
+    } catch (_) {
+        // Leave the default width in place when local storage is unavailable.
+    }
+})();
+</script><base href="./../../"/><meta name="viewport" content="height=device-height, width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"/><title>Lean 4.38.0-rc1 (2026-12-17)</title><link rel="stylesheet" href="book.css"/><link rel="stylesheet" href="verso-vars.css"/><script defer="defer" src="-verso-search/elasticlunr.min.js"></script><script defer="defer" src="-verso-search/fuzzysort.min.js"></script><script defer="defer" src="-verso-search/searchIndex.js"></script><script defer="defer" src="-verso-search/search-config.js"></script><script type="module" src="-verso-search/search-init.js"></script><link rel="stylesheet" href="-verso-search/search-box.css"/><link rel="stylesheet" href="-verso-search/search-page.css"/><link rel="stylesheet" href="-verso-search/search-highlight.css"/><link rel="stylesheet" href="-verso-search/domain-display.css"/><script src="-verso-search/search-highlight.js" defer="defer"></script><script src="toc-resize.js" defer="defer"></script><script src="-verso-data/katex/katex.js" defer="defer"></script><script src="-verso-data/katex/math.js" defer="defer"></script><script src="-verso-data/popper.min.js"></script><script src="-verso-data/tippy-bundle.umd.min.js"></script><link rel="stylesheet" href="-verso-data/tippy-border.css"/><link rel="stylesheet" href="-verso-data/katex/katex.css"/><style>
+
+.hl.lean {
+  white-space: pre;
+  font-weight: normal;
+  font-style: normal;
+  font-size: inherit;
+}
+
+.hl.lean .keyword {
+  color: var(--verso-code-keyword-color,);
+  font-weight: var(--verso-code-keyword-weight, bold);
+  font-style: var(--verso-code-keyword-style, normal);
+  font-family: var(--verso-code-keyword-font-family,);
+}
+
+.hl.lean .const {
+  color: var(--verso-code-const-color,);
+  font-weight: var(--verso-code-const-weight, normal);
+  font-style: var(--verso-code-const-style, normal);
+  font-family: var(--verso-code-const-font-family,);
+}
+
+.hl.lean .var {
+  color: var(--verso-code-var-color,);
+  font-weight: var(--verso-code-var-weight, normal);
+  font-style: var(--verso-code-var-style, italic);
+  font-family: var(--verso-code-var-font-family,);
+
+  position: relative;
+}
+
+.hl.lean .literal, .hl.lean .unknown {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+/* These lexically-classified token kinds default to the `.unknown` appearance. The rule follows
+   `.const` so it wins for the `anon-ctor` tokens, which also carry the `const` class. */
+.hl.lean .anon-ctor,
+.hl.lean .number,
+.hl.lean .char,
+.hl.lean .comment,
+.hl.lean .punctuation,
+.hl.lean .delim,
+.hl.lean .wildcard {
+  color: var(--verso-code-color,);
+  font-weight: normal;
+  font-style: normal;
+  font-family: var(--verso-code-font-family,);
+}
+
+.hover-container {
+  width: 0;
+  height: 0;
+  position: relative;
+  display: inline;
+}
+
+.hl.lean a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+
+.hl.lean a:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+/* Links inside tooltips show their underline only when hovered. */
+.tippy-box .hl.lean a {
+  text-decoration: none;
+}
+
+.hl.lean .hover-info {
+  white-space: normal;
+}
+
+.hl.lean .token .hover-info {
+  display: none;
+  position: absolute;
+  color: var(--verso-tooltip-color, black);
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 300;
+}
+
+.hl.lean .hover-info.messages {
+  max-height: 10rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding: 0 0.5rem 0 0;
+  display: block;
+}
+
+.hl.lean .hover-info code {
+  white-space: pre-wrap;
+  background: none;
+}
+
+.hl.lean .hover-info code:not(.verso-message) {
+  color: var(--verso-tooltip-color, black);
+}
+
+.hl.lean .hover-info.messages > code {
+  padding: 0.5rem;
+  display: block;
+  width: fit-content;
+}
+
+.hl.lean .hover-info.messages > code:only-child {
+  margin: 0;
+}
+
+.hl.lean .hover-info.messages > code {
+  margin: 0.1rem;
+}
+
+.hl.lean .hover-info.messages > code:not(:first-child) {
+  margin-top: 0rem;
+}
+
+.hl.lean {
+}
+
+.hl.lean.block {
+  display: block;
+}
+
+.hl.lean.inline {
+  display: inline;
+  white-space: pre-wrap;
+}
+
+.hl.lean * {
+}
+
+.hl.lean .token {
+  transition: all 0.25s; /* Slight fade for highlights */
+}
+
+@media (hover: hover) {
+  /* Hovered content nested in a collapsed tactic region keeps its plain background: the
+     region's proof state is the tooltip that appears there, and its label is what
+     highlights. `:where` keeps the exclusion out of the specificity computation. */
+  .hl.lean .token.binding-hl,
+  .hl.lean :is(.literal, .token.typed, .token[data-verso-hover]):hover:not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+    border-radius: 2px;
+    transition: none;
+  }
+
+  /* Within a hovered message span, token hover backgrounds are removed so the span's own
+     hover background shows across the whole span. The exception is a hovered documented
+     token, which keeps its background because its tooltip is the one shown. */
+  .hl.lean .has-info:hover .token.binding-hl:not(:hover),
+  .hl.lean .has-info:hover .token.binding-hl:not([data-verso-hover]),
+  .hl.lean .has-info:hover .literal:hover:not([data-verso-hover]),
+  .hl.lean .has-info:hover .token.typed:hover:not([data-verso-hover]) {
+    background-color: transparent;
+  }
+}
+
+
+.hl.lean .has-info .token:not(.tactic-state):not(.tactic-state *), .hl.lean .has-info .inter-text:not(.tactic-state):not(.tactic-state *) {
+  text-decoration-style: wavy;
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-decoration-skip-ink: none;
+}
+
+/*
+The underline color comes from the nearest enclosing message span: each severity's span rule
+sets `--verso--region-indicator-color`, which inherits, so a region nested inside one of
+another severity keeps its own indicator color.
+*/
+.hl.lean .has-info :not(.tactic-state):not(.tactic-state *) {
+  text-decoration-color: var(--verso--region-indicator-color);
+}
+
+.hl.lean .has-info .hover-info {
+  display: none;
+  position: absolute;
+  transform: translate(0.25rem, 0.3rem);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+  padding: 0.5rem;
+  z-index: 400;
+  text-align: left;
+}
+
+.hl.lean .has-info.error {
+  --verso--region-indicator-color: var(--verso-error-indicator-color, #ff0000);
+  --verso--region-hover-color: var(--verso-code-error-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-error-hover-bg-color, #ffb3b3);
+  color: var(--verso-code-error-color, currentcolor);
+  background-color: var(--verso-code-error-bg-color, transparent);
+}
+
+/*
+The hover highlight follows the tooltip: a message span highlights only when its own tooltip
+is the one that appears. When a hovered nested message span, a hovered documented token, or
+a hovered collapsed tactic label shows its own tooltip instead, the message span does not
+highlight. A span nested in a collapsed tactic region likewise stays plain, because hovering
+it shows the region's proof state; `:where` keeps that exclusion out of the specificity
+computation.
+
+The hover colors come from `--verso--region-hover-color` and `--verso--region-hover-bg-color`,
+which each severity's span rule sets. This keeps the hover conditions in this one rule, and
+because the properties inherit, a region nested inside one of another severity keeps its own
+hover colors.
+*/
+@media (hover: hover) {
+  .hl.lean .has-info:hover:not(:has(.has-info:hover)):not(:has([data-verso-hover]:hover)):not(:has(.tactic > label:hover + .tactic-toggle:not(:checked))):not(:where(.tactic:has(> .tactic-toggle:not(:checked)) > label *)) {
+    color: var(--verso--region-hover-color, currentcolor);
+    background-color: var(--verso--region-hover-bg-color, transparent);
+  }
+}
+
+.hl.lean .hover-info.messages > code.error {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+
+/*
+A tooltip that shows only messages of the box's own severity leaves severity styling to the
+box itself. When messages of several severities share the tooltip, or a `mixed` tooltip
+combines messages with other content (such as documentation), each message keeps its
+severity accent to distinguish them.
+*/
+.tippy-box .hl.lean.mixed > .hover-info.messages {
+  margin-bottom: 0.5rem;
+}
+
+.tippy-box[data-theme~='error'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.warning)):not(:has(> code.information)) > code.error {
+  background: none;
+  border: none;
+}
+
+.error .verso-message, .error .verso-message .token, .error .verso-message label {
+  color: var(--verso-message-error-color, #cc0000);
+}
+
+.error .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-error-color, #cc0000) !important;
+}
+
+.hl.lean .has-info.warning {
+  --verso--region-indicator-color: var(--verso-warning-indicator-color, #e7a71d);
+  --verso--region-hover-color: var(--verso-code-warning-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-warning-hover-bg-color, #ffd580);
+  color: var(--verso-code-warning-color, currentcolor);
+  background-color: var(--verso-code-warning-bg-color, transparent);
+}
+
+.hl.lean .hover-info.messages > code.warning {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+
+.lean-output {
+  border-left: 0.2em solid transparent;
+  padding: 0 0 0 0.5em;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.lean-output.error {
+  border-color: var(--verso-output-error-color, var(--verso-error-indicator-color, #ff0000));
+}
+
+.lean-output.information {
+  border-color: var(--verso-output-info-color, var(--verso-info-indicator-color, #4777ff));
+}
+
+.lean-output.warning {
+  border-color: var(--verso-output-warning-color, var(--verso-warning-indicator-color, #e7a71d));
+}
+
+.tippy-box[data-theme~='warning'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.information)) > code.warning {
+  background: none;
+  border: none;
+}
+
+.warning .verso-message, .warning .verso-message .token, .warning .verso-message label {
+  color: var(--verso-message-warning-color, currentcolor);
+}
+
+.warning .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-warning-color, currentcolor) !important;
+}
+
+
+.hl.lean .has-info.information {
+  --verso--region-indicator-color: var(--verso-info-indicator-color, #4777ff);
+  --verso--region-hover-color: var(--verso-code-info-hover-color, currentcolor);
+  --verso--region-hover-bg-color: var(--verso-code-info-hover-bg-color, #4777ff);
+  color: var(--verso-code-info-color, currentcolor);
+  background-color: var(--verso-code-info-bg-color, transparent);
+}
+
+
+.hl.lean .hover-info.messages > code.information {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  border-left: 0.2rem solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+
+.tippy-box[data-theme~='info'] .hl.lean:not(.mixed) .hover-info.messages:not(:has(> code.error)):not(:has(> code.warning)) > code.information {
+  background: none;
+  border: none;
+}
+
+.information .verso-message, .information .verso-message .token, .information .verso-message label {
+  color: var(--verso-message-info-color, currentcolor);
+}
+
+.information .verso-message .case-label:has(input[type="checkbox"])::before {
+  background-color: var(--verso-message-info-color, currentcolor) !important;
+}
+
+.hl.lean div.docstring {
+  font-family: var(--verso-text-font-family, sans-serif);
+  white-space: normal;
+  max-width: calc(min(40rem, 90vw));
+  width: max-content;
+}
+
+.hl.lean div.docstring > :last-child {
+  margin-bottom: 0;
+}
+
+.hl.lean div.docstring > :first-child {
+  margin-top: 0;
+}
+
+.hl.lean .hover-info .sep {
+  display: block;
+  width: auto;
+  margin-left: 1rem;
+  margin-right: 1rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  height: 1px;
+  border-top: 1px solid var(--verso-tooltip-separator-color, #ccc);
+}
+
+.hl.lean code {
+  font-family: var(--verso-code-font-family);
+}
+
+.hl.lean .tactic-state {
+  display: none;
+  position: relative;
+  width: fit-content;
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+  border-radius: 0.1rem;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  color: var(--verso-tactic-state-color, black);
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+.hl.lean.popup .tactic-state {
+  position: static;
+  display: block;
+  width: auto;
+  border: none;
+  padding: 0.5rem;
+  font-family: sans-serif;
+  background-color: var(--verso-tactic-state-bg-color, white);
+}
+
+
+.hl.lean .tactic {
+  position: relative;
+  display: inline;
+  vertical-align: top;
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.hl.lean .tactic:has(> .tactic-toggle:checked) {
+  display: inline-grid;
+  grid-template-columns: 1fr;
+}
+
+.hl.lean .tactic-toggle:checked ~ .tactic-state {
+  display: inline-block;
+  vertical-align: top;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.hl.lean .tactic > label {
+  position: relative;
+  grid-row: 1;
+  display: inline;
+}
+
+@media (hover: hover) {
+  /* Highlight a region on hover only when its own toggle is unchecked, and only the innermost
+     hovered region: `label:hover` bubbles to ancestor labels, so suppress the highlight on a region
+     whose label contains a more deeply nested hovered tactic label. The region's proof state is the
+     tooltip for everything else in its label, so the label keeps its highlight while any of that
+     content is hovered. */
+  .hl.lean .tactic:has(> .tactic-toggle:not(:checked)) > label:hover:not(:has(.tactic > label:hover)) {
+    background-color: var(--verso-code-hover-bg-color, #eeeeee);
+  }
+}
+
+.hl.lean .tactic-toggle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .tactic > label::after {
+  content: "";
+  border: 1px solid var(--verso-tactic-toggle-color, #bbbbbb);
+  /* These need to be em, not rem, to scale with the font */
+  border-radius: 1em;
+  height: 0.25em;
+  vertical-align: middle;
+  width: 0.6em;
+  margin-left: 0.1em;
+  margin-right: 0.1em;
+  display: inline-block;
+  transition: all 0.5s;
+}
+
+/*
+@media (hover: hover) {
+  .hl.lean .tactic > label:hover::after {
+    border: 1px solid #aaaaaa;
+    background-color: #aaaaaa;
+    transition: all 0.5s;
+  }
+}
+*/
+
+.hl.lean .tactic > label:has(+ .tactic-toggle:checked)::after {
+  border: 1px solid var(--verso-tactic-toggle-checked-color, #999999);
+  background-color: var(--verso-tactic-toggle-checked-color, #999999);
+  transition: all 0.5s;
+}
+
+.hl.lean .tactic-state .goal + .goal {
+  margin-top: 1.5em;
+}
+
+/*
+Some CSS frameworks customize details/summary in ways not compatible with Verso's output.
+*/
+
+.hl.lean details {
+  display: block !important;
+  margin: 0;
+}
+
+.hl.lean details summary {
+  display: list-item !important;
+  margin: 0;
+}
+
+.hl.lean details summary:focus {
+  outline: none;
+  outline-offset: none;
+  color: inherit;
+}
+
+.hl.lean ul > li {
+  margin-bottom: 0;
+}
+
+.hl.lean details summary::marker {
+  display: inline !important;
+}
+
+.hl.lean details > summary:first-of-type {
+  list-style-type: disclosure-closed;
+  list-style-position: inside;
+}
+
+.hl.lean details[open] > summary:first-of-type {
+  list-style-type: disclosure-open;
+}
+
+.hl.lean details summary::before, .hl.lean details summary::after {
+  content: "" !important;
+  background: none;
+  display: none;
+}
+
+.hl.lean .tactic-state summary {
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: -0.5em;
+}
+
+.hl.lean .tactic-state details {
+  /* These need to be em, not rem, to scale with the font */
+  padding-left: 0.5em;
+}
+
+.hl.lean .case-label {
+  display: block;
+  position: relative;
+}
+
+.hl.lean .case-label input[type="checkbox"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  height: 0;
+  width: 0;
+  z-index: -10;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"])::before {
+  display: inline-block;
+  background-color: currentcolor;
+  content: ' ';
+  transition: ease 0.2s;
+  margin-right: 0.7em;
+  clip-path: polygon(100% 0, 0 0, 50% 100%);
+  width: 0.6em;
+  height: 0.6em;
+  vertical-align: middle;
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:not(:checked))::before {
+  transform: rotate(-90deg);
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]) {
+
+}
+
+.hl.lean .case-label:has(input[type="checkbox"]:checked) {
+
+}
+
+
+.hl.lean .labeled-case > :not(:first-child) {
+  max-height: 0px;
+  display: block;
+  overflow: hidden;
+  transition: max-height 0.1s ease-in;
+  /* These need to be em, not rem, to scale with the font */
+  margin-left: 0.5em;
+  margin-top: 0.1em;
+}
+
+.hl.lean .labeled-case:has(.case-label input[type="checkbox"]:checked) > :not(:first-child) {
+  max-height: 100%;
+}
+
+
+.hl.lean .goal-name::before {
+  font-style: normal;
+  content: "case ";
+}
+
+.hl.lean .goal-name {
+  font-style: italic;
+  font-family: var(--verso-code-font-family);
+  color: inherit;
+}
+
+.hl.lean .hypotheses {
+  display: table;
+}
+
+.hl.lean .hypothesis {
+  display: table-row;
+}
+
+.hl.lean .hypothesis > * {
+  display: table-cell;
+}
+
+
+.hl.lean .hypotheses .colon {
+  text-align: center;
+  /* This needs to be em, not rem, to scale with the font */
+  min-width: 1em;
+}
+
+.hl.lean .hypotheses .name {
+  text-align: right;
+}
+
+.hl.lean .hypotheses .name,
+.hl.lean .hypotheses .type,
+.hl.lean .conclusion .type {
+  font-family: var(--verso-code-font-family);
+}
+
+.tippy-box {
+  /* Without these, mobile Safari will start making font sizes inconsistent when its text size adjustment feature is triggered.*/
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+Tippy's stylesheet paints each arrow's fill triangle with the arrow element's `color` (its
+placement-specific `::before` rules use `border-color: initial`, which is `currentcolor`),
+and its border extension paints the outline triangle with the box's border color. Setting
+`color` on the arrow therefore matches it to the tooltip background for every placement.
+*/
+.tippy-box[data-theme~='lean'] {
+  background-color: var(--verso-tooltip-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-color, black);
+  border: 1px solid var(--verso-tooltip-border-color, black);
+}
+.tippy-box[data-theme~='lean'] > .tippy-arrow {
+  color: var(--verso-tooltip-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::before {
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='top'] > .tippy-arrow::after {
+  bottom: -11px;
+  border-width: 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::before {
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='bottom'] > .tippy-arrow::after {
+  top: -11px;
+  border-width: 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::before {
+  border-width: 11px 0 11px 11px;
+}
+.tippy-box[data-theme~='message'][data-placement^='left'] > .tippy-arrow::after {
+  right: -11px;
+  border-width: 11px 0 11px 11px;
+}
+
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::before {
+  border-width: 11px 11px 11px 0;
+}
+.tippy-box[data-theme~='message'][data-placement^='right'] > .tippy-arrow::after {
+  left: -11px;
+  border-width: 11px 11px 11px 0;
+}
+
+
+
+.tippy-box[data-theme~='warning'] {
+  background-color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-warning-color, black);
+  border: 3px solid var(--verso-tooltip-warning-border-color, #ffd580);
+}
+.tippy-box[data-theme~='warning'] > .tippy-arrow {
+  color: var(--verso-tooltip-warning-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='error'] {
+  background-color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-error-color, black);
+  border: 3px solid var(--verso-tooltip-error-border-color, #ffb3b3);
+}
+.tippy-box[data-theme~='error'] > .tippy-arrow {
+  color: var(--verso-tooltip-error-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='info'] {
+  background-color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+  color: var(--verso-tooltip-info-color, black);
+  border: 3px solid var(--verso-tooltip-info-border-color, #4777ff);
+}
+.tippy-box[data-theme~='info'] > .tippy-arrow {
+  color: var(--verso-tooltip-info-bg-color, #e5e5e5);
+}
+
+.tippy-box[data-theme~='tactic'] {
+  background-color: var(--verso-tactic-state-bg-color, white);
+  color: var(--verso-tactic-state-color, black);
+  border: 1px solid var(--verso-tactic-state-border-color, #888888);
+}
+.tippy-box[data-theme~='tactic'] > .tippy-arrow {
+  color: var(--verso-tactic-state-bg-color, white);
+}
+
+.extra-doc-links {
+  list-style-type: none;
+  margin-left: 0;
+  padding: 0;
+}
+
+.extra-doc-links > li {
+  display: inline-block;
+}
+
+.extra-doc-links > li:not(:last-child)::after {
+  content: '|';
+  display: inline-block;
+  margin: 0 0.25em;
+}
+
+.verso-message .trace {
+  display: block;
+}
+
+.verso-message .trace > summary::marker {
+  color: var(--verso-text-color, black);
+}
+
+.verso-message .trace-children {
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .trace-children > li {
+  list-style-type: none;
+  margin-left: 1.5em;
+}
+
+.verso-message .trace-children > li:not(:has(.trace)) {
+  margin-left: 0;
+}
+
+.verso-message .trace-class {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+  font-weight: bold;
+  margin: 0;
+  padding: 0;
+}
+
+.verso-message .text {
+  white-space: pre-wrap;
+}
+
+</style><style>
+a.elan-command {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+a.elan-command:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+</style><style>
+a.lake-command {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+a.lake-command:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+</style><style>
+.json {
+  font-family: var(--verso-code-font-family);
+}
+
+pre.json {
+  margin: 0.5rem .75rem;
+  padding: 0.1rem 0;
+}
+
+.json .bool, .json .null {
+  font-weight: 600;
+}
+
+.json .bool {
+  color: #107090;
+}
+
+.json .str {
+  color: #601020;
+}
+
+.json .num {
+  color: #3030c0;
+}
+
+</style><style>
+span.TODO {
+  border: 3px solid red;
+  display: inline;
+  position: relative;
+  float: right;
+  clear: right;
+  margin-top: 1rem;
+  width: 15vw;
+  margin-right: -17vw;
+  color: red;
+  font-size: large;
+  font-weight: bold;
+}
+</style><style>
+.hl.lean.tactic-view {
+  white-space: collapse;
+}
+.hl.lean.tactic-view .tactic-state {
+  display: block;
+  left: 0;
+  padding: 0;
+  border: none;
+}
+.hl.lean.tactic-view .tactic-state .goal {
+  margin-top: 1em;
+  margin-bottom: 1em;
+  display: block;
+}
+.hl.lean.tactic-view .tactic-state .goal:first-child {
+  margin-top: 0.25em;
+}
+.hl.lean.tactic-view .tactic-state .goal:last-child {
+  margin-bottom: 0.25em;
+}
+
+
+</style><style>
+a.export-type {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+a.export-type:hover {
+  text-decoration: currentcolor underline solid;
+}
+</style><style>
+.namedocs .title {
+  font-family: var(--verso-structure-font-family);
+  font-size: 1.1rem;
+  margin-top: 0;
+  margin-left: 1rem;
+  margin-right: 1.5rem;
+  margin-bottom: 0.75rem;
+  display: inline-block;
+}
+</style><style>
+.field-category > :first-child {
+}
+
+.field-category > :not(:first-child) {
+  margin-left: 1rem;
+}
+</style><style>
+.syntax-error {
+  white-space: normal;
+}
+.syntax-error::before {
+  counter-reset: linenumber;
+}
+.syntax-error > .line {
+  display: block;
+  white-space: pre;
+  counter-increment: linenumber;
+  font-family: var(--verso-code-font-family);
+}
+.syntax-error > .line::before {
+  -webkit-user-select: none;
+  display: inline-block;
+  content: counter(linenumber);
+  border-right: 1px solid #ddd;
+  width: 2em;
+  padding-right: 0.25em;
+  margin-right: 0.25em;
+  font-family: var(--verso-code-font-family);
+  text-align: right;
+}
+
+:is(.syntax-error > .line):has(.parse-message)::before {
+  color: var(--verso-message-error-color);
+  font-weight: bold;
+}
+
+.syntax-error .parse-message > code.hover-info {
+  display:none;
+}
+
+.syntax-error .parse-message {
+  white-space: pre;
+  text-decoration-skip-ink: none;
+  color: var(--verso-message-error-color);
+  font-weight: 600;
+}
+</style><style>
+dl.toml-table-field-spec {
+}
+</style><style>
+.example-file {
+  white-space: normal;
+  font-family: var(--verso-structure-font-family);
+  margin: 1rem;
+  width: fit-content;
+  border: 1px solid #ddd;
+  padding: 0.5rem;
+
+  /* These are necessary for the container to behave nicely on mobile */
+  overflow-x: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.example-file::before {
+  counter-reset: linenumber;
+}
+.example-file > .line {
+  display: block;
+  white-space: pre;
+  counter-increment: linenumber;
+  font-family: var(--verso-code-font-family);
+}
+.example-file > .line::before {
+  -webkit-user-select: none;
+  display: inline-block;
+  content: counter(linenumber);
+  border-right: 1px solid #ddd;
+  width: 2em;
+  padding-right: 0.25em;
+  margin-right: 0.25em;
+  font-family: var(--verso-code-font-family);
+  text-align: right;
+}
+.example-file > .line::after {
+  -webkit-user-select: none;
+  display: inline-block;
+  content: "⏎";
+  opacity: 0;
+}
+.example-file > .line:hover::after {
+  opacity: 1;
+}
+.example-file > .line:hover, .example-file > .line:hover::before {
+  background-color: #eee;
+}
+.example-file > .empty {
+  display: block;
+  white-space: pre;
+  font-family: var(--verso-code-font-family);
+  font-style: italic;
+}
+.example-file > .empty::before {
+  -webkit-user-select: none;
+  display: inline-block;
+  content: "";
+  border-right: 1px solid #ddd;
+  width: 2em;
+  padding-right: 0.25em;
+  margin-right: 0.25em;
+  font-family: var(--verso-code-font-family);
+  text-align: right;
+}
+</style><style>.keyword-of .kw {
+  font-weight: 500;
+}
+.keyword-of .hover-info {
+  display: none;
+}
+.keyword-of .kw:hover {
+  background-color: #eee;
+  border-radius: 2px;
+}
+</style><style>.grammar .keyword {
+  font-weight: 500 !important;
+}
+
+.grammar {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.grammar .comment {
+  font-style: italic;
+  font-family: var(--verso-text-font-family);
+  /* TODO add background and text colors to Verso theme, then compute a background here */
+  background-color: #fafafa;
+  border: 1px solid #f0f0f0;
+}
+
+.grammar .local-name {
+  font-family: var(--verso-code-font-family);
+  font-style: italic;
+}
+
+.grammar .nonterminal {
+  font-style: italic;
+}
+.grammar .nonterminal > .hover-info, .grammar .from-nonterminal > .hover-info, .grammar .local-name > .hover-info {
+  display: none;
+}
+.grammar .active {
+  background-color: #eee;
+  border-radius: 2px;
+}
+.grammar a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+</style><style>
+.c .type { font-weight: 600; }
+.c .kw { font-weight: 600; }
+.c .comment { font-style: italic; }
+</style><style>
+.namedocs.warn { border-color: #cc3333; }
+.namedocs.warn > .label { border-color: #cc3333; color: #a02020; }
+.namedocs.warn > .text { border-top: none; }
+</style><style>.namedocs .label a { color: inherit; }</style><style>#toc .split-toc > ol .syntax .keyword { font-family: var(--verso-code-font-family); font-weight: 600; }</style><style>
+  .error-explanation-metadata {
+    margin-bottom: 2rem; /* Double the paragraph margin */
+  }
+
+  .error-explanation-metadatum:not(:last-child):after {
+    content: '|';
+    margin: 0 10px;
+  }
+  .error-explanation-removed-warning {
+    border: 1px solid var(--verso-warning-color);
+    border-radius: 0.5rem;
+    padding-left: var(--verso--box-padding);
+    padding-right: var(--verso--box-padding);
+  }
+  </style><style>
+.export-format {
+  font-family: var(--verso-code-font-family);
+}
+
+figure.export-format {
+  margin: 1rem 0;
+}
+
+figure.export-format > figcaption {
+  font-family: var(--verso-structure-font-family);
+  font-weight: 600;
+  margin: 0 .75rem;
+  text-align: left;
+}
+
+pre.export-format {
+  margin: 0.25rem .75rem 0.5rem;
+  padding: 0.1rem 0;
+}
+
+.export-format .key, code.export-format.key {
+  color: #601020;
+}
+
+.export-format .lit {
+  color: #107040;
+}
+
+
+.export-format {
+  --export-format-type-color: #3030c0;
+}
+
+.export-format .type {
+  color: var(--export-format-type-color);
+  font-weight: 600;
+}
+
+/* Linked type names look exactly like unlinked ones, apart from the underline, in every link state. */
+.export-format .type a,
+.export-format .type a:link,
+.export-format .type a:visited,
+.export-format .type a:active,
+.export-format .type a:focus {
+  color: var(--export-format-type-color);
+  font: inherit;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--export-format-type-color);
+}
+
+.export-format .type a:hover {
+  text-decoration-style: solid;
+}
+
+.export-format .alt, .export-format .angle {
+  font-weight: 600;
+}
+</style><style>
+.diagram svg text[font-family="text"] {
+  font-family: var(--verso-text-font-family);
+}
+.diagram svg text[font-family="monospace"] {
+  font-family: var(--verso-code-font-family);
+}
+</style><style>
+table.tabular {
+  margin: auto;
+  border-spacing: 1rem;
+}
+table.tabular.left-align {
+  margin-right: auto;
+  margin-left: 0;
+}
+table.tabular.center-align {
+  margin: auto;
+}
+table.tabular.right-align {
+  margin-left auto;
+  margin-right: 0;
+}
+table.tabular td, table.tabular th {
+  text-align: left;
+  vertical-align: top;
+}
+table.tabular td > p:first-child, table.tabular th > p:first-child {
+  margin-top: 0;
+}
+table.tabular td > p:last-child, table.tabular th > p:first-child {
+  margin-bottom: 0;
+}
+</style><style>
+.lake-opt a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+.lake-opt a:hover {
+  text-decoration: currentcolor underline solid;
+}
+</style><style>
+.executable a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+.executable a:hover {
+  text-decoration: currentcolor underline solid;
+}
+</style><style>.example {
+  border: 1px solid #98B2C0;
+  border-radius: 0.5rem;
+  margin-bottom: var(--verso--box-vertical-margin);
+  margin-top: var(--verso--box-vertical-margin);
+}
+/* 1400 px is the cutoff for when the margin notes move out of the margin and into floated elements. */
+@media screen and (700px < width <= 1400px) {
+  .example {
+    clear: both; /* Don't overlap margin notes with examples */
+  }
+}
+.example .description::before {
+  content: "Example: ";
+}
+.example .description {
+  font-style: italic;
+  font-family: var(--verso-structure-font-family);
+  padding: var(--verso--box-padding);
+}
+.example[open] .description {
+  margin-bottom: 0;
+}
+.example-content {
+  padding: 0 var(--verso--box-padding) var(--verso--box-padding);
+  position: relative;
+}
+.example-content > :first-child {
+  margin-top: 0;
+}
+.example-content p:last-child {
+  margin-bottom:0;
+}
+.example .hl.lean.block {
+  overflow-x: auto;
+}
+.live-link {
+  font-family: var(--verso-structure-font-family);
+  position: absolute;
+  bottom: 0px;
+  right: 0px;
+  padding: 0.5rem;
+  border-top: 1px solid #98B2C0;
+  border-left: 1px solid #98B2C0;
+  border-top-left-radius: 0.5rem;
+  display: none; /* default to not showing */
+}
+.live-link a {
+  text-decoration: none;
+  color: var(--lean-blue);
+}
+</style><style>
+div.TODO {
+  border: 5px solid red;
+  position: relative;
+}
+div.TODO::before {
+  content: "TODO";
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: red;
+  font-size: large;
+  font-weight: bold;
+  transform: rotate(-90deg) translate(-2em);
+}
+</style><style>
+.toml {
+  font-family: var(--verso-code-font-family);
+}
+
+pre.toml {
+  margin: 0.5rem .75rem;
+  padding: 0.1rem 0;
+}
+
+.toml .bool, .toml .table-header {
+    font-weight: 600;
+}
+
+.toml .table-header .key {
+    color: #3030c0;
+}
+
+.toml .bool {
+    color: #107090;
+}
+
+.toml .string {
+    color: #0a5020;
+}
+
+.toml a, .toml a:link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dotted #a2a2a2;
+}
+
+.toml a:hover {
+    border-bottom-style: solid;
+}
+</style><style>
+    main .theIndex {
+      padding-left: 0;
+      font-family: var(--verso-text-font-family);
+    }
+
+    main .theIndex nav {
+      position: sticky;
+      top: var(--verso-header-height);
+      background: white;
+      font-family: var(--verso-structure-font-family);
+    }
+
+    main .theIndex [id] {
+      /* This needs the combined height of the index header and the page header. We
+         know the height of the page header, but the index header height varies, so
+         we use the maximum height it gets which also works well for readers with
+         wide screens */
+      scroll-margin-top: calc(var(--verso-header-height) + 7.5rem);
+    }
+
+    @media screen and (max-width: 700px) {
+      /* On mobile, the sticky index takes up half the screen. */
+      main .theIndex nav {
+        position: static;
+      }
+
+      main .theIndex [id] {
+        /* On mobile, the index header is not sticky, so we just need to
+        be below the page header. */
+        scroll-margin-top: var(--verso-header-height);
+      }
+    }
+
+    main .theIndex nav ol {
+      padding: 0;
+    }
+
+    main .theIndex nav ol li {
+      display: inline-block;
+    }
+
+    main .theIndex nav ol li a {
+      /* Padding instead of margin to have a bigger click target */
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+    }
+    /* Increase the size of the touch target on phones */
+    @media screen and (max-width: 700px) {
+      main .theIndex nav ol li a {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+      }
+    }
+
+    main .theIndex nav ol li:first-child a {
+      padding-left: 0;
+    }
+
+    main .theIndex nav ol li + li:before {
+      content: "|";
+    }
+
+    main .theIndex h1,
+    main .theIndex h2,
+    main .theIndex h3,
+    main .theIndex h4,
+    main .theIndex h5,
+    main .theIndex h6 {
+      margin-top: 0;
+    }
+
+    main .theIndex ol {
+      list-style-type: none;
+    }
+
+    main .theIndex .division > ol {
+      padding-left: 0;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+      overflow-wrap: break-word;
+    }
+
+   main .theIndex .division > ol > li {
+      margin-bottom: 0.5rem;
+    }
+
+    main .theIndex .division ol ol {
+      padding-left: 1rem;
+    }
+
+    main .theIndex .division {
+      break-inside: avoid;
+      counter-reset: none;
+      max-width: none;
+      width: auto;
+    }
+    </style><style>
+.namedocs {
+  position: relative;
+  border: solid 1px #98B2C0;
+  border-radius: .5rem;
+  padding-top: var(--verso--box-padding);
+  margin-top: var(--verso--box-vertical-margin);
+  margin-bottom: var(--verso--box-vertical-margin);
+}
+
+.namedocs .text {
+  /* Causes margins on child elements to collapse inside the element, such
+     that the margins don't extend into parent with the background color.
+     The effect is that weird borders in the definition box don't happen anymore. */
+  display: flow-root;
+  /* Add a padding. this is the same as the margin applied to the first and last child.
+     The effect is that the padding looks the same size on all sides. */
+  padding: 0 var(--verso--box-padding);
+  border-top: 1px solid #98B2C0;
+}
+
+.namedocs .text > pre {
+  overflow-x: auto;
+}
+
+.namedocs .signature {
+  font-family: var(--verso-code-font-family);
+  margin-top: 0 !important;
+  margin-left: var(--verso--box-padding) !important;
+  margin-bottom: .75rem !important;
+}
+
+.namedocs .label {
+  display: block;
+  font-size: small;
+  font-family: var(--verso-structure-font-family);
+  position: absolute;
+  top: -0.65rem;
+  left: 1rem;
+  background: #fff;
+  padding: 0 .5rem .125rem;
+  border: 1px solid #98B2C0;
+  border-radius: 1rem;
+  color: #555;
+}
+
+.namedocs .docstring-section {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
+.namedocs .docstring-section-label {
+  font-size: inherit;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.namedocs > .text .constructor {
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.namedocs > .text .constructor::before {
+  content: '| ';
+  display: block;
+  font-family: var(--verso-code-font-family);
+  font-weight: bold;
+  float: left;
+  width: 0.5rem;
+  white-space: pre;
+}
+
+.namedocs > .text .constructor .name-and-type {
+  padding-left: 0.5rem;
+  float: left;
+  margin-top: 0;
+  max-width: calc(100% - 1rem);
+}
+.namedocs > .text .constructor .docs {
+  clear: both;
+  padding-left: 1rem;
+}
+
+/* These margins work together with the padding on .text */
+.namedocs .text > :first-child {
+  margin-top: var(--verso--box-padding);
+}
+.namedocs .text > :last-child {
+  margin-bottom: var(--verso--box-padding);
+}
+
+.namedocs .methods td, .namedocs .fields td {
+  vertical-align: top;
+}
+.namedocs .inheritance {
+  vertical-align: top;
+  font-size: smaller;
+  font-family: var(--verso-structure-font-family);
+}
+.namedocs .inheritance ol {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+}
+.namedocs .inheritance ol li {
+  list-style-type: none;
+  display: inline-block;
+}
+.namedocs .inheritance ol li::after {
+  content: " > "
+}
+.namedocs .inheritance ol li:last-child::after {
+  content: "";
+}
+
+.namedocs .extends {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.namedocs .extends li {
+  list-style-type: none;
+  display: inline-block;
+}
+
+.namedocs .extends li label {
+  padding-right: 1rem;
+}
+
+.namedocs .subdocs .name-and-type {
+  font-size: 1rem;
+  margin-left: 0;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs .subdocs .docs {
+  margin-left: 1.5rem;
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: 0.5rem;
+}
+
+.namedocs:has(input[data-parent-idx]) [data-inherited-from] {
+  transition-property: opacity, display;
+  transition-duration: 0.4s;
+  transition-behavior: allow-discrete;
+  @starting-style { opacity: 0 !important; }
+}
+
+#this-page-items .tactic-name { font-weight: bold; }
+.namedocs:has(input[data-parent-idx="0"]) [data-inherited-from="0"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked) [data-inherited-from="0"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="0"]:checked):has(.inheritance[data-inherited-from="0"]:hover) [data-inherited-from]:not([data-inherited-from="0"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="1"]) [data-inherited-from="1"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked) [data-inherited-from="1"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="1"]:checked):has(.inheritance[data-inherited-from="1"]:hover) [data-inherited-from]:not([data-inherited-from="1"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="2"]) [data-inherited-from="2"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked) [data-inherited-from="2"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="2"]:checked):has(.inheritance[data-inherited-from="2"]:hover) [data-inherited-from]:not([data-inherited-from="2"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="3"]) [data-inherited-from="3"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked) [data-inherited-from="3"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="3"]:checked):has(.inheritance[data-inherited-from="3"]:hover) [data-inherited-from]:not([data-inherited-from="3"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="4"]) [data-inherited-from="4"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked) [data-inherited-from="4"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="4"]:checked):has(.inheritance[data-inherited-from="4"]:hover) [data-inherited-from]:not([data-inherited-from="4"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="5"]) [data-inherited-from="5"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked) [data-inherited-from="5"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="5"]:checked):has(.inheritance[data-inherited-from="5"]:hover) [data-inherited-from]:not([data-inherited-from="5"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="6"]) [data-inherited-from="6"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked) [data-inherited-from="6"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="6"]:checked):has(.inheritance[data-inherited-from="6"]:hover) [data-inherited-from]:not([data-inherited-from="6"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="7"]) [data-inherited-from="7"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked) [data-inherited-from="7"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="7"]:checked):has(.inheritance[data-inherited-from="7"]:hover) [data-inherited-from]:not([data-inherited-from="7"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="8"]) [data-inherited-from="8"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked) [data-inherited-from="8"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="8"]:checked):has(.inheritance[data-inherited-from="8"]:hover) [data-inherited-from]:not([data-inherited-from="8"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="9"]) [data-inherited-from="9"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked) [data-inherited-from="9"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="9"]:checked):has(.inheritance[data-inherited-from="9"]:hover) [data-inherited-from]:not([data-inherited-from="9"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="10"]) [data-inherited-from="10"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked) [data-inherited-from="10"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="10"]:checked):has(.inheritance[data-inherited-from="10"]:hover) [data-inherited-from]:not([data-inherited-from="10"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="11"]) [data-inherited-from="11"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked) [data-inherited-from="11"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="11"]:checked):has(.inheritance[data-inherited-from="11"]:hover) [data-inherited-from]:not([data-inherited-from="11"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="12"]) [data-inherited-from="12"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked) [data-inherited-from="12"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="12"]:checked):has(.inheritance[data-inherited-from="12"]:hover) [data-inherited-from]:not([data-inherited-from="12"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="13"]) [data-inherited-from="13"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked) [data-inherited-from="13"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="13"]:checked):has(.inheritance[data-inherited-from="13"]:hover) [data-inherited-from]:not([data-inherited-from="13"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="14"]) [data-inherited-from="14"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked) [data-inherited-from="14"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="14"]:checked):has(.inheritance[data-inherited-from="14"]:hover) [data-inherited-from]:not([data-inherited-from="14"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="15"]) [data-inherited-from="15"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked) [data-inherited-from="15"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="15"]:checked):has(.inheritance[data-inherited-from="15"]:hover) [data-inherited-from]:not([data-inherited-from="15"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="16"]) [data-inherited-from="16"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked) [data-inherited-from="16"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="16"]:checked):has(.inheritance[data-inherited-from="16"]:hover) [data-inherited-from]:not([data-inherited-from="16"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="17"]) [data-inherited-from="17"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked) [data-inherited-from="17"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="17"]:checked):has(.inheritance[data-inherited-from="17"]:hover) [data-inherited-from]:not([data-inherited-from="17"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="18"]) [data-inherited-from="18"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked) [data-inherited-from="18"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="18"]:checked):has(.inheritance[data-inherited-from="18"]:hover) [data-inherited-from]:not([data-inherited-from="18"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="19"]) [data-inherited-from="19"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked) [data-inherited-from="19"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="19"]:checked):has(.inheritance[data-inherited-from="19"]:hover) [data-inherited-from]:not([data-inherited-from="19"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="20"]) [data-inherited-from="20"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked) [data-inherited-from="20"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="20"]:checked):has(.inheritance[data-inherited-from="20"]:hover) [data-inherited-from]:not([data-inherited-from="20"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="21"]) [data-inherited-from="21"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked) [data-inherited-from="21"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="21"]:checked):has(.inheritance[data-inherited-from="21"]:hover) [data-inherited-from]:not([data-inherited-from="21"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="22"]) [data-inherited-from="22"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked) [data-inherited-from="22"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="22"]:checked):has(.inheritance[data-inherited-from="22"]:hover) [data-inherited-from]:not([data-inherited-from="22"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="23"]) [data-inherited-from="23"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked) [data-inherited-from="23"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="23"]:checked):has(.inheritance[data-inherited-from="23"]:hover) [data-inherited-from]:not([data-inherited-from="23"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="24"]) [data-inherited-from="24"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked) [data-inherited-from="24"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="24"]:checked):has(.inheritance[data-inherited-from="24"]:hover) [data-inherited-from]:not([data-inherited-from="24"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="25"]) [data-inherited-from="25"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked) [data-inherited-from="25"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="25"]:checked):has(.inheritance[data-inherited-from="25"]:hover) [data-inherited-from]:not([data-inherited-from="25"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="26"]) [data-inherited-from="26"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked) [data-inherited-from="26"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="26"]:checked):has(.inheritance[data-inherited-from="26"]:hover) [data-inherited-from]:not([data-inherited-from="26"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="27"]) [data-inherited-from="27"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked) [data-inherited-from="27"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="27"]:checked):has(.inheritance[data-inherited-from="27"]:hover) [data-inherited-from]:not([data-inherited-from="27"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="28"]) [data-inherited-from="28"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked) [data-inherited-from="28"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="28"]:checked):has(.inheritance[data-inherited-from="28"]:hover) [data-inherited-from]:not([data-inherited-from="28"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="29"]) [data-inherited-from="29"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked) [data-inherited-from="29"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="29"]:checked):has(.inheritance[data-inherited-from="29"]:hover) [data-inherited-from]:not([data-inherited-from="29"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="30"]) [data-inherited-from="30"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked) [data-inherited-from="30"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="30"]:checked):has(.inheritance[data-inherited-from="30"]:hover) [data-inherited-from]:not([data-inherited-from="30"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="31"]) [data-inherited-from="31"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked) [data-inherited-from="31"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="31"]:checked):has(.inheritance[data-inherited-from="31"]:hover) [data-inherited-from]:not([data-inherited-from="31"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="32"]) [data-inherited-from="32"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked) [data-inherited-from="32"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="32"]:checked):has(.inheritance[data-inherited-from="32"]:hover) [data-inherited-from]:not([data-inherited-from="32"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="33"]) [data-inherited-from="33"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked) [data-inherited-from="33"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="33"]:checked):has(.inheritance[data-inherited-from="33"]:hover) [data-inherited-from]:not([data-inherited-from="33"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="34"]) [data-inherited-from="34"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked) [data-inherited-from="34"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="34"]:checked):has(.inheritance[data-inherited-from="34"]:hover) [data-inherited-from]:not([data-inherited-from="34"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="35"]) [data-inherited-from="35"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked) [data-inherited-from="35"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="35"]:checked):has(.inheritance[data-inherited-from="35"]:hover) [data-inherited-from]:not([data-inherited-from="35"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="36"]) [data-inherited-from="36"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked) [data-inherited-from="36"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="36"]:checked):has(.inheritance[data-inherited-from="36"]:hover) [data-inherited-from]:not([data-inherited-from="36"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="37"]) [data-inherited-from="37"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked) [data-inherited-from="37"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="37"]:checked):has(.inheritance[data-inherited-from="37"]:hover) [data-inherited-from]:not([data-inherited-from="37"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="38"]) [data-inherited-from="38"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked) [data-inherited-from="38"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="38"]:checked):has(.inheritance[data-inherited-from="38"]:hover) [data-inherited-from]:not([data-inherited-from="38"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="39"]) [data-inherited-from="39"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked) [data-inherited-from="39"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="39"]:checked):has(.inheritance[data-inherited-from="39"]:hover) [data-inherited-from]:not([data-inherited-from="39"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="40"]) [data-inherited-from="40"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked) [data-inherited-from="40"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="40"]:checked):has(.inheritance[data-inherited-from="40"]:hover) [data-inherited-from]:not([data-inherited-from="40"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="41"]) [data-inherited-from="41"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked) [data-inherited-from="41"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="41"]:checked):has(.inheritance[data-inherited-from="41"]:hover) [data-inherited-from]:not([data-inherited-from="41"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="42"]) [data-inherited-from="42"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked) [data-inherited-from="42"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="42"]:checked):has(.inheritance[data-inherited-from="42"]:hover) [data-inherited-from]:not([data-inherited-from="42"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="43"]) [data-inherited-from="43"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked) [data-inherited-from="43"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="43"]:checked):has(.inheritance[data-inherited-from="43"]:hover) [data-inherited-from]:not([data-inherited-from="43"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="44"]) [data-inherited-from="44"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked) [data-inherited-from="44"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="44"]:checked):has(.inheritance[data-inherited-from="44"]:hover) [data-inherited-from]:not([data-inherited-from="44"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="45"]) [data-inherited-from="45"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked) [data-inherited-from="45"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="45"]:checked):has(.inheritance[data-inherited-from="45"]:hover) [data-inherited-from]:not([data-inherited-from="45"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="46"]) [data-inherited-from="46"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked) [data-inherited-from="46"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="46"]:checked):has(.inheritance[data-inherited-from="46"]:hover) [data-inherited-from]:not([data-inherited-from="46"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="47"]) [data-inherited-from="47"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked) [data-inherited-from="47"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="47"]:checked):has(.inheritance[data-inherited-from="47"]:hover) [data-inherited-from]:not([data-inherited-from="47"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="48"]) [data-inherited-from="48"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked) [data-inherited-from="48"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="48"]:checked):has(.inheritance[data-inherited-from="48"]:hover) [data-inherited-from]:not([data-inherited-from="48"]) {
+  opacity: 0.5;
+}
+.namedocs:has(input[data-parent-idx="49"]) [data-inherited-from="49"] {
+  display: none;
+  opacity: 0;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked) [data-inherited-from="49"] {
+  display: block;
+  transform: none;
+  opacity: 1;
+}
+.namedocs:has(input[data-parent-idx="49"]:checked):has(.inheritance[data-inherited-from="49"]:hover) [data-inherited-from]:not([data-inherited-from="49"]) {
+  opacity: 0.5;
+}
+</style><style>
+.toml-field a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+.toml-field a:hover {
+  text-decoration: currentcolor underline solid;
+}
+</style><style>
+.section-note .note {
+  position: relative;
+  padding: 0.5rem;
+  border: 1px solid #98B2C0;
+  border-radius: 0.5rem;
+  margin-bottom: var(--verso--box-vertical-margin);
+  padding: 0 var(--verso--box-padding) var(--verso--box-padding);
+}
+
+.section-note .note > h1 {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
+.section-note .note > :first-child {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+/* Wide viewport */
+@media screen and (min-width: 1400px) {
+  .section-note .note {
+    float: right;
+    clear: right;
+    margin-right: -16rem;
+    width: 13rem;
+  }
+}
+
+/* Very wide viewport */
+@media screen and (min-width: 1600px) {
+  .section-note .note {
+    margin-right: -19vw;
+    width: 15vw;
+  }
+}
+
+/* Medium viewport */
+@media screen and (700px < width <= 1400px) {
+  .section-note .note {
+    float: right;
+    clear: right;
+    width: calc(50% - 2rem);
+    min-width: 12rem;
+    margin: 1rem 0;
+    margin-left: 10%;
+  }
+}
+
+/* Narrow viewport (e.g. phone) */
+@media screen and (width <= 700px) {
+  .section-note .note {
+    float: left;
+    clear: left;
+    width: calc(100% - 2rem);
+    margin: 1rem 0;
+  }
+}
+
+</style><style>.listBullet li::marker { content: var(--bullet); font-size: 1.2em; }</style><style>
+.env-var a {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+.env-var a:hover {
+  text-decoration: currentcolor underline solid;
+}
+
+</style><style>.error-explanation-short-name { hyphenate-character: ''; }</style><style>.plain-keyword {
+  font-weight: 500;
+}
+</style><style>
+a.technical-term {
+  color: inherit;
+  text-decoration: currentcolor underline dotted;
+}
+a.technical-term:hover {
+  text-decoration: currentcolor underline solid;
+}
+/* Highlight the clicked term */
+.def-technical-term:target {
+  background-color: var(--verso-selected-color);
+  outline: auto;
+}
+</style><style>
+.marginalia-note {
+  box-sizing: border-box;
+  padding: 0.5rem;
+  font-family: var(--verso-text-font-family);
+  font-size: 1rem;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1.45;
+  color: var(--verso-text-color);
+  text-align: left;
+  white-space: normal;
+}
+
+/* Neutralize the user-agent popover box when the note is participating in document layout.
+   The user agent makes popovers scroll containers, which would clip the number that ::before
+   places to the left of the note. */
+.marginalia-note[popover] {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  overflow: visible;
+}
+
+/*
+The margin-note layout responds to the width of <main>, not the viewport, because the
+ToC is resizable: a wider ToC leaves less room beside the text for notes. <main> is a
+query container (see Html/Style.lean), so the container queries below track the actual
+content width.
+
+There are two "in the margin" regimes, split at the same width where the content stops
+being left-aligned and becomes centered (1112px and 1212px of content width; at the
+default ToC width these are the old 1400px and 1500px viewport breakpoints):
+
+  * While the content is left-aligned there is a large area to its right, so a fixed
+    13rem note with a fixed 16rem overhang fits comfortably.
+  * Once the content is centered the note must fit the symmetric right gap, whose width
+    is (content - text column) / 2. A fixed overhang would overflow the page for content
+    widths just above the centering threshold, so the note and its overhang are sized in
+    container units, which always fit that gap.
+*/
+
+/* Narrow viewport (e.g. phone): the ToC is hidden and the note spans the text column. */
+@media screen and (width <= 700px) {
+  .marginalia-note[popover] {
+    position: static;
+    float: left;
+    clear: left;
+    width: 90%;
+    margin: 1rem 5%;
+  }
+}
+
+/* Wider than a phone: by default float the note at the right of the text column,
+   overlapping the content. The container queries below lift it into the true margin
+   once there is room. */
+@media screen and (min-width: 701px) {
+  .marginalia-note[popover] {
+    display: block;
+    position: relative;
+    inset: auto;
+    float: right;
+    clear: right;
+    width: 40%;
+    margin: 1rem 0;
+    margin-left: 10%;
+  }
+
+  /* The first note moved immediately before a barrier starts at the barrier's position. */
+  .marginalia-note[data-verso-hoisted="before"]:not(.marginalia-note + .marginalia-note) {
+    margin-top: 0;
+  }
+}
+
+/* Left-aligned content: a fixed-size note in the wide area to its right. */
+@container main (width >= 1112px) {
+  .marginalia-note[popover] {
+    float: right;
+    clear: right;
+    width: 13rem;
+    margin: 1rem -16rem 0 0;
+  }
+}
+
+/* Centered content: size the note in container units so it always fits the symmetric
+   right gap. The threshold matches the content-centering threshold in Html/Style.lean,
+   so the fixed-overhang note above is only ever used while the content is left-aligned.
+   The overhang (18cqi) stays below the gap, (100cqi - text column) / 2, for every
+   content width at which the content is centered. */
+@container main (width >= 1212px) {
+  .marginalia-note[popover] {
+    width: 15cqi;
+    margin-right: -18cqi;
+  }
+}
+
+.marginalia-reference.marginalia-highlight, .marginalia-note.marginalia-highlight {
+  background-color: var(--verso-selected-color, #def);
+  border-radius: 0.2rem;
+}
+
+/* The counter must be established inside <main>, whose container declaration (see
+   Html/Style.lean) applies style containment: a counter established outside the
+   containment boundary cannot be incremented by the notes within it. */
+.content-wrapper {
+  counter-reset: margin-note-reference-counter margin-note-body-counter;
+}
+
+.content-wrapper::after {
+  content: "";
+  display: block;
+  clear: both;
+  height: 1rem;
+}
+
+.marginalia-reference {
+  counter-increment: margin-note-reference-counter;
+}
+.marginalia-note {
+  counter-increment: margin-note-body-counter;
+}
+.marginalia-note::before {
+  content: counter(margin-note-body-counter) ".";
+  position: absolute;
+  vertical-align: baseline;
+  font-size: 0.9em;
+  font-weight: bold;
+  left: -3rem;
+  width: 3rem;
+  text-align: right;
+}
+.marginalia-marker::after {
+  content: counter(margin-note-reference-counter);
+  vertical-align: super;
+  font-size: 0.7em;
+  font-weight: bold;
+  margin-right: 0.5em;
+}
+
+.marginalia-marker-mobile {
+  display: none;
+}
+
+.marginalia-accessible-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@supports selector(:popover-open) {
+  @media screen and (width <= 700px) {
+    .marginalia-marker-desktop {
+      display: none;
+    }
+
+    .marginalia-marker-mobile {
+      display: inline;
+      appearance: none;
+      border: 0;
+      padding: 0;
+      color: inherit;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .marginalia-marker-mobile:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+
+    .marginalia-note[popover] {
+      position: fixed;
+      float: none;
+      inset: 50% auto auto 50%;
+      width: calc(100vw - 2rem);
+      max-width: min(32rem, calc(100vw - 2rem));
+      max-height: calc(100vh - 2rem);
+      margin: 0;
+      transform: translate(-50%, -50%);
+      overflow: auto;
+      border: 1px solid currentColor;
+      background: var(--verso-code-background-color, white);
+      color: inherit;
+      box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 30%);
+    }
+
+    .marginalia-note[popover]::before {
+      content: none;
+    }
+
+    .marginalia-note[popover]::backdrop {
+      background: rgb(0 0 0 / 18%);
+    }
+  }
+}
+</style><style>
+.error-example-container:not(:last-child) {
+  border-bottom: 1px solid gray;
+  padding-bottom: var(--verso--box-padding);
+}
+.error-example-tab-list [role="tab"] {
+  position: relative;
+  z-index: 1;
+  background: white;
+  border: 0;
+  padding: 0.2em;
+  cursor: pointer;
+}
+.error-example-tab-list [role="tab"]:not(:last-child) {
+  margin-right: 1rem;
+}
+.error-example-tab-list [role="tab"][aria-selected="true"] {
+  border-bottom: 1px solid gray;
+}
+/* this rule and the following ensure that all tabs are the same height */
+.error-example-tab-view {
+  display: flex;
+}
+.error-example-tabpanel {
+  margin-right: -100%;
+  width: 100%;
+  display: block;
+}
+.error-example-tabpanel.error-example-tabpanel-hidden {
+  visibility: hidden;
+}
+.error-example-tabpanel .hl.lean .token {
+  /* unset transition to avoid lag when switching panels */
+  transition: visibility 0s;
+}
+  </style><script>
+window.addEventListener("load", () => {
+  const innerProps = {
+    onShow(inst) { console.log(inst); },
+    onHide(inst) { console.log(inst); },
+    content(tgt) {
+      const content = document.createElement("span");
+      const state = tgt.querySelector(".hover-info").cloneNode(true);
+      state.style.display = "block";
+      content.appendChild(state);
+      /* Render docstrings - TODO server-side */
+      if ('undefined' !== typeof marked) {
+          for (const d of content.querySelectorAll("code.docstring, pre.docstring")) {
+              const str = d.innerText;
+              const html = marked.parse(str);
+              const rendered = document.createElement("div");
+              rendered.classList.add("docstring");
+              rendered.innerHTML = html;
+              d.parentNode.replaceChild(rendered, d);
+          }
+      }
+      content.style.display = "block";
+      content.className = "hl lean popup";
+      return content;
+    }
+  };
+  const outerProps = {
+    allowHtml: true,
+    theme: "lean",
+    placement: 'bottom-start',
+    maxWidth: "none",
+    delay: 100,
+    moveTransition: 'transform 0.2s ease-out',
+    onTrigger(inst, event) {
+      const ref = event.currentTarget;
+      const block = ref.closest('.hl.lean');
+      block.querySelectorAll('.active').forEach((i) => i.classList.remove('active'));
+      ref.classList.add("active");
+    },
+    onUntrigger(inst, event) {
+      const ref = event.currentTarget;
+      const block = ref.closest('.hl.lean');
+      block.querySelectorAll('.active').forEach((i) => i.classList.remove('active'));
+    }
+  };
+  tippy.createSingleton(tippy('pre.grammar.hl.lean .nonterminal.documented, pre.grammar.hl.lean .from-nonterminal.documented, pre.grammar.hl.lean .local-name.documented', innerProps), outerProps);
+});
+</script><script>function openDetailsForHashTarget() {
+  // Get the current hash from the URL
+  const hash = window.location.hash;
+
+  // Exit early if no hash is present
+  if (!hash) return;
+
+  // Remove the # to get the actual ID
+  const targetId = hash.substring(1);
+
+  // Find the target element
+  const targetElement = document.getElementById(targetId);
+
+  // Exit if target element doesn't exist
+  if (!targetElement) return;
+
+  // Find the closest details element that contains the target
+  const detailsElement = targetElement.closest('details');
+
+  // If the target is inside a details element, open it
+  if (detailsElement) {
+    detailsElement.open = true;
+  }
+}
+
+function liveLinkUrl(compressedCode) {
+  if (window.metadata !== undefined && window.metadata.stable) {
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
+  }
+  if (window.metadata !== undefined && window.metadata.latest) {
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
+  }
+  return undefined;
+}
+
+function maybeShowLiveLinks() {
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
+  }
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
+  }
+}
+
+function pageInit() {
+  openDetailsForHashTarget();
+  maybeShowLiveLinks();
+}
+
+// Run the function when the page loads
+document.addEventListener('DOMContentLoaded', pageInit);
+
+// Also run when the hash changes (for single-page applications)
+window.addEventListener('hashchange', pageInit);
+
+// Run immediately in case the script loads after DOMContentLoaded
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', pageInit);
+} else {
+  pageInit();
+}
+</script><script>
+window.addEventListener("load", () => {
+  tippy('.keyword-of.hl.lean', {
+    allowHtml: true,
+    /* DEBUG -- remove the space: * /
+    onHide(any) { return false; },
+    trigger: "click",
+    // */
+    maxWidth: "none",
+
+    theme: "lean",
+    placement: 'bottom-start',
+    content (tgt) {
+      const content = document.createElement("span");
+      const state = tgt.querySelector(".hover-info").cloneNode(true);
+      state.style.display = "block";
+      content.appendChild(state);
+      /* Render docstrings - TODO server-side */
+      if ('undefined' !== typeof marked) {
+          for (const d of content.querySelectorAll("code.docstring, pre.docstring")) {
+              const str = d.innerText;
+              const html = marked.parse(str);
+              const rendered = document.createElement("div");
+              rendered.classList.add("docstring");
+              rendered.innerHTML = html;
+              d.parentNode.replaceChild(rendered, d);
+          }
+      }
+      content.style.display = "block";
+      content.className = "hl lean popup";
+      return content;
+    }
+  });
+});
+</script><script>(() => {
+    const setupHover = () => {
+        document.querySelectorAll(".marginalia-reference").forEach((reference) => {
+            const noteId = reference.querySelector("[aria-details]")?.getAttribute("aria-details");
+            const note = noteId ? document.getElementById(noteId) : null;
+            if (!note) return;
+
+            const highlight = () => {
+                reference.classList.add("marginalia-highlight");
+                note.classList.add("marginalia-highlight");
+            };
+            const unhighlight = () => {
+                reference.classList.remove("marginalia-highlight");
+                note.classList.remove("marginalia-highlight");
+            };
+            reference.addEventListener("pointerenter", highlight);
+            reference.addEventListener("pointerleave", unhighlight);
+            note.addEventListener("pointerenter", highlight);
+            note.addEventListener("pointerleave", unhighlight);
+        });
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", setupHover, { once: true });
+    } else {
+        setupHover();
+    }
+
+    const mobile = matchMedia("(width <= 700px)");
+    mobile.addEventListener("change", (event) => {
+        if (!event.matches) {
+            document.querySelectorAll(".marginalia-note:popover-open").forEach((note) => {
+                if (note instanceof HTMLElement) note.hidePopover();
+            });
+        }
+    });
+})();
+</script><script>
+window.addEventListener('DOMContentLoaded', () => {
+  const tabLists = document.querySelectorAll('.error-example-tab-list')
+  tabLists.forEach(tabList => {
+    const tabs = tabList.querySelectorAll(':scope > [role="tab"]')
+
+    const setActiveTab = (e) => {
+      for (const tab of tabs) {
+        const controllee = document.getElementById(tab.getAttribute('aria-controls'))
+        if (tab === e.target) {
+          tab.setAttribute('aria-selected', true)
+          controllee.classList.remove('error-example-tabpanel-hidden')
+        } else {
+          tab.setAttribute('aria-selected', false)
+          controllee.classList.add('error-example-tabpanel-hidden')
+        }
+      }
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', setActiveTab)
+    })
+
+    let focusedIdx = 0
+    tabList.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        tabs[focusedIdx].setAttribute('tabindex', -1)
+        focusedIdx =
+          e.key === 'ArrowRight'
+          ? (focusedIdx + 1) % tabs.length
+          : (focusedIdx - 1 + tabs.length) % tabs.length
+        tabs[focusedIdx].setAttribute('tabindex', 0)
+        tabs[focusedIdx].focus()
+      }
+    })
+  })
+})
+  </script><script>window.versoLoadDocData = () => (fetch("-verso-docs.json").then((resp) => resp.json()));
+window.onload = async () => {
+    /**
+     * @param {Element} tactic
+     * @returns {HTMLInputElement | null}
+     */
+    function tacticToggle(tactic) {
+        const toggle = tactic.querySelector(":scope > input.tactic-toggle");
+        return toggle instanceof HTMLInputElement ? toggle : null;
+    }
+
+    // Don't show hovers inside of closed tactic states
+    /** @param {Element} elem */
+    function blockedByTactic(elem) {
+        let parent = elem.parentElement;
+        while (parent) {
+            if (parent.classList.contains("tactic")) {
+                const toggle = tacticToggle(parent);
+                if (toggle) {
+                    return !toggle.checked;
+                }
+            }
+            parent = parent.parentElement;
+        }
+        return false;
+    }
+
+    // The innermost element under the pointer, used to show only the most specific hover
+    /** @type {Element | null} */
+    let hoverTarget = null;
+    document.addEventListener(
+        "mouseover",
+        (e) => {
+            hoverTarget = e.target instanceof Element ? e.target : null;
+        },
+        true,
+    );
+
+    // Visible tippy references; a tooltip is blocked while an unrelated one is visible
+    /** @type {Set<HTMLElement>} */
+    const visibleTippies = new Set();
+    /** @param {Element} elem */
+    function blockedByTippy(elem) {
+        for (const ref of visibleTippies) {
+            if (!ref.contains(elem) && !elem.contains(ref)) return true;
+        }
+        return false;
+    }
+
+    // Whether the element's tooltip would have content to show. Content nested in a
+    // collapsed tactic region is covered by the region's proof-state tooltip, whether or
+    // not a tippy instance is currently attached to it.
+    /** @param {HTMLElement} el */
+    function showsContent(el) {
+        if (!el._tippy) return false;
+        if (el.classList.contains("tactic")) {
+            const toggle = tacticToggle(el);
+            return !!toggle && !toggle.checked;
+        }
+        return (
+            (!!el.querySelector(".hover-info") || "versoHover" in el.dataset) &&
+            !blockedByTactic(el)
+        );
+    }
+
+    // The nearest enclosing element whose tooltip has content
+    /**
+     * @param {Element | null} el
+     * @returns {HTMLElement | null}
+     */
+    function innermostShowable(el) {
+        while (el) {
+            if (el instanceof HTMLElement && showsContent(el)) return el;
+            el = el.parentElement;
+        }
+        return null;
+    }
+
+    // Binding highlights via event delegation with cached lookups
+    /** @type {Map<string, Element[]>} */
+    const bindingCache = new Map(); // context+binding -> [token elements]
+    /** @type {Element[]} */
+    let highlightedTokens = [];
+    /**
+     * @param {string | undefined} context
+     * @param {string} binding
+     */
+    function getBindingTokens(context, binding) {
+        const key = `${context}\0${binding}`;
+        let tokens = bindingCache.get(key);
+        if (!tokens) {
+            tokens = [];
+            for (const example of document.querySelectorAll(".hl.lean")) {
+                if (example instanceof HTMLElement && example.dataset["leanContext"] === context) {
+                    for (const tok of example.querySelectorAll(
+                        `.token[data-binding="${CSS.escape(binding)}"]`,
+                    )) {
+                        tokens.push(tok);
+                    }
+                }
+            }
+            bindingCache.set(key, tokens);
+        }
+        return tokens;
+    }
+    /**
+     * @param {Event} event
+     * @returns {HTMLElement | null}
+     */
+    function eventToken(event) {
+        const token = event.target instanceof Element ? event.target.closest(".token") : null;
+        return token instanceof HTMLElement ? token : null;
+    }
+    for (const container of document.querySelectorAll(".hl.lean")) {
+        if (!(container instanceof HTMLElement)) continue;
+        container.addEventListener("mouseover", (event) => {
+            const c = eventToken(event);
+            const binding = c?.dataset["binding"];
+            if (!c || !binding || !container.contains(c)) return;
+            if (blockedByTactic(c)) return;
+            const tokens = getBindingTokens(container.dataset["leanContext"], binding);
+            for (const tok of tokens) {
+                tok.classList.add("binding-hl");
+            }
+            highlightedTokens = tokens;
+        });
+        container.addEventListener("mouseout", (event) => {
+            const c = eventToken(event);
+            if (!c || !container.contains(c)) return;
+            for (const tok of highlightedTokens) {
+                tok.classList.remove("binding-hl");
+            }
+            highlightedTokens = [];
+        });
+    }
+    // Add hovers
+    // Leaving the page while the hover data loads aborts the fetch.
+    const loadedDocData = await window.versoLoadDocData().catch((error) => {
+        console.error("Failed to load hover data:", error);
+        return null;
+    });
+    if (!loadedDocData) return;
+    const versoDocData = loadedDocData;
+
+    /** @param {Element} element */
+    function hideParentTooltips(element) {
+        let parent = element.parentElement;
+        while (parent) {
+            const tippyInstance = parent._tippy;
+            if (tippyInstance) {
+                tippyInstance.hide();
+            }
+            parent = parent.parentElement;
+        }
+    }
+
+    /** @param {Element} element */
+    function hideDescendantTooltips(element) {
+        for (const ref of visibleTippies) {
+            if (ref !== element && element.contains(ref)) {
+                ref._tippy?.hide();
+            }
+        }
+    }
+
+    // Renders the documentation for a hover ID from the doc table
+    /** @param {string} hoverId */
+    function docHoverContent(hoverId) {
+        const info = document.createElement("span");
+        info.className = "hover-info";
+        info.style.display = "block";
+        const data = versoDocData[hoverId];
+        if (data) {
+            /* Verso generated the HTML from the Markdown at site build time. */
+            const parsed = new DOMParser().parseFromString(data, "text/html");
+            info.append(...parsed.body.childNodes);
+            if (typeof versoRenderMath === "function") versoRenderMath(info);
+        } else {
+            info.textContent = `Failed to load doc ID: ${hoverId}`;
+        }
+        return info;
+    }
+
+    /** @type {TippyProps} */
+    const defaultTippyProps = {
+        /* theme: "lean", */
+        maxWidth: "none",
+        appendTo: () => document.body,
+        interactive: true,
+        delay: [100, null],
+        /* ignoreAttributes: true, */
+        followCursor: "initial",
+        onShow(inst) {
+            const ref = inst.reference;
+            if (ref.className === "tactic") {
+                const toggle = tacticToggle(ref);
+                if (toggle && toggle.checked) {
+                    return false;
+                }
+            } else if (ref.querySelector(".hover-info") || "versoHover" in ref.dataset) {
+                if (blockedByTactic(ref)) {
+                    return false;
+                }
+            } else {
+                // Nothing to show here!
+                return false;
+            }
+            // Show only the most specific hover under the pointer
+            if (
+                hoverTarget &&
+                ref.contains(hoverTarget) &&
+                innermostShowable(hoverTarget) !== ref
+            ) {
+                return false;
+            }
+            hideParentTooltips(ref);
+            hideDescendantTooltips(ref);
+            return !blockedByTippy(ref);
+        },
+        onShown(inst) {
+            visibleTippies.add(inst.reference);
+        },
+        onHidden(inst) {
+            visibleTippies.delete(inst.reference);
+        },
+        content(tgt) {
+            const content = document.createElement("span");
+            if (tgt.className === "tactic") {
+                const state = tgt.querySelector(":scope > .tactic-state")?.cloneNode(true);
+                if (state instanceof HTMLElement) {
+                    state.style.display = "block";
+                    content.appendChild(state);
+                }
+                content.style.display = "block";
+                content.className = "hl lean popup";
+            } else {
+                content.className = "hl lean";
+                content.style.display = "block";
+                content.style.maxHeight = "300px";
+                content.style.overflowY = "auto";
+                content.style.overflowX = "hidden";
+                // Messages come from the inline hover-info; documentation comes from the doc
+                // table. An element with both (a message span sharing a documented token's
+                // extent) shows both in one tooltip.
+                const hoverId = tgt.dataset["versoHover"];
+                const hoverInfo = tgt.querySelector(".hover-info");
+                if (hoverInfo) {
+                    content.appendChild(hoverInfo.cloneNode(true));
+                }
+                if (hoverId) {
+                    content.appendChild(docHoverContent(hoverId));
+                }
+                if (hoverInfo && hoverId) {
+                    content.classList.add("mixed");
+                }
+                const extraLinks =
+                    tgt.dataset["versoLinks"] || tgt.parentElement?.dataset["versoLinks"];
+                if (extraLinks) {
+                    try {
+                        /** @type {{href: string, long: string, short: string}[]} */
+                        const extras = JSON.parse(extraLinks);
+                        const links = document.createElement("ul");
+                        links.className = "extra-doc-links";
+                        extras.forEach((l) => {
+                            const li = document.createElement("li");
+                            const a = document.createElement("a");
+                            a.href = l.href;
+                            a.title = l.long;
+                            a.textContent = l.short;
+                            li.appendChild(a);
+                            links.appendChild(li);
+                        });
+                        content.appendChild(links);
+                    } catch (error) {
+                        console.error(error);
+                    }
+                }
+            }
+            return content;
+        },
+    };
+
+    document
+        .querySelectorAll(
+            ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort",
+        )
+        .forEach((element) => {
+            element.setAttribute("data-tippy-theme", "lean");
+        });
+    document.querySelectorAll(".hl.lean .has-info.warning").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "warning message");
+    });
+    document.querySelectorAll(".hl.lean .has-info.information").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "info message");
+    });
+    document.querySelectorAll(".hl.lean .has-info.error").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "error message");
+    });
+    document.querySelectorAll(".hl.lean .tactic").forEach((element) => {
+        element.setAttribute("data-tippy-theme", "tactic");
+    });
+    // Skip tokens inside closed tactics — they interfere with tactic tippys
+    /** @type {Set<Element>} */
+    const closedTactics = new Set();
+    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
+        const toggle = tacticToggle(tactic);
+        if (toggle && !toggle.checked) closedTactics.add(tactic);
+    });
+    /** @param {Element} el */
+    function isInsideClosedTactic(el) {
+        const tactic = el.closest(".tactic");
+        return tactic !== null && tactic !== el && closedTactics.has(tactic);
+    }
+
+    const tokenSelector =
+        ".hl.lean .const.token, .hl.lean .keyword.token, .hl.lean .literal.token, .hl.lean .option.token, .hl.lean .var.token, .hl.lean .typed.token, .hl.lean .has-info, .hl.lean .tactic, .hl.lean .level-var, .hl.lean .level-const, .hl.lean .level-op, .hl.lean .sort";
+    tippy(
+        Array.from(document.querySelectorAll(tokenSelector)).filter(
+            (el) => !isInsideClosedTactic(el),
+        ),
+        defaultTippyProps,
+    );
+
+    // Create/destroy token tippys when tactic checkbox toggles
+    const tacticTippySelector =
+        ".const.token, .keyword.token, .literal.token, .option.token, .var.token, .typed.token, .has-info, .level-var, .level-const, .level-op, .sort";
+    document.querySelectorAll(".hl.lean .tactic").forEach((tactic) => {
+        const toggle = tacticToggle(tactic);
+        if (toggle)
+            toggle.addEventListener("change", () => {
+                if (toggle.checked) {
+                    closedTactics.delete(tactic);
+                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
+                        if (!el._tippy) {
+                            tippy(el, defaultTippyProps);
+                        }
+                    });
+                } else {
+                    closedTactics.add(tactic);
+                    tactic.querySelectorAll(tacticTippySelector).forEach((el) => {
+                        if (el._tippy) el._tippy.destroy();
+                    });
+                }
+                // The toggle changes which element's tooltip belongs to the pointer's position,
+                // but the pointer stays put, so no hover event announces the change. Show the
+                // right tooltip once the click that flipped the toggle has hidden the old one.
+                setTimeout(() => {
+                    if (hoverTarget && hoverTarget.isConnected) {
+                        const showable = innermostShowable(hoverTarget);
+                        if (showable && showable._tippy) showable._tippy.show();
+                    }
+                }, 0);
+            });
+    });
+};
+</script><script async src="https://plausible.io/js/pa-RTua_4FfKHhfAvAc3liZd.js"></script><script>
+      window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+      plausible.init()
+    </script><script src="static/metadata.js"></script><script src="static/print.js"></script><link rel="stylesheet" href="static/colors.css"/><link rel="stylesheet" href="static/theme.css"/><link rel="stylesheet" href="static/print.css"/><link rel="stylesheet" href="static/fonts/source-serif/source-serif-text.css"/><link rel="stylesheet" href="static/fonts/source-code-pro/source-code-pro.css"/><link rel="stylesheet" href="static/fonts/source-sans/source-sans-3.css"/><link rel="stylesheet" href="static/fonts/noto-sans-mono/noto-sans-mono.css"/></head><body><header><div class="header-logo-wrapper"><a href id="logo"><img src="static/lean_logo.svg"/></a></div><div class="header-title-wrapper"><a href class="header-title"><h1>The Lean Language Reference</h1></a></div></header><label for="toggle-toc" id="toggle-toc-click"><span class="line line1"></span><span class="line line2"></span><span class="line line3"></span></label><div class="with-toc"><div class="toc-backdrop"></div><nav id="toc"><input type="checkbox" id="toggle-toc"/><div class="first"><a href class="toc-title"><h1>The Lean Language Reference</h1></a><div class="split-tocs"><div class="split-toc book"><div class="title"><label for="--verso-manual-toc-----bookRoot" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-----bookRoot"/></label><span class>Table of Contents</span></div><table><tr class="numbered"><td class="num">1.</td><td><a href="Introduction/#introduction">Introduction</a></td></tr><tr class="numbered"><td class="num">2.</td><td><a href="Elaboration-and-Compilation/#The-Lean-Language-Reference--Elaboration-and-Compilation">Elaboration and Compilation</a></td></tr><tr class="numbered"><td class="num">3.</td><td><a href="Interacting-with-Lean/#interaction">Interacting with Lean</a></td></tr><tr class="numbered"><td class="num">4.</td><td><a href="The-Type-System/#type-system">The Type System</a></td></tr><tr class="numbered"><td class="num">5.</td><td><a href="Source-Files-and-Modules/#files">Source Files and Modules</a></td></tr><tr class="numbered"><td class="num">6.</td><td><a href="Namespaces-and-Sections/#namespaces-sections">Namespaces and Sections</a></td></tr><tr class="numbered"><td class="num">7.</td><td><a href="Definitions/#definitions">Definitions</a></td></tr><tr class="numbered"><td class="num">8.</td><td><a href="Axioms/#axioms">Axioms</a></td></tr><tr class="numbered"><td class="num">9.</td><td><a href="Attributes/#attributes">Attributes</a></td></tr><tr class="numbered"><td class="num">10.</td><td><a href="Type-Classes/#type-classes">Type Classes</a></td></tr><tr class="numbered"><td class="num">11.</td><td><a href="Coercions/#coercions">Coercions</a></td></tr><tr class="numbered"><td class="num">12.</td><td><a href="Run-Time-Code/#runtime">Run-Time Code</a></td></tr><tr class="numbered"><td class="num">13.</td><td><a href="Terms/#terms">Terms</a></td></tr><tr class="numbered"><td class="num">14.</td><td><a href="Tactic-Proofs/#tactics">Tactic Proofs</a></td></tr><tr class="numbered"><td class="num">15.</td><td><a href="The-Simplifier/#the-simplifier">The Simplifier</a></td></tr><tr class="numbered"><td class="num">16.</td><td><a href="The--grind--tactic/#grind-tactic">The <code>grind</code> tactic</a></td></tr><tr class="numbered"><td class="num">17.</td><td><a href="The--vcgen--tactic/#vcgen-tactic">The <code>vcgen</code> tactic</a></td></tr><tr class="numbered"><td class="num">18.</td><td><a href="The--mvcgen--tactic/#mvcgen-tactic">The <code>mvcgen</code> tactic</a></td></tr><tr class="numbered"><td class="num">19.</td><td><a href="Functors___-Monads-and--do--Notation/#monads-and-do">Functors, Monads and <code>do</code>-Notation</a></td></tr><tr class="numbered"><td class="num">20.</td><td><a href="Basic-Propositions/#basic-props">Basic Propositions</a></td></tr><tr class="numbered"><td class="num">21.</td><td><a href="Basic-Types/#basic-types">Basic Types</a></td></tr><tr class="numbered"><td class="num">22.</td><td><a href="IO/#io">IO</a></td></tr><tr class="numbered"><td class="num">23.</td><td><a href="Iterators/#iterators">Iterators</a></td></tr><tr class="numbered"><td class="num">24.</td><td><a href="Lean-as-a-Library/#lean-as-a-library">Lean as a Library</a></td></tr><tr class="numbered"><td class="num">25.</td><td><a href="Notations-and-Macros/#language-extension">Notations and Macros</a></td></tr><tr class="numbered"><td class="num">26.</td><td><a href="Build-Tools-and-Distribution/#build-tools-and-distribution">Build Tools and Distribution</a></td></tr><tr class="numbered"><td class="num">27.</td><td><a href="Linters-and-Code-Quality/#linters">Linters and Code Quality</a></td></tr><tr class="numbered"><td class="num">28.</td><td><a href="External-Kernels/#external-kernels">External Kernels</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="ValidatingProofs/#validating-proofs">Validating a Lean Proof</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="Error-Explanations/#The-Lean-Language-Reference--Error-Explanations">Error Explanations</a></td></tr><tr class="current unnumbered"><td class="num"></td><td><a href="releases/#release-notes">Release Notes</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="platforms/#platforms">Supported Platforms</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="the-index/#The-Lean-Language-Reference--Index">Index</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-release-notes" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-release-notes" checked="checked"/></label><span class="unnumbered"></span><span class><a href="releases/#release-notes">Release Notes</a></span></div><table><tr class="current unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#release-v4___38___0">Lean 4.38.0-rc1 (2026-12-17)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.37.0/#release-v4___37___0">Lean 4.37.0 (2026-12-14)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.36.0/#release-v4___36___0">Lean 4.36.0 (2026-11-16)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.35.0/#release-v4___35___0">Lean 4.35.0 (2026-10-12)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.34.1/#release-v4___34___1">Lean 4.34.1 (2026-09-24)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.34.0/#release-v4___34___0">Lean 4.34.0 (2026-09-14)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.33.1/#release-v4___33___1">Lean 4.33.1 (2026-08-21)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.33.0/#release-v4___33___0">Lean 4.33.0 (2026-08-10)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.32.2/#release-v4___32___2">Lean 4.32.2 (2026-07-28)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.32.1/#release-v4___32___1">Lean 4.32.1 (2026-07-22)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.32.0/#release-v4___32___0">Lean 4.32.0 (2026-07-13)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.31.0/#release-v4___31___0">Lean 4.31.0 (2026-06-13)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.30.0/#release-v4___30___0">Lean 4.30.0 (2026-05-26)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.29.1/#release-v4___29___1">Lean 4.29.1 (2026-04-14)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.29.0/#release-v4___29___0">Lean 4.29.0 (2026-03-27)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.28.1/#release-v4___28___1">Lean 4.28.1 (2026-04-14)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.28.0/#release-v4___28___0">Lean 4.28.0 (2026-02-17)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.27.0/#release-v4___27___0">Lean 4.27.0 (2026-01-24)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.26.0/#release-v4___26___0">Lean 4.26.0 (2025-12-13)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.25.1/#release-v4___25___1">Lean 4.25.1 (2025-11-18)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.25.0/#release-v4___25___0">Lean 4.25.0 (2025-11-14)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.24.0/#release-v4___24___0">Lean 4.24.0 (2025-10-14)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.23.0/#release-v4___23___0">Lean 4.23.0 (2025-09-15)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.22.0/#release-v4___22___0">Lean 4.22.0 (2025-08-14)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.21.0/#release-v4___21___0">Lean 4.21.0 (2025-06-30)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.20.0/#release-v4___20___0">Lean 4.20.0 (2025-06-02)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.19.0/#release-v4___19___0">Lean 4.19.0 (2025-05-01)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.18.0/#release-v4___18___0">Lean 4.18.0 (2025-04-02)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.17.0/#release-v4___17___0">Lean 4.17.0 (2025-03-03)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.16.0/#release-v4___16___0">Lean 4.16.0 (2025-02-03)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.15.0/#release-v4___15___0">Lean 4.15.0 (2025-01-04)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.14.0/#release-v4___14___0">Lean 4.14.0 (2024-12-02)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.13.0/#release-v4___13___0">Lean 4.13.0 (2024-11-01)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.12.0/#release-v4___12___0">Lean 4.12.0 (2024-10-01)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.11.0/#release-v4___11___0">Lean 4.11.0 (2024-09-02)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.10.0/#release-v4___10___0">Lean 4.10.0 (2024-07-31)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.9.0/#release-v4___9___0">Lean 4.9.0 (2024-07-01)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.8.0/#release-v4___8___0">Lean 4.8.0 (2024-06-05)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.7.0/#release-v4___7___0">Lean 4.7.0 (2024-04-03)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.6.0/#release-v4___6___0">Lean 4.6.0 (2024-02-29)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.5.0/#release-v4___5___0">Lean 4.5.0 (2024-02-01)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.4.0/#release-v4___4___0">Lean 4.4.0 (2023-12-31)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.3.0/#release-v4___3___0">Lean 4.3.0 (2023-11-30)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.2.0/#release-v4___2___0">Lean 4.2.0 (2023-10-31)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.1.0/#release-v4___1___0">Lean 4.1.0 (2023-09-26)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.0.0/#release-v4___0___0">Lean 4.0.0 (2023-09-08)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.0.0-m5/#release-v4___0___0-m5">Lean 4.0.0-m5 (2022-08-22)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.0.0-m4/#release-v4___0___0-m4">Lean 4.0.0-m4 (2022-03-27)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.0.0-m3/#release-v4___0___0-m3">Lean 4.0.0-m3 (2022-01-31)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.0.0-m2/#release-v4___0___0-m2">Lean 4.0.0-m2 (2021-03-02)</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.0.0-m1/#release-v4___0___0-m1">Lean 4.0.0-m1 (2021-01-04)</a></td></tr></table></div><div class="split-toc"><div class="title"><label for="--verso-manual-toc-release-v4___38___0" class="toggle-split-toc"><input type="checkbox" class="toggle-split-toc" id="--verso-manual-toc-release-v4___38___0" checked="checked"/></label><span class="unnumbered"></span><span class="current"><a href="releases/v4.38.0/#release-v4___38___0">Lean 4.38.0-rc1 (2026-12-17)</a></span></div><table><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Language">Language</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Library">Library</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Tactics">Tactics</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Compiler">Compiler</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Pretty-Printing">Pretty Printing</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Documentation">Documentation</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Server">Server</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Lake">Lake</a></td></tr><tr class="unnumbered"><td class="num"></td><td><a href="releases/v4.38.0/#The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Other">Other</a></td></tr></table></div></div></div><div class="last"><ul id="meta-links"><li><a href="https://github.com/leanprover/reference-manual">Source Code</a></li><li><a href="https://github.com/leanprover/reference-manual/issues">Report Issues</a></li></ul></div></nav><div class="toc-resize-handle"></div><main><div class="content-wrapper"><nav class="prev-next-buttons"><a class="local-button active" href="releases/#release-notes" rel="prev" title="Release Notes"><span class="arrow">←</span><span class="where">Release Notes</span></a><a class="local-button active" href="releases/v4.37.0/#release-v4___37___0" rel="next" title="Lean 4.37.0 (2026-12-14)"><span class="where">Lean 4.37.0 (2026-12-14)</span><span class="arrow">→</span></a></nav><section><h1 id="release-v4___38___0">Lean 4.38.0-rc1 (2026-12-17)<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=release-v4.38.0" title="Permalink">🔗</a></span></h1><div class="namedocs warn"><span class="label">Warning</span><div class="text"><p>These release notes describe a <em>release candidate</em>, not the final release.
+They may be incomplete and are subject to change.</p></div></div><p>For this release, 251 changes landed.
+In addition to the 62 feature additions
+and 97 fixes listed below,
+there were 5 refactoring changes,
+2 documentation improvements,
+49 performance improvements,
+2 improvements to the test suite,
+and 34 other changes.</p><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Language">Language<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Language" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/16919">#16919</a>
+adds raw terms <code>raw⟦ … ⟧</code>: a fully explicit input format for terms that is parsed directly into an <code>Expr</code>. It avoids <code>Syntax</code> trees, namespace resolution, macro expansion, unification, typeclass resolution, coercions or numeral elaboration, and is in particular suited for large data and tool-generated terms and proofs. Holes can explicitly invoke type class resolution or other tactics. The term/tactic <code>show_raw_term e</code> shows the raw representation of the elaboration of <code>e</code>; use this (for now) to explore the syntax. In <code>sym</code> mode the idiom <code>sym =&gt; refine raw⟦ … ⟧</code> is a fast path that efficiently handles many holes under the same binder.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17214">#17214</a>
+makes the <code>do</code> elaborator report "mutable variable <code>x</code> cannot be shadowed" for every binder that names a <code>mut</code> variable. Before, the elaborator accepted <code>let rec x</code>, the binders of a <code>fun x =&gt; do← …</code> argument, <code>if h :</code> (and so <code>while h :</code>), <code>match h :</code>, <code>for h :</code> and the <code>(eq := h)</code> binder of <code>let</code> and <code>have</code>, and wrote the binder's value back into the <code>mut</code> variable.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17206">#17206</a>
+makes <code>mut</code> reassignments, <code>return</code>, <code>break</code> and <code>continue</code> inside a nested action <code>(← …)</code> take effect when the enclosing <code>do</code> element is inside an <code>if</code>, <code>match</code>, <code>for</code> or <code>try</code>. The <code>finally</code> check now also rejects a reassignment made through a nested action.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17193">#17193</a>
+fixes the deprecation machinery so that you are warned about ill-formed deprecations even if the deprecation linter itself is disabled.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17176">#17176</a>
+makes <code>PUnit</code> live in <code>Type u</code> rather than <code>Sort u</code>, and introduces <code>SUnit : Sort u</code>, meant to replace it where necessary for metaprograms.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17168">#17168</a>
+fixes a regression where <code>nofun</code>, <code>nomatch</code> and <code>match</code> with omitted cases failed with <code>unknown goal</code> and panicked with <code>loose bvar in expression</code> on inductive families whose constructor indices are numerals at a parameter-dependent type, such as <code>(0 : Fin (n + 1))</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17106">#17106</a>
+changes the sort of <code>PProd</code> and <code>PSigma</code> from <code>Sort (max 1 u v)</code> to <code>Sort (max u v)</code>. This change is made possible by the changes to large elimination done in #16595.
+This PR furthermore removes the <code>bootstrap.inductiveCheckResultingUniverse</code> option, made useless by #17108.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17161">#17161</a>
+disables the core missing docs linter (which is different from the Batteries missing docs linter!) for declarations which are deprecated.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16524">#16524</a>
+fixes a rare case where the kernel would lose the binder information of a nested occurrence when type-checking nested types. Fixing this also revealed a separate issue, wherein nested types with syntactically different but definitionally equal nested occurrences constructed ill-formed <code>sizeOf_&lt;n&gt;_eq</code> lemmas, leading to an error. This PR also solves this issue.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17142">#17142</a>
+fixes an issue where <code>structure</code>/<code>class</code> was not validating that none of the parents had metavariables, leading to errors being reported by the kernel rather than during elaboration. In particular, non-subobject parent structures were not being checked. Closes #16714.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16970">#16970</a>
+adds special handling for one-field-structure constructors and projections to the <code>cases</code> tactic. Both previously required bare variables in certain positions in order to succeed. Elimination of <code>.mk v =?= f x</code> failed. After this change, this works, and <code>cases</code> permits variables that are wrapped in said constructors and projections, or towers thereof. Projections and constructors of <em>classes</em> with only one field are not inverted. See also #16948. In rare situations, the behavior of <code>cases</code> changes. Exactly one proof in Mathlib required an adjustment.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17137">#17137</a>
+makes <code>collectAxioms</code> throw an error by default when the constant depends on imported declarations whose bodies are not loaded under the module system, instead of running <code>lake collect-axioms</code> in a separate process. The new parameter <code>onUnresolved</code> selects <code>.interactive</code> to collect their axioms via Lake for display, or <code>.ignore</code> to leave them out. <code>#print axioms</code> is unchanged.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17138">#17138</a>
+modifies the elabAsElim elaboration procedure to eta reduce the inferred motive if possible. Closes #16703</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17012">#17012</a>
+enables declarations that become deprecated through an attribute that applies other attributes, such as <code>@[to_additive (attr := deprecated)]</code>, no longer warn about the deprecated constants they use, just like declarations marked <code>@[deprecated]</code> directly.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17132">#17132</a>
+fixes a kernel error in <code>Sym.simp</code> when it rewrites under a lambda whose function type lives in a universe that may be <code>0</code>, such as <code>α → α</code> with <code>α : Sort u</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17125">#17125</a>
+fixes termination checking of an exposed definition containing a <code>let rec</code> that captures local variables and has a <code>by</code> proof mentioning the recursive call, which previously failed with "insufficient number of parameters at recursive application". Reported in https://github.com/leanprover/lean4/pull/10723#issuecomment-6219721347.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17124">#17124</a>
+fixes the generation of functional induction principles for functions defined by well-founded recursion whose termination proof uses a tactic that abstracts its proof into an auxiliary theorem, such as <code>grind</code>. Previously this could fail with <code>Internal error in foldAndCollect: Cannot reduce application</code>. Fixes #10838.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/10565">#10565</a>
+lets the kernel instantiate a recursor's rule directly, instead
+of first creating a beta-redex <code>(fun args fields =&gt; …) args fields</code>,
+looking that up in the cache, reducing it, and adding a new cache entry.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17122">#17122</a>
+makes <code>leanchecker --from-export</code> accept declarations that reduce byte array literals without mentioning <code>UInt8.ofNat</code>, such as <code>theorem t : decide (b"ab" = b"ab") = true := rfl</code>, which it previously rejected with "unknown constant 'UInt8.ofNat'".</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16917">#16917</a>
+adds byte array literals to <code>Lean.Expr</code>, written <code>b"..."</code>, which the kernel can inspect natively: <code>ByteArray.size</code> and <code>ByteArray.getAsNat!</code> evaluate in constant time on literals. Equality of byte arrays reduces in the kernel in linear time, <code>simp</code>, <code>cases</code> and <code>grind</code> decide equalities of byte array literals, and byte array literals can be used in patterns. Closes #16898, fixes #17095.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17086">#17086</a>
+fixes kernel type checking of a <code>partial_fixpoint</code> definition and its monotonicity proof taking time exponential in the nesting depth of overlapping matches when the body contains a <code>have</code> or a beta-redex.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17087">#17087</a>
+fixes kernel type checking of the fixpoint equation of a mutual <code>partial_fixpoint</code> block taking time exponential in the nesting depth of overlapping matches.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17027">#17027</a>
+replaces the old deriving handler for <code>ToExpr</code> with a new one based on the new <code>Lean.Meta.Deriving</code> framework (#15320).</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17019">#17019</a>
+replaces the old deriving handler for <code>Hashable</code> with a new one based on the new <code>Lean.Meta.Deriving</code> framework (#15320). It also implements faster hashing for structures (#11818).</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17064">#17064</a>
+makes equation lemma generation faster for definitions by <code>match</code> on literals, and raises the number of <code>String</code> alternatives it can handle. A definition with 168 <code>String</code> alternatives now gets its equation lemmas; before, generation failed with "maximum recursion depth has been reached". On <code>big_match_string.lean</code> (128 alternatives) the number of instructions drops by 13%.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17021">#17021</a>
+fixes exponential elaboration time when types contain deeply shared subterms (as produced by chains of <code>letI</code>/<code>haveI</code>). Unification via <code>getFunInfo</code> and the <code>linter.unusedSectionVars</code> linter now take time linear in the size of the term as a DAG.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/15320">#15320</a>
+adds a new framework for deriving handlers that uses <code>MetaM</code> operations directly instead of going through syntax.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16933">#16933</a>
+deprecates the <code>refine'</code>, <code>have'</code>, <code>let'</code> and <code>refine_lift'</code> tactics.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16948">#16948</a>
+adds special handling for one-field-structure constructors and projections to the <code>induction</code> tactic. Both previously required bare variables in certain positions in order to succeed. After this change, they also permit variables that are wrapped in said constructors and projections, or towers thereof. <em>Classes</em> with only one field are not inverted.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/15556">#15556</a>
+removes the axiom data recorded in <code>.olean</code> files for <code>#print axioms</code>, so a module's <code>.olean</code> no longer changes when a proof starts or stops using an axiom and downstream modules are not rebuilt. In a <code>module</code>, where the proofs of imported declarations are not loaded, <code>#print axioms</code> and <code>collectAxioms</code> now run <code>lake collect-axioms</code>, which loads the private data of the imported modules and collects the axioms there. <code>#eval</code> keeps refusing expressions that depend on <code>sorry</code> in declarations of the current module or in the compiled code of imported declarations, but no longer detects <code>sorry</code> in the proofs of imported declarations.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16595">#16595</a>
+adds various flags to inductive declarations, as defined in #14977.
+The PR also changes the following:</p><ul><li><p>The new flags are added to the export format</p></li><li><p>Some rarely used projections which used to be accepted in past (eg those of <code>Exists.{0}</code> and <code>NonEmpty.{0}</code>) are elaborated away into recursor calls to avoid downstream errors (i.e. merges #16676)</p></li><li><p>Inductive types which don't have large elimination don't generate recursor rules anymore</p></li><li><p>The new flags are used in relevant places, in both the elaborator and the kernel</p></li><li><p><code>Quot.{u}</code> now lives in <code>Sort (max 1 u)</code> rather than <code>Sort u</code> (i.e. merges #15023)</p></li></ul></li><li><p><a href="https://github.com/leanprover/lean4/pull/15198">#15198</a>
+ports Lean4Lean's level equality algorithm to Lean core, and uses it for both the kernel and the elaborator. For performance reasons, the new algorithm is only used as a fallback in cases where the old algorithm would fail.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16941">#16941</a>
+fixes the derivation of <code>fixpoint_induct</code> for <code>partial_fixpoint</code> definitions whose result type is a <code>PProd</code>, which previously failed with "Cannot derive fixpoint induction principle".</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16772">#16772</a>
+adds the option <code>meta.restrict</code>. Modules elaborated with <code>-Dmeta.restrict=true</code> are prevented, on a best-effort basis, from running arbitrary metaprograms during elaboration.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16693">#16693</a>
+makes <code>native_decide</code> fail unless the user has explicitly opted in to trusting the Lean compiler.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16921">#16921</a>
+makes the <code>constructorNameAsVariable</code> linter compute the weak head normal form of binder types with <code>whnfR</code> instead of <code>whnf</code>, so that it no longer fails with an error (e.g. maximum recursion depth) on binders whose types are expensive to unfold. The linter now only sees through reducible definitions to find the inductive type.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16444">#16444</a>
+makes <code>if let pat := d then t else e</code> parse only as <code>if let</code> when a line of <code>d</code> starts left of the <code>let</code> keyword. Before, the parser also accepted the text as <code>if (let pat := d; c) then t else e</code> and produced a choice node.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16896">#16896</a>
+expands the unit-like criteria to handle pi-types whose codomain are unit-like, and structures whose fields are all unit-like or proof-irrelevant.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16881">#16881</a>
+strengthens the induction principles that <code>partial_fixpoint</code> generates (<code>fixpoint_induct</code>, <code>mutual_fixpoint_induct</code>, <code>partial_correctness</code>, <code>mutual_partial_correctness</code>): the induction step may now also assume that the approximation lies below the defined function. In <code>partial_correctness</code> this hypothesis is stated as <code>∀ x r, f' x = some r → f x = some r</code>. A step can thus use facts already proved about the function at its recursive calls, instead of carrying them in the motive. The approximations are now named with a prime (<code>f'</code>), so that the hypothesis shows the function itself as <code>f</code> rather than <code>_root_.f</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16882">#16882</a>
+states the hypothesis of <code>Lean.Order.admissible_flatOrder</code> as <code>P b</code> instead of <code>P (FlatOrder.mk b b)</code>, so that downstream modules that define their own flat CCPO for <code>partial_fixpoint</code> (e.g. for an <code>Except</code>-like monad with a fixed error as bottom) can discharge it without <code>import all Init.Internal.Order.Basic</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16830">#16830</a>
+fixes several problems with the function <code>keysAsPattern</code> which is used for formatting for the <code>#discr_tree_key</code> command:</p><ul><li><p>Projection applications are formatted correctly now: In the array of keys the structure comes after the arguments, so it has to be formatted last</p></li><li><p>Strings are quoted now</p></li><li><p>There are no longer two spaces between <code>∀</code> and its argument</p></li></ul></li><li><p><a href="https://github.com/leanprover/lean4/pull/16483">#16483</a>
+fixes #15776, a bug introduced by #14624. When a metavariable is pruned, i.e., replaced with a metavariable with a smaller context or parameter list, the new metavariable is now also marked instance-typed if the old metavariable was.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16742">#16742</a>
+fixes a non-critical bug in <code>add_inductive</code> whereby constructors of the type being defined could occur in parameters of nested occurrences of said type. The context in which such a thing was accepted is so restricted this could not lead to any soundness issue.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/15374">#15374</a>
+eta-expands partial recursor applications when the major is missing and is an eta-expandable structure or of a K-like type.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16707">#16707</a>
+fixes a performance issue where smart unfolding could take exponential time on function arguments with shared subterms. The new regression tests expose the slowdown. The <code>loop</code> and <code>acc</code> proofs now take about 21 and 42 heartbeats, respectively.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/14896">#14896</a>
+completes #12973: theorems are now opaque to the kernel as well, which until now would still delta-reduce them. The value of a theorem no longer affects whether a declaration type-checks, so conflicting theorem declarations of the same type can no longer make type checking depend on import order.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16590">#16590</a>
+fixes the functional induction principle for structurally recursive functions with a <code>match</code> on the decreasing argument whose discriminants cannot all be abstracted in the goal, because some other variable mentions a discriminant and is not generalized, as with <code>have</code>-bound proofs in <code>String.Slice.Pos.prevAux.go</code> or dependent parameters in <code>Vector.mapFinIdxM.map</code>. Previously deriving the principle failed with "failed to transform matcher".</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16684">#16684</a>
+fixes two cases where <code>rfl</code> could produce a proof that the kernel rejects. Both arise when a structurally recursive definition applies the result of a <code>match</code> to an extra argument.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16683">#16683</a>
+fixes smart unfolding of structurally recursive definitions that return function types. If unfolding requires a <code>match</code> in the domain or codomain to reduce, the application stays folded until that match can select a branch.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16682">#16682</a>
+fixes a smart unfolding bug that could make <code>rfl</code> close a goal during elaboration and produce a proof the kernel rejected.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16588">#16588</a>
+fixes the functional induction principle of structurally recursive functions that contain a partially applied recursive call, such as <code>have g := f n</code> for a function <code>f</code> of two arguments, as in <code>BitVec.instDecidableForallBitVec</code>. Previously the call was not folded back to a call of <code>f</code>, and the kernel rejected the principle with a <code>let-declaration type mismatch</code>. Now such a call yields an induction hypothesis quantified over the missing arguments, as it already did for well-founded recursion.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16585">#16585</a>
+fixes the functional induction principle when a recursive call inside a <code>match</code> on the decreasing argument ends up in a hypothesis, e.g. <code>if (match n with | n+1 =&gt; h n | _ =&gt; 0) = 0 then … else …</code>. Previously such a call was not folded back to a call of the function, leading to an internal error or a kernel error about free variables. It also makes deriving the principle linear rather than exponential in the nesting depth of such <code>match</code>es.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16589">#16589</a>
+fixes the "Cannot derive functional induction principle … still depends on" error that occurred when a recursive call inside a <code>match</code> alternative is under a binder that is not a case split, e.g. under <code>&gt;&gt;= fun ys =&gt; …</code> or <code>||</code>. This also affects <code>Std.Tactic.BVDecide.BVExpr.decEq</code> and <code>BVLogicalExpr.decEq</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16667">#16667</a>
+simplifies the hypotheses of the equation lemmas generated for a <code>match</code> whose discriminant is not a variable. For example, for <code>match (10, 20), s with | (10, 30), _ =&gt; 1 | (10, 20), "x" =&gt; 2 | (30, _), _ =&gt; 3 | _, _ =&gt; 4</code>, the last equation was <code>∀ s, ((10, 20) = (10, 20) → s = "x" → False) → f s = 4</code>, and it is now <code>∀ s, (s = "x" → False) → f s = 4</code>. A hypothesis that holds trivially, such as <code>∀ fst, (1, "c") = (fst, "b") → s = "x" → False</code>, is no longer included.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16666">#16666</a>
+fixes the generation of equation lemmas for a <code>match</code> whose discriminant is not a variable and contains literals, such as <code>match (n, 'c'), s with | (_, 'b'), "x" =&gt; 1 | _, _ =&gt; 2</code>. It failed or timed out for most literal types, and produced vacuous equations such as <code>n + 1 = 0 → f s n = 1</code>. As part of the fix, <code>cases</code> now closes a goal with a hypothesis that equates two different literals (<code>Nat</code>, <code>Int</code>, <code>Char</code>, <code>Fin n</code>, <code>BitVec n</code>, <code>UInt8</code>…<code>UInt64</code>, <code>Int8</code>…<code>Int64</code>) or has the form <code>x + k = 0</code> with <code>k</code> a positive numeral, and literals of type <code>Int8</code>…<code>Int64</code> are compiled as <code>match</code> values, as for <code>UInt8</code>…<code>UInt64</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16655">#16655</a>
+makes sure the type-checker doesn't know the inductive types getting declared are indeed inductive when type-checking constructors. This avoids issues in where, when checking these constructors, <code>infer_proj</code> and <code>is_eta_unit_like</code> would try to access the type's constructors before they're correctly declared, leading to unexpected behaviour.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16661">#16661</a>
+fixes the generation of equation lemmas for a definition by <code>match</code> where one discriminant is not a variable and another one is, such as <code>match n + 1, s with | k + 1, "c" =&gt; k | _, _ =&gt; 0</code>. It failed with <code>failed to generate equational theorem</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/13851">#13851</a>
+restricts <code>Acc.rec</code> and other recursors for recursive <code>Prop</code> inductives to motives in <code>Prop</code>, removing large elimination for them while preserving it for non-recursive subsingleton-style products like <code>Eq</code>, <code>And</code>, <code>Iff</code>, <code>Or</code>, and <code>Unit</code>. The motivation is to ensure the kernel never has to look at a proof term of a <code>Prop</code>, which would in turn enable downstream tooling (e.g. external checkers) to drop proof subterms after typechecking.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16637">#16637</a>
+extends <code>GuessLex</code> so that it is able to handle types with a custom <code>WellFoundedRelation</code> instance.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16635">#16635</a>
+fixes an issue where incorrect info would be associated with identifiers that share a name with others. This is because they were compared using ==, but BEq on Syntax ignores positions, so different <code>x</code>s in the same term were mistakenly equated.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16626">#16626</a>
+removes the experimental <code>idbg</code> term and <code>do</code> element together with its runtime support. The feature never left its experimental state and did not see any significant use.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16606">#16606</a>
+makes the elaboration time of <code>do</code> blocks with many postponed elements linear instead of cubic in the length of the block. For 80 elements <code>let pᵢ ← pure ⟨i, i⟩; let _qᵢ : Nat × Nat := pᵢ</code>, the instruction count drops from 5.80G to 1.04G.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16603">#16603</a>
+reduces the elaboration time of long <code>do</code> blocks with many <code>if</code> or <code>match</code> statements. For 800 statements <code>if b i then xⱼ := xⱼ + i</code> over 20 variables <code>let mut xⱼ : Nat := 0</code>, the instruction count drops from 14.65G to 11.71G.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16582">#16582</a>
+makes elaboration of <code>do</code> blocks with many <code>if</code> or <code>match</code> statements over untyped <code>let mut</code> variables quadratic instead of cubic in the length of the block. For 200 statements <code>if b i then xⱼ := xⱼ + i</code> over 20 variables <code>let mut xⱼ := 0</code>, the instruction count drops from 145G to 34.6G.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16579">#16579</a>
+removes quadratic behavior from the universe linter.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16557">#16557</a>
+makes the elaboration time of long <code>else if</code> chains in <code>do</code> blocks linear in the number of branches, and it reduces the elaboration time of deeply nested <code>if</code> and <code>for</code> elements.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16555">#16555</a>
+reduces the elaboration time of <code>do</code> blocks with many <code>if</code>, <code>match</code>, <code>let</code> or <code>for</code> elements that share a continuation. For example, a block of 800 statements <code>if b i then xⱼ := xⱼ + i</code> over 20 <code>let mut</code> variables takes half the instructions.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16572">#16572</a>
+fixes the functional induction principle for mutual structural recursion when a recursive call is not under a case split at the top of a function body (e.g. <code>Nat.succ (match a with | .wrap b =&gt; g b | _ =&gt; 0)</code>). The induction hypotheses collected for one function's case leaked into the cases of the other functions, giving spurious hypotheses and, if they mentioned the other function's parameters, a kernel error about free variables. The minor premises of the <code>.brecOn</code> application and the components of a <code>PProd.mk</code> are now built with <code>M2.branch</code>, like the other branching points in <code>buildInductionBody</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16571">#16571</a>
+makes global name resolution faster in files with many <code>open</code> commands. The new benchmark <code>elab_bench/many_opens.lean</code> uses 44% fewer instructions.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16543">#16543</a>
+makes the <code>do</code> elaborator linear instead of quadratic in the nesting depth of binds whose continuation is a nested <code>do</code> block, such as long chains of <code>match (← …) with | some r =&gt; pure r | none =&gt; (do …)</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16548">#16548</a>
+makes the kernel's <code>maxHeartbeats</code> limit apply to each declaration separately, and makes kernel checking never count toward the elaborator's <code>maxHeartbeats</code> limit of the enclosing command.</p></li></ul></section><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Library">Library<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Library" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/17246">#17246</a>
+fixes the Emscripten build of the runtime and the Windows failure of <code>uv_exit_echo_peer_flush</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17190">#17190</a>
+changes the definition of <code>Trans</code> to be sort-polymorphic. That means that <code>Trans r s t</code> is now a proposition if the result type of <code>t</code> lives in <code>Prop</code>, allowing us to define <code>IsTrans r</code> downstream as an <code>abbrev</code> for <code>Trans r r r</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17208">#17208</a>
+fixes four cases where finishing the program after <code>main</code> returns lost a result or failed an operation that could still complete.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16701">#16701</a>
+makes the program finish its libuv operations before it ends. When <code>main</code> returns, pending TCP/UDP writes and TCP shutdowns get up to 2 seconds to complete and every other pending libuv operation fails with an error for which the new <code>IO.Error.isCanceled</code> holds, so that a task waiting on I/O no longer keeps the program from exiting and no libuv callback runs after the task manager is gone. <code>IO.Process.exit</code> gives pending writes and shutdowns up to its new <code>gracePeriodMs</code> argument (2 seconds by default). Once the program is finishing, every new libuv operation fails the same way.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17203">#17203</a>
+performs some minor maintenance on <code>Init.WF</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16640">#16640</a>
+renames the monotonicity lemmas <code>WP.wp_monotone*</code> of <code>Std.WP</code> to <code>WP.wp_mono*</code>, the Std spelling of the <code>mono</code> keyword. The old names remain as deprecated aliases.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17183">#17183</a>
+changes <code>public section</code> to <code>@[expose] public section</code> in <code>Init/Data/SInt/Float.lean</code> and <code>Init/Data/SInt/Float32.lean</code>. The definitions there (<code>Float.toInt8</code>…<code>toInt64</code>, <code>Int8.toFloat</code>…<code>Int64.toFloat</code>, and the <code>Float32</code> counterparts) are defined through <code>Float.Model</code>, as in the other float files, but without <code>@[expose]</code> their bodies can't be unfolded from another module. So theorems about the signed conversions can't be proved downstream, while the unsigned ones in <code>Init/Data/Float.lean</code> can.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17139">#17139</a>
+cleans up <code>Prod.Lex</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17130">#17130</a>
+renames <code>Nat.isPowerOfTwo</code> to <code>Nat.IsPowerOfTwo</code> to adhere to the naming convention.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17131">#17131</a>
+renames <code>Nat.hasNotBit</code> to <code>Lean.HasNotBit</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17112">#17112</a>
+cleans up <code>Nat.isValidChar</code> and friends.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17052">#17052</a>
+adds <code>UInt64.mulHi</code>, the high 64 bits of the 128-bit product of two <code>UInt64</code>s, and <code>UInt64.divWide</code>, the quotient of the 128-bit number <code>hi * 2 ^ 64 + lo</code> by a <code>UInt64</code>, which is exact when <code>hi</code> is less than the divisor.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17101">#17101</a>
+renames <code>Option.SomeLtNone.(le|lt)</code> to adhere to the naming convention.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17018">#17018</a>
+moves <code>BitVec</code> results that are purely about bitblasting to <code>BitVec.Bitblast</code> to set them apart from the rest of the API a bit.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17030">#17030</a>
+adds <code>ByteArray.ugetUInt16LE</code>, <code>ByteArray.usetUInt16LE</code>, <code>ByteArray.ugetUInt64LE</code> and <code>ByteArray.usetUInt64LE</code>, which read and write a little-endian <code>UInt16</code> or <code>UInt64</code> at an arbitrary byte offset of a <code>ByteArray</code> in a single operation. They complement <code>ByteArray.ugetUInt32LE</code> and <code>ByteArray.usetUInt32LE</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16765">#16765</a>
+adds <code>ByteArray.replicate</code>, which creates a byte array filled with a given byte, and <code>ByteArray.shrink</code>, which truncates a byte array in place when it is not shared.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16763">#16763</a>
+adds <code>ByteArray.ugetUInt32LE</code> and <code>ByteArray.usetUInt32LE</code>, which read and write a little-endian <code>UInt32</code> at an arbitrary byte offset of a <code>ByteArray</code> in a single operation.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17015">#17015</a>
+moves some internal string functions to <code>Internal</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16914">#16914</a>
+adds <code>Float.log1p</code> and <code>Float32.log1p</code>, which compute <code>log (1 + x)</code> with good accuracy.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16920">#16920</a>
+fixes a miscompilation in <code>ShareCommon</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16759">#16759</a>
+adds <code>Std.HashSet.markLinear</code> and <code>Std.HashSet.Raw.markLinear</code>, which mark the bucket array backing a hash set so that non-linear uses can be detected with <code>LEAN_ABORT_ON_NONLINEAR</code>, like the existing <code>HashMap.markLinear</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16859">#16859</a>
+fixes several <code>Std.Time</code> bugs:</p><ul><li><p>Footer lookups (timestamp and wall-time paths) go through a new <code>LocalTimeType.applyRule</code>, which takes only the offset, DST flag and abbreviation from the rule. <code>findLocalTimeTypeForTimestamp</code> consults the footer when the transition table is empty (RFC 9636 §3.2).</p></li><li><p><code>TZdb.idFromPath</code> takes every component after the last <code>zoneinfo</code> directory, falling back to the last two components.</p></li><li><p>The <code>OfNat</code> instance for <code>Second.Ordinal true</code> uses the <code>0..60</code> range directly instead of widening a wrapped <code>0..59</code> value.</p></li><li><p>All <code>PlainTime.add*</code>/<code>sub*</code> functions go through <code>addNanoseconds</code>, which returns the input for a zero offset. This also stops <code>addMilliseconds</code> from dropping sub-millisecond digits.</p></li><li><p>The four HTTP-date formats set <code>allowLeapSeconds</code>.</p></li><li><p><code>GenericFormat.format</code> for <code>.only tz</code> skips the timestamp round trip when the value already has <code>tz</code>'s offset.</p></li></ul></li><li><p><a href="https://github.com/leanprover/lean4/pull/16833">#16833</a>
+makes <code>IO.Process.getCurrentDir</code> return a proper error.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16824">#16824</a>
+fixes a flaky test in <code>async_http_connection_timeouts.lean</code> that failed on the TSan job.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16793">#16793</a>
+parse HTTP/1.1 messages incrementally and make the H1 machine total</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16792">#16792</a>
+adds the HTTP/1.1 machine operations, body stream helpers and URI helpers that an HTTP client connection needs, and fixes the server to omit content from the error response to a malformed request line that starts with <code>HEAD</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16760">#16760</a>
+moves every decision of an HTTP/1.1 server connection into a pure driver, <code>Std.Http.Server.Driver</code>, and lowers the per-request overhead of <code>Std.Http</code> and <code>Std.Async</code>. <code>for</code> loops in <code>Async</code> and <code>ContextAsync</code> over lists, arrays and ranges now run in constant stack space, so long loops whose steps complete synchronously no longer exhaust the stack. A response whose head is not yet written when its exchange is aborted, because its body fails, the request times out or the server shuts down, is now replaced by a <code>500</code>, <code>408</code> or <code>503</code> response with <code>Connection: close</code> instead of the connection closing silently.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16756">#16756</a>
+marks some iterator declarations as internal.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16725">#16725</a>
+reverts the recent commit that changed the defeq of <code>Nat.iterate</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16724">#16724</a>
+moves <code>Std.Sat</code> to <code>Std.Internal.Sat</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16720">#16720</a>
+redefines <code>Nat.iterate</code> so that its defeq match what mathlib expects.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16718">#16718</a>
+adds <code>Lean.SourceInfo.getLeading?</code> and <code>Lean.Syntax.getLeading?</code> to core, next to their <code>getTrailing?</code> counterparts, and derives <code>DecidableEq</code> and <code>Hashable</code> for <code>String.Slice.Subslice</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16715">#16715</a>
+cleans up the <code>ShareCommon</code> API.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16691">#16691</a>
+demotes <code>UInt8.instDecidableForall</code> and friends into a <code>def</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16577">#16577</a>
+fixes a regression where instance search fails on goals that need <code>LawfulBEq α</code> many times, such as <code>Decidable (op ∈ xs ∧ op ∈ xs ∧ ...)</code> with twelve <code>∈</code> tests over <code>List Nat</code>. Search now finds the same small <code>LawfulBEq</code> instance for <code>Nat</code>, <code>Int</code>, <code>String</code>, <code>Char</code> and <code>Bool</code> as before #9741.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16596">#16596</a>
+fixes <code>UDP.Socket.bind</code> to port 0 on Linux sometimes returning a port that another live socket already holds, in which case datagrams sent to the new socket could be delivered to the other one instead. Address reuse is still enabled when binding an explicit port.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16592">#16592</a>
+fixes <code>Body.Stream.readAll</code> in <code>ContextAsync</code> returning a partial body as if it were complete when the context is cancelled around the time the stream ends.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16568">#16568</a>
+fixes six edge cases in the HTTP server's connection handling. A streamed response that pauses longer than <code>lingeringTimeout</code> now completes instead of being cut off. A non-2xx answer to <code>CONNECT</code> closes the connection instead of serving the client's tunnel bytes as another request. A timeout is reported to <code>onFailure</code> once, as "request header timeout" or "request timeout" according to the timeout that ran out. A partial request pipelined behind an answered one is bounded by <code>headerTimeout</code> instead of <code>keepAliveTimeout</code>. A server that ends the connection after a <code>Connection: close</code> or HTTP/1.0 request lingers when the client pipelined more requests. An empty chunk on a <code>Content-Length: 0</code> response body no longer fails the connection.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16562">#16562</a>
+makes each HTTP server connection enforce its keep-alive, header and lingering timeouts with one <code>Std.Async.Watchdog</code> instead of a new timer on every wait, fixes HTTP/1.1 cases where the server, the client or redirect handling departed from the RFCs, and adds configs for URI size limits.</p></li></ul></section><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Tactics">Tactics<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Tactics" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/16587">#16587</a>
+makes <code>vcgen</code> simplify the hypotheses it introduces and replace <code>x</code> by <code>t</code> in later hypotheses and goals for every equation <code>x = t</code> among them. For <code>decreasing i</code>, the verification condition is now <code>i - 1 &lt; i</code> with the hypothesis <code>mb = i</code>, not <code>(Variant.ofMeasure fun i =&gt; i).EvalsBelow (i - 1) mb</code> with the hypothesis <code>(Variant.ofMeasure fun i =&gt; i).EvalsTo i mb ⊓ inv</code>. A hypothesis <code>a ∧ b</code> now becomes two hypotheses <code>left : a</code> and <code>right : b</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17174">#17174</a>
+makes the hint shown when <code>split</code> fails on a goal that is a conjunction, pair or structure suggest the <code>constructor</code> tactic instead of <code>cases</code>, which only applies to hypotheses.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17155">#17155</a>
+fixes an issue where the <code>ext</code> tactic could result in unassigned metavariables. The tactic is made more strict, committing to rintro all hypotheses after each successful ext lemma application. Closes #16997</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16918">#16918</a>
+adds the tactic <code>refine e</code> to <code>sym =&gt;</code> mode. Like the tactic <code>refine</code>, it refines the main goal with the term <code>e</code>, and the holes <code>?x</code> and <code>?_</code> in <code>e</code> become new goals. So far, <code>sym =&gt;</code> mode could only refine a goal by applying a theorem as a backward rule (<code>apply</code>), which cannot express a proof skeleton with holes under binders.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/14965">#14965</a>
+fixes <code>simp</code> producing a proof with free variables, rejected by the kernel with "declaration has free variables", when the same <code>match</code> application occurs in two branches of a <code>dite</code>. This also affected the equation lemmas generated for well-founded definitions containing such a term.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17092">#17092</a>
+makes <code>simp</code> and <code>split</code> instantiate the motive and alternatives of a match equation directly from the <code>match</code> they rewrite, instead of unifying them with it. Unifying them was fragile: it type-checks each alternative again, which fails when an alternative has its expected type only after unfolding a definition, e.g. <code>id : Nat → Nat</code> in a <code>match</code> of type <code>Formula := Nat → Nat</code>. <code>split</code> and <code>simp</code> then left such a <code>match</code> in place, and the generation of equation lemmas (and hence <code>unfold</code>) looped until it ran out of heartbeats. It was also unnecessary work, as these arguments are known.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17081">#17081</a>
+fixes an issue in the <code>symm</code> tactic where when applying a symm lemma it would not synthesize instances or check that all arguments have been solved for. This led to terms containing metavariables. Closes #9997</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17066">#17066</a>
+fixes <code>sym =&gt; apply</code> failures caused by incorrect rule reuse across goals and macro-generated tactics.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17031">#17031</a>
+fixes <code>sym =&gt; apply h</code> selecting a global declaration when a local hypothesis named <code>h</code> shadows it.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16986">#16986</a>
+implements support for stratified EPR in the <code>epr</code> tactic. This means it is able to support functions on uninterpreted types if the functions are not able to create an infinite amount of ground terms (e.g. <code>f : a -&gt; a</code> would be able to). To bring a problem into this shape it will also attempt to skolemize nested existentials. Additionally, it introduces a new option, <code>eprRepairStratification</code>, that attempts to cut out parts of a problem to bring it into this form heuristically. This is helpful as many automatically generated problems are solvable without actually taking all assumptions into account.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16989">#16989</a>
+improves the performance of <code>grind</code> E-matching on goals with many hypotheses containing numerals. Matching a ground numeral in a pattern against a different numeral no longer calls <code>isDefEq</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16985">#16985</a>
+improves the performance of the <code>grind</code> order solver on goals with many terms that have numeric bounds, such as <code>0 ≤ x</code> and <code>x &lt; 4294967296</code>. The time to process <code>n</code> bounded integer variables is now linear in <code>n</code> instead of quadratic.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16983">#16983</a>
+improves the performance of the <code>grind</code> order solver on goals where many terms are connected to each other, such as goals with many integer variables that have both a lower and an upper numeric bound.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16788">#16788</a>
+fixes <code>sym =&gt; apply</code> leaving unresolved internal metavariables by returning undetermined theorem arguments as goals.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16835">#16835</a>
+implements full skolemization with skolem functions for the <code>epr</code> tactic. This will be useful in future stratified EPR support.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16798">#16798</a>
+adds support for normalizing more boolean substructure in the SymM based NNF converter.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16785">#16785</a>
+fixes <code>Sym.BackwardRule.apply</code> leaving metavariable assignments behind when it fails. Unification may assign metavariables of the goal before detecting a mismatch, and <code>apply</code> may also reject a successful unification because an instance argument could not be synthesized. In both cases the goal's metavariables stayed assigned, so a caller trying another rule on the same goal (e.g., VCGen) saw a corrupted goal. <code>apply</code> now restores the metavariable context whenever it returns <code>.failed</code>, as <code>MVarId.apply</code> does for each failed attempt.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16773">#16773</a>
+slightly improves <code>epr</code> pre-processing by removing universal quantifiers over non-prop sorts that are unused.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16762">#16762</a>
+improves performance of the LRAT checker on RAT steps. It does so by avoiding the compiler issue described in #15328 and switching to a different code path.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16692">#16692</a>
+makes sure <code>epr</code> only works with elements that actually occur in either the ground or the quantified hypotheses of the problem. If they do not a model can always be extended by just making an unused element behave like any other used element.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16680">#16680</a>
+fixes <code>grind</code> local E-matching theorems built from hypotheses whose preprocessing does not change the proof (e.g., it only unfolds <code>≠</code>). Such theorems used the original hypothesis type, so their instances were not normalized as expected: with <code>backward.grind.normalizer := false</code>, an instance <code>c ≠ c</code> became <code>¬c = c</code> instead of <code>False</code>. Instances and anchors of local theorems now use the preprocessed type, so anchors in existing <code>instantiate only [#…]</code> scripts may change.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16668">#16668</a>
+makes <code>lia</code> ignore hypotheses that are irrelevant to linear integer arithmetic, e.g., <code>h : a = [1, ..., 1000]</code>, instead of preprocessing them. Use <code>lia -filterFacts</code> to process all facts. <code>lia</code> also no longer case-splits on <code>match</code>-expressions by default; use <code>lia +splitMatch</code> to enable it. The same filtering applies to <code>grind_linarith</code>, <code>grind_order</code>, and <code>grobner</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16664">#16664</a>
+makes <code>grind_pattern</code> normalize the terms in its <code>=/=</code> and <code>=?=</code> guards the same way it normalizes patterns. Previously only the patterns were normalized, so a guard written against the source form of a term could fail to match the normalized term <code>grind</code> actually sees. For example, the <code>Sym.simp</code> normalizer writes <code>a + b * c</code> as <code>b * c + a</code>, so the guard <code>s =/= _ + _ * _</code> did not block that instance.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16663">#16663</a>
+makes <code>cases</code> close a goal with a hypothesis that equates two different <code>String</code> literals, including when they are nested in constructor applications, such as <code>h : (1, "c") = (n, "b")</code>. It failed with <code>Dependent elimination failed</code>. It also fixes the generation of equation lemmas for a <code>match</code> on such a discriminant, for example <code>match (1, "c"), s with | (_, "b"), "x" =&gt; 1 | _, _ =&gt; 2</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16662">#16662</a>
+extends <code>grind</code> and <code>lia</code> to infer common linear bounds on <code>Nat</code> and <code>Int</code> from nested conjunctions and disjunctions without case splitting. For example, both tactics can now prove <code>x ≤ 3</code> from <code>(p ∧ (x = 1 ∨ x = 2)) ∨ x = 3</code> with <code>branches := 0</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16652">#16652</a>
+makes a failing <code>tactic =&gt;</code> block in <code>grind =&gt;</code>/<code>sym =&gt;</code> mode fail when error recovery is off, instead of admitting its goal. So <code>first</code> now falls through to the next alternative.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16645">#16645</a>
+makes <code>cbv</code> cheaper on every application it evaluates by avoiding a type inference per term when checking whether the application is partial.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16642">#16642</a>
+makes <code>cbv</code> beta- and zeta-reduce using <code>Sym.Simp.beta</code>/<code>Sym.Simp.zeta</code>, avoiding an exponential worst case when re-sharing the reduced term.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16643">#16643</a>
+fixes a <code>sym.debug</code> assertion failure in <code>cbv</code> when a match is reduced by <code>reduceRecMatcher?</code>, and speeds up <code>cbv</code> on such matches.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/15687">#15687</a>
+makes the result of <code>unfold f</code> for a non-recursive definition <code>f</code> independent of what was elaborated earlier. Previously, a <code>match</code> on a constructor in the unfolded body was reduced only if an earlier tactic such as <code>fun_cases f</code>, possibly in another module, happened to have been run. Now <code>unfold f</code> never reduces it; proofs that relied on the reduction can do it explicitly, for example with <code>dsimp -zeta only</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16451">#16451</a>
+generalizes <code>Std.WP</code> from complete lattices to partial orders and states its laws as <code>Prop</code> classes. <code>WP</code>, <code>wp</code> and <code>Triple</code> take <code>[PartialOrder Pred] [PartialOrder EPosts]</code>, so <code>vcgen</code> works with an interpretation whose assertions form only a partial order, such as quantum effects under the Löwner order.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16621">#16621</a>
+fixes <code>grind</code> failures with <code>backward.grind.normalizer := false</code> and <code>sym.debug true</code> on hypotheses such as <code>∀ x, p x ∨ ¬ q x</code>. When rewriting <code>¬ q x</code> as <code>q x → False</code>, the normalizer now uses the maximally shared <code>False</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16617">#16617</a>
+fixes <code>grind</code> failures with <code>backward.grind.normalizer := false</code> when a function is equated to a lambda such as <code>fun x y =&gt; x + y</code>. The <code>Sym.simp</code> normalizer no longer eta-reduces such lambdas into partial applications. It still eta-reduces a lambda whose result is a constant or a variable, such as <code>fun x =&gt; Nat.succ x</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16618">#16618</a>
+speeds up <code>nofun</code>, <code>nomatch</code> and <code>match</code> with missing cases when a later discriminant refutes the goal by itself. Before, <code>∀ v : FloatValue, (none : Option FloatValue) ≠ some v := nofun</code> split <code>v</code> and all its fields before reaching <code>h : none = some v</code>. It now splits <code>h</code> first, and the example goes from 829ms to 1.5ms.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16616">#16616</a>
+fixes <code>grind</code>'s <code>linarith</code> module treating products with a numeral, such as <code>2 * c</code>, as opaque atoms instead of multiples of <code>c</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16615">#16615</a>
+fixes <code>Unknown constant Lean.Grind.CommRing</code> errors at <code>@[grind]</code> attributes with <code>backward.grind.normalizer := false</code> in <code>Init</code>/<code>Std</code> modules that do not import the <code>grind</code> ring classes.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16611">#16611</a>
+fixes a regression in the <code>grind</code> commutative ring solver where an equality implied by the basis was not propagated when the two sides simplified to the same polynomial up to a common constant factor (e.g., <code>3 * a</code> to <code>3 * p</code> and <code>b</code> to <code>p</code>). The regression was exposed by #16525, which changed which basis equation is used to simplify a monomial, and broke a <code>grind</code> proof in Mathlib's <code>Stirling.lean</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16559">#16559</a>
+adds the <code>NondetFun.EvalsTo</code>, <code>Variant.EvalsTo</code> and <code>Variant.EvalsBelow</code> rewrite lemmas to the <code>vcgen_simp</code> set. <code>vcgen</code> then states the decrease of a <code>decreasing</code> measure as a comparison of measure values: for <code>decreasing i</code>, the verification condition is <code>i &lt; m</code>, not <code>(Variant.ofMeasure fun i =&gt; i).EvalsBelow i m</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16600">#16600</a>
+makes the Hoare triple notation <code>⦃ P ⦄ x ⦃ Q ⦄</code> report that it needs <code>import Std.WP</code> and <code>open Std.WP</code> when it is not in scope. Before, a missing <code>open Std.WP</code> gave the parse error <code>unexpected token 'fun'; expected '_' or identifier</code>, because <code>⦃</code> then starts a strict-implicit binder. The PR also makes <code>vcgen</code> check the heartbeat limit and interrupts once per goal step.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16594">#16594</a>
+makes <code>vcgen +jp</code> prove the code after an inlined <code>if</code> only once. When a callee whose body is an <code>if c then t else e</code>, an <code>if h : c then t else e</code> or a <code>bif c then t else e</code> is inlined into <code>do let v ← callee; rest</code>, the program becomes <code>ite c t e &gt;&gt;= fun v =&gt; rest</code>. <code>vcgen +jp</code> now proves <code>rest</code> once for both branches instead of once per branch; without <code>+jp</code>, the verification conditions are unchanged.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16556">#16556</a>
+makes <code>vcgen +jp</code> recognize a join point named <code>__vcgen_jp</code>, and a join point named <code>__vcgen_jp</code> or <code>__do_jp</code> with a decimal suffix such as <code>__vcgen_jp2</code>. A program of any type, for example in a deep embedding or in the precondition of a specification, can bind such a join point, and <code>vcgen +jp</code> proves its code once instead of once per jump. For example, a deep embedding can specify <code>seq (ite x c₁ c₂) c₃</code> with the precondition</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16569">#16569</a>
+makes <code>vcgen</code> check a <code>return</code> inside a loop against the code after the loop, so that a loop invariant no longer describes the states in which the loop returns. For example, <code>vcgen [findZero] with finish</code> now proves <code>⦃True⦄ findZero xs ⦃fun r =&gt; r &lt; xs.size ∧ xs[r]! = 0; fun e =&gt; e = "no zero"⦄</code> for</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16428">#16428</a>
+makes the info view show the goals of <code>vcgen</code> and reports errors in its <code>invariants</code> alternatives.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16574">#16574</a>
+makes <code>split</code> take time linear in the length of an <code>else if</code> chain. It used to take exponential time, and to fail with "maximum number of steps exceeded" on chains with 14 or more <code>if</code>s.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16250">#16250</a>
+makes <code>grind</code> case-split on a <code>check</code> guard of the form <code>¬p</code>, such as <code>check l ≠ []</code> in a <code>grind_pattern</code>. The guarded theorem instance then fires in the branch where the guard holds.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16412">#16412</a>
+makes <code>vcgen +jp</code> state the part of the join-point arguments that all jumps agree on above the disjunction over the jumps. For the jumps <code>if c then modify (fun s =&gt; { s with pc := s.pc + 4, r := s.r + 1 }) else modify (fun s =&gt; { s with pc := s.pc + 4, r := s.r + 2 })</code>, the join hypothesis is now</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16411">#16411</a>
+makes <code>vcgen</code> split an <code>if</code>, <code>bif</code> or <code>match</code> in the precondition or on the right-hand side of an entailment, as it already does for programs. A later <code>match</code> on the same local reduces with the equation of the branch instead of splitting again. For example, <code>vcgen</code> alone now proves</p></li></ul></section><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Compiler">Compiler<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Compiler" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/16966">#16966</a>
+speeds up interpreted code after an import by recording the callee's module on every IR call site, reducing Mathlib build instructions by 2.7% and wall-clock time by 3.3%.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17140">#17140</a>
+makes use of the new compiler support for borrow annotations on <code>@[export]</code> functions. We annotate all <code>@[export]</code> functions that seem like they may be called frequently with borrow annotations where possible, this slightly reduces ref count pressure.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17134">#17134</a>
+fixes some more specialization key collisions. These should be non-issues in practice but are theoretically reachable at them moment.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17114">#17114</a>
+makes borrow annotations on <code>@[export]</code> declarations a hard error by default. There are two ways to handle them:</p><ol start="1"><li><p>set <code>compiler.exportBorrowAnnotation</code> to <code>true</code> which will allow them and error if borrow inference forces them to be different than annotated, for example due to tail calls</p></li><li><p>set <code>compiler.ignoreBorrowAnnotation</code> to <code>true</code>, which will drop all borrow annotations. This might be useful if there are borrow annotations introduced into your type e.g. through a type alias that you didn't intend to be introduced.</p></li></ol></li><li><p><a href="https://github.com/leanprover/lean4/pull/17055">#17055</a>
+fixes a few <code>@[computed_fields]</code> special cases and also prevents <code>@[computed_fields]</code> from being <code>specializ</code>-ed or <code>macro_inline</code>-ed.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17045">#17045</a>
+fixes the handling of underapplied matcher arms in <code>ToLCNF</code> conversion. We expect this to bug to not affect practical users as matcher arms don't usually occur in an underapplied fashion.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16240">#16240</a>
+replaces GMP and the built-in <code>mpz</code>/<code>mpn</code> implementation of big <code>Nat</code> and <code>Int</code> arithmetic with an implementation written in Lean, and proves it correct. Lean no longer needs GMP to build or run.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17024">#17024</a>
+fixes a bug in the LCNF specialization cache that lead to incorrect sharing of specialization across call sites.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17010">#17010</a>
+makes <code>ByteArray.copySlice</code> not abort on bignum inputs and instead clamp as expected.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17006">#17006</a>
+releases freed memory before kernel checks in comparator. Towards this it introduced <code>Runtime.releaseFreeMemory</code> which encourages the allocator to return free memory on the calling thread to the OS at this moment.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16832">#16832</a>
+makes <code>ST.Ref.get</code> and <code>ST.Ref.take</code> on an emptied single-threaded reference fail with an internal panic, like <code>ST.Ref.swap</code> already does.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16624">#16624</a>
+fixes some FFI misalignment.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16545">#16545</a>
+makes out of bounds accesses to scalar arrays (<code>ByteArray</code> and <code>FloatArray</code>) panic properly.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/13254">#13254</a>
+skips acquiring the mutex in <code>deactivate_task</code> for already finished tasks. We detect a task that is finished by checking whether <code>m_value</code> is set. Crucially, this requires a task to <em>always</em> do its <code>m_imp</code> cleanup <em>before</em> setting <code>m_value</code> as the two can otherwise race.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16551">#16551</a>
+fixes an out of bounds memory leak in the panic path of lean_array_get_borrowed.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16549">#16549</a>
+ensures that setting the stack space to absurdly large values saturates it at the maximum size instead of overflowing to a small size.</p></li></ul></section><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Pretty-Printing">Pretty Printing<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Pretty-Printing" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/15330">#15330</a>
+fixes a pretty printing bug where instance binder names that are used in later binders of <code>fun</code> notation were not being included, which affected the correctness of output when <code>pp.funBinderTypes</code> was enabled.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17120">#17120</a>
+fixes an issue in the delaborator where local variables would not be pretty printed with <code>@</code>, even if it was needed to block implicit argument insertion (closes #15035). It also fixes an issue where when delaborating applications, it would do potentially expensive reductions to determine whether the type had any trailing implicit/outParam/autoParam arguments; while this may still be expensive, it now stops after a fixed number of delta reductions (currently this is hard coded as 50). Exceeding the threshold triggers conservatively using <code>@</code> mode to print the application.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17119">#17119</a>
+modifies the pi type delaborator to make use of <code>(x : X := v)</code> notation for optparams and autoparams, like in the signature delaborator.</p></li></ul></section><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Documentation">Documentation<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Documentation" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/16576">#16576</a>
+fixes some documentation for <code>EStateM</code>. It currently claims that <code>EstateM</code> is equivalent to <code>ExceptT ε (StateM σ)</code>. However, this is the type of monads that can't change their state on exception, but <code>EStateM ε σ</code> can.</p></li></ul></section><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Server">Server<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Server" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/17146">#17146</a>
+fixes a rare bug where the language server could crash when trying to read a truncated message from the file worker.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17136">#17136</a>
+makes the language server cancel kernel checking and other work done after the body of a definition when an edit that leaves the body unchanged, such as whitespace after the proof, produces a new version of the declaration. Before, each such edit started that work again while the work for the older versions kept running.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17135">#17135</a>
+makes the language server reuse the result of an unchanged tactic that failed, as it already does for one that succeeded. Before, each edit below a slow failing tactic, such as one that runs into the heartbeat limit, ran it again, with the runs of successive document versions queued one after another.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16962">#16962</a>
+fixes invalid JSON in <code>textDocument/completion</code> responses for completion items whose <code>newText</code> contains <code>"</code>, <code>\</code> or a control character.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/15218">#15218</a>
+adds an extensible code formatter with formatting rules for all stable syntax declared in Lean core.</p></li></ul></section><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Lake">Lake<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Lake" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/17230">#17230</a>
+makes comparator error out when <code>-d</code> or <code>-f</code> are passed as they cannot be processed by the MacOS sandbox at the moment.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17195">#17195</a>
+eliminates the repetition of logs from import analysis (e.g., from <code>requiresModuleSystem</code>) in downstream jobs.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17188">#17188</a>
+introduces support for running external comparer systems (i.e. tools that check whether statements match) to <code>lake comparator</code>. Furthermore, it runs <code>con-leche</code>'s compare system as part of <code>--paranoid</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17094">#17094</a>
+sorts the modules reads through a glob, so that the order is platform-independent (i.e., not based on the what the file system returns).</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17063">#17063</a>
+fixes a Lake performance problem with parsing large mappings files. by ensuring the cache input-to-outputs map is modified linearly.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17023">#17023</a>
+adds a <code>--max-transfers</code> option to Lake cache commands which controls the <code>--parallel-max</code> of <code>curl</code>. The default is 100, which is double <code>curl</code>'s default of 50, but importantly within the constraints of macOS's default file descriptor limit of 256.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17148">#17148</a>
+introduces additional hardening for comparator when it is executed as a privileged user. The usage instructions already warn that it is unsafe in this configuration but not everyone seems to read these.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16740">#16740</a>
+adds the option <code>--sandbox</code> and the environment variable <code>LAKE_SANDBOX=1</code>, which make every Lake command that loads the package configuration run inside the sandbox of <code>lake check</code> (<code>bwrap</code> on Linux, Seatbelt on macOS), since loading a configuration, building and running scripts all may execute code from the package and its dependencies. The home and temporary directories are hidden, only <code>.lake</code> and a Lake cache separate from the regular one are writable, the environment is reduced to an allowlist, and only dependency resolution and <code>lake update</code> have a network. <code>--inadvisably-no-sandbox</code> or <code>LAKE_INADVISABLY_NO_SANDBOX=1</code> disables the sandbox and takes precedence over both.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17007">#17007</a>
+makes <code>lake check</code> (and other users of <code>dumpEnv</code>) export all constants by default. There should be no reason to ignore names marked as internal unless explicitly advised by the caller. Furthermore, the PR also makes lean4export not export <code>DefinitionSafety.partial</code> safe declarations (not related to <code>partial def</code>) by default as they are essentially <code>DefinitionSafety.unsafe</code>-like.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16739">#16739</a>
+adds a sandbox for <code>lake check</code> and <code>lake comparator</code> on macOS, based on Seatbelt (<code>sandbox-exec</code>). Previously, the commands had a sandbox only on Linux and could be run elsewhere only with <code>--inadvisably-no-sandbox</code>.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16951">#16951</a>
+makes <code>lake cache put</code> and <code>lake cache put-staged</code> skip the artifacts that already exist in the bucket. Artifact uploads send <code>If-None-Match: *</code>. If the artifact already exists in the bucket, the bucket answers 412 (Precondition Failed) or 409 (Conflict). Lake logs this response and counts the artifact as uploaded. Artifact names are content hashes, so an existing artifact has the correct contents.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16950">#16950</a>
+lets Lake upload to the cache with temporary credentials (for example, AWS STS or Cloudflare R2 temporary credentials). Such credentials include a session token. The new environment variable <code>LAKE_CACHE_SESSION_TOKEN</code> sets this token. Lake sends the token in the <code>x-amz-security-token</code> header of each upload: the single-file upload and the batch upload. <code>curl --aws-sigv4</code> includes this header in the request signature, as temporary credentials require.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/13519">#13519</a>
+refactors <code>Lake.BuildTrace.inputs</code>  into a <code>List</code> in reverse order. Profiling indicated that significant time in a no-op build was spent copying the <code>inputs</code> array (due to its use across threads). A <code>List</code> avoids this cost.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16903">#16903</a>
+temporarily stops bundling the lean4lean and nanoda checkers with release toolchains, and <code>lake check --paranoid</code> and <code>lake comparator --paranoid</code> no longer run them. They are disabled until they have caught up with the kernel renovation (#14977); con-leche, con-ron and <code>leanchecker-paranoid</code> are still bundled and run.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16518">#16518</a>
+fixes a "missing data file for module" error that the language server reported when opening a file while the Lake artifact cache was in use. The error occurred when a dependency of the file imported another module privately and there were no suitable oleans in the build directory from a e.g. a prior non-cached build.</p></li></ul></section><section><h2 id="The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Other">Other<span class="permalink-widget inline"><a href="find/?domain=Verso.Genre.Manual.section&amp;name=The-Lean-Language-Reference--Release-Notes--Lean-4___38___0-rc1-_LPAR_2026-12-17_RPAR_--Other" title="Permalink">🔗</a></span></h2><ul><li><p><a href="https://github.com/leanprover/lean4/pull/17160">#17160</a>
+makes <code>leanchecker --from-export</code> accept declarations that use <code>Quot.lift</code>, <code>Quot.mk</code> or <code>Quot.ind</code> without referring to <code>Quot</code> itself, such as <code>theorem a_append (h : ∀ a b : Nat, a = b → a + 1 = b + 1) : Quot.lift (· + 1) h (Quot.mk Eq 4) = 5 := rfl</code>, which it rejected with "unknown constant 'Quot.lift'" depending on the declaration's name.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17141">#17141</a>
+fixes <code>#print axioms</code> under-reporting the axioms of imported declarations whose dependencies run through a cycle, such as mutual inductive types, when <code>lake collect-axioms</code> collects several declarations in one request.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17107">#17107</a>
+makes <code>leanexport</code> print large <code>Nat</code> literals in subquadratic time and without extra memory. Since #17028, a literal beyond 64 bits was printed one digit at a time while keeping a copy of the number per digit alive, so its cost grew quadratically in time and memory: a literal with a million digits exhausted 50 GB.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17104">#17104</a>
+makes the export file reader behind <code>leanchecker --from-export</code> and <code>lake check</code> read long <code>natVal</code> literals in subquadratic time. Developments that encode data as large <code>Nat</code> literals produce literals of a megabyte and more, which the reader read in time quadratic in their length; a literal with 10⁶ digits took half a minute, one with 10⁷ digits did not finish within an hour.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17084">#17084</a>
+makes <code>Lean.Level</code> fields also read inline in the kernel, just like previous <code>Lean.Expr</code> ones.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/17028">#17028</a>
+makes <code>leanexport</code> write its NDJSON lines directly as bytes from the line records, instead of building a <code>Lean.Json</code> value per line and printing it. The output is byte-identical; exporting is about 1.4–1.55× faster in wall-clock time, and exporting and then reading an export with the scanner from #16946 is about 1.8–2.1× faster than before #16946.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16946">#16946</a>
+replaces the line parsing of <code>LeanExport.parseStream</code>, the export reader behind <code>leanchecker --from-export</code>, <code>lake check --from-export</code> and <code>lake comparator</code>, with a byte scanner that is proved to accept exactly the lines that are standard JSON texts whose value the export format's schema decodes. Malformed lines that the reader used to accept or decode leniently are now rejected, error messages carry the line number, and reading an export takes about a fifth of the instructions and half the memory.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16961">#16961</a>
+makes <code>.olean</code> files independent of the directory a package is built in when a module produces linter warnings. Previously, the warnings stored for <code>lake lint</code> embedded the absolute path of the source file. <code>lake lint</code> now also reports the current location of the source file after a project is moved, instead of the location at build time.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16915">#16915</a>
+updates bundled Lean Beam with improved diagnostic handling, speculative command checks, and toolchain setup.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16894">#16894</a>
+makes <code>Kernel.Environment.replay</code> (and thus <code>leanchecker</code>) treat constants marked <code>unsafe</code> or <code>partial</code> as absent from the replayed constants. Previously they were only skipped, so a safe inductive type could list a constructor marked <code>unsafe</code> whose stored content was never compared with the constructor the kernel generates, and a recursor marked <code>unsafe</code> likewise escaped comparison. Now such a constructor is reported as missing, and such a recursor is ignored like any omitted recursor.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16737">#16737</a>
+makes loading a truncated <code>.olean</code> file fail with an error message instead of reading beyond the end of the file.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16717">#16717</a>
+makes <code>Kernel.Environment.replay</code> (and thus <code>leanchecker</code>) reject an inductive type whose <code>all</code> or <code>ctors</code> field names something other than a stored inductive type or constructor, or whose <code>all</code> field does not contain the type itself, with an error instead of a panic. It also rejects stored inductive type metadata (such as <code>numIndices</code> or <code>isRec</code>) that differs from what the kernel generates.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16677">#16677</a>
+makes <code>leanchecker</code> reject <code>.olean</code> files whose constant name table does not match the names of the stored constants. Previously, a recursor, constructor or quotient entry stored under a different key was never compared against the kernel-generated declaration.</p></li><li><p><a href="https://github.com/leanprover/lean4/pull/16623">#16623</a>
+stops a <code>module</code> from exporting constants such as <code>foo.eq_1</code> when they were realized only inside a proof, so that such proofs no longer trigger downstream rebuilds. Importing modules realize these constants again on demand.</p></li></ul></section></section><nav class="prev-next-buttons"><a class="local-button active" href="releases/#release-notes" rel="prev" title="Release Notes"><span class="arrow">←</span><span class="where">Release Notes</span></a><a class="local-button active" href="releases/v4.37.0/#release-v4___37___0" rel="next" title="Lean 4.37.0 (2026-12-14)"><span class="where">Lean 4.37.0 (2026-12-14)</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
