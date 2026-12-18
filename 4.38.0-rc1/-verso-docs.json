@@ -16021,190 +16021,237 @@
  "1139": "<code>C.a6 : Nat</code>",
  "1138": "<code>B.C.a5 : Nat</code>",
  "1137": "<code>B.a4 : Nat</code>",
- "1136": "<code>A.B.C.a3 : Nat</code>",
- "1135": "<code>A.B.a2 : Nat</code>",
- "1134": "<code>A.a1 : Nat</code>",
- "11330":
+ "11360":
  "<code>snd_eq.{u_1, u_2} {α : Type u_1} {β : Type u_2} (a : α) (b : β) : snd (a, b) = b</code>",
+ "1136": "<code>A.B.C.a3 : Nat</code>",
+ "11359":
+ "<code>snd.{u_1, u_2} {α : Type u_1} {β : Type u_2} (p : α × β) : β</code>",
+ "11358": "<code>fMono {x y : Nat} : x ≤ y → f x ≤ f y</code>",
+ "11357":
+ "<code>experimental.module</code><span class=\"sep\"></span><div class=\"docstring\"><p>no-op, deprecated</p></div>",
+ "11356": "<code>pow2 : Nat → Nat</code>",
+ "11355": "<code>f a = f b</code>",
+ "11354": "<code>∀ (x y : Nat), f x = f y → x = y</code>",
+ "11353": "<code>y : Nat</code>",
+ "11352":
+ "<code><span class=\"literal string\">\"never runs\"</span> : String</code>",
+ "11351": "<code>bumpAndUse : IO Nat</code>",
+ "11350": "<code>brkForward : IO Nat</code>",
+ "1135": "<code>A.B.a2 : Nat</code>",
+ "11349":
+ "<code><span class=\"literal string\">\"unreachable\"</span> : String</code>",
+ "11348": "<code>retForward : IO Nat</code>",
+ "11347":
+ "<div class=\"docstring\"><p><code>do← s</code> (or ASCII <code>do&lt;- s</code>) hands <code>s</code> to the enclosing wrapper as a body\nwhose control-flow effects (<code>return</code>, <code>break</code>, <code>continue</code>, <code>mut</code>-variable\nreassignment) target the surrounding <code>do</code> block, not the body's local monad.</p><p>The syntax is reminiscent of a nested action <code>(← s)</code>, but unlike a nested\naction, <code>s</code> is not run eagerly in the <code>do</code> block context before the wrapping\nfunction is called. The wrapping function decides when to run <code>s</code>, and code\nis inserted to forward <code>s</code>'s effects to the outer <code>do</code> block.</p><p>Only valid as the last argument of a function application that itself appears\nas a statement of an outer <code>do</code> block, optionally wrapped in <code>fun</code> binders.\nExamples:</p><ul><li><code>f a₁ … aₙ (do← s)</code></li><li><code>f a₁ … aₙ (fun b₁ … bₖ =&gt; do← s)</code></li></ul></div>",
+ "11346": "<code>mutForward : IO Nat</code>",
+ "11345":
+ "<code><span class=\"literal string\">\"log!\"</span> : String</code>",
+ "11344":
+ "<code>withLogging.{u_1} {m : Type → Type u_1} {α : Type} [Monad m] [MonadLiftT IO m] (act : m α) : m α</code>",
+ "11343": "<code>Nat.ne_of_gt {a b : Nat} (h : b &lt; a) : a ≠ b</code>",
+ "11342":
+ "<code><span class=\"literal string\">\"negative zero\"</span> : String</code>",
+ "11341": "<code>describe (x : Float) : String</code>",
+ "11340": "<code>nan : Float</code>",
+ "1134": "<code>A.a1 : Nat</code>",
+ "11339": "<code>x = 0#64 + 42#64</code>",
+ "11338":
+ "<code>autoTry.onEmptyProof</code><span class=\"sep\"></span><div class=\"docstring\"><p>run <code>try?</code> on empty proofs and empty subproofs and report any suggestions</p></div>",
+ "11337": "<code>constantly (n : Nat) : Nat</code>",
+ "11336":
+ "<code>Bool.eq_false_of_ne_true {b : Bool} : ¬b = true → b = false</code>",
+ "11335":
+ "<code>Lean.Kernel.Environment : Type</code><span class=\"sep\"></span><div class=\"docstring\"><p>An environment stores declarations provided by the user. The kernel\ncurrently supports different kinds of declarations such as definitions, theorems,\nand inductive families. Each has a unique identifier (i.e., <code>Name</code>), and can be\nparameterized by a sequence of universe parameters.\nA constant in Lean is just a reference to a <code>ConstantInfo</code> object. The main task of\nthe kernel is to type check these declarations and refuse type incorrect ones. The\nkernel does not allow declarations containing metavariables and/or free variables\nto be added to an environment. Environments are never destructively updated.</p><p>The environment also contains a collection of extensions. For example, the <code>simp</code> theorems\ndeclared by users are stored in an environment extension. Users can declare new extensions\nusing meta-programming.</p></div>",
+ "11334":
+ "<code>Nat.mod_eq_ite (x y : Nat) : x % y = if 0 &lt; y ∧ y ≤ x then (x - y) % y else x</code>",
+ "11333":
+ "<code>Nat.mod_eq (x y : Nat) : x % y = if 0 &lt; y ∧ y ≤ x then (x - y) % y else x</code>",
+ "11332":
+ "<code>Nat.div_eq_ite (x y : Nat) : x / y = if 0 &lt; y ∧ y ≤ x then (x - y) / y + 1 else 0</code>",
+ "11331":
+ "<code>Nat.div_eq (x y : Nat) : x / y = if 0 &lt; y ∧ y ≤ x then (x - y) / y + 1 else 0</code>",
+ "11330":
+ "<code>dite_eq_right.{u} {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t : c → α} {e : ¬c → α} : dite c t e = e hnc</code>",
  "1133":
  "<code><span class=\"literal string\">\"juice\"</span> : String</code>",
  "11329":
- "<code>snd.{u_1, u_2} {α : Type u_1} {β : Type u_2} (p : α × β) : β</code>",
- "11328": "<code>fMono {x y : Nat} : x ≤ y → f x ≤ f y</code>",
+ "<code>dite_eq_left.{u} {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t : c → α} {e : ¬c → α} : dite c t e = t hc</code>",
+ "11328":
+ "<code>ite_eq_right.{u} {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t e : α} : (if c then t else e) = e</code>",
  "11327":
- "<code>experimental.module</code><span class=\"sep\"></span><div class=\"docstring\"><p>no-op, deprecated</p></div>",
- "11326": "<code>pow2 : Nat → Nat</code>",
- "11325": "<code>f a = f b</code>",
- "11324": "<code>∀ (x y : Nat), f x = f y → x = y</code>",
- "11323": "<code>y : Nat</code>",
- "11322":
- "<code><span class=\"literal string\">\"never runs\"</span> : String</code>",
- "11321": "<code>bumpAndUse : IO Nat</code>",
- "11320": "<code>brkForward : IO Nat</code>",
+ "<code>ite_eq_left.{u} {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t e : α} : (if c then t else e) = t</code>",
+ "11326":
+ "<code>Int.toFloat (n : Int) : Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Converts an integer into the closest-possible 64-bit floating-point number, or positive or negative\ninfinite floating-point value if the range of <code>Float</code> is exceeded.</p></div>",
+ "11325":
+ "<code>Float.inf : Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>The special floating-point value <code>+Inf</code>, short for positive infinity, used as a result for\noverflowing computations like <code>1 / 0</code>.</p></div>",
+ "11324": "<code>stale : Nat</code>",
+ "11323":
+ "<code><span class=\"literal string\">\"use `fresh` instead\"</span> : String</code>",
+ "11322": "<code>fresh : Nat</code>",
+ "11321":
+ "<code><span class=\"literal string\">\"use `42` instead\"</span> : String</code>",
+ "11320":
+ "<code><span class=\"literal string\">\"oldThing\"</span> : String</code>",
  "1132":
  "<code><span class=\"literal string\">\"water\"</span> : String</code>",
- "11319":
- "<code><span class=\"literal string\">\"unreachable\"</span> : String</code>",
- "11318": "<code>retForward : IO Nat</code>",
+ "11319": "<code>Lean.Options : Type</code>",
+ "11318": "<code>readsOldOpt (o : Options) : Bool</code>",
  "11317":
- "<div class=\"docstring\"><p><code>do← s</code> (or ASCII <code>do&lt;- s</code>) hands <code>s</code> to the enclosing wrapper as a body\nwhose control-flow effects (<code>return</code>, <code>break</code>, <code>continue</code>, <code>mut</code>-variable\nreassignment) target the surrounding <code>do</code> block, not the body's local monad.</p><p>The syntax is reminiscent of a nested action <code>(← s)</code>, but unlike a nested\naction, <code>s</code> is not run eagerly in the <code>do</code> block context before the wrapping\nfunction is called. The wrapping function decides when to run <code>s</code>, and code\nis inserted to forward <code>s</code>'s effects to the outer <code>do</code> block.</p><p>Only valid as the last argument of a function application that itself appears\nas a statement of an outer <code>do</code> block, optionally wrapped in <code>fun</code> binders.\nExamples:</p><ul><li><code>f a₁ … aₙ (do← s)</code></li><li><code>f a₁ … aₙ (fun b₁ … bₖ =&gt; do← s)</code></li></ul></div>",
- "11316": "<code>mutForward : IO Nat</code>",
+ "<code><span class=\"literal string\">\"an old option\"</span> : String</code>",
+ "11316": "<code>demo.oldOpt : Lean.Option Bool</code>",
  "11315":
- "<code><span class=\"literal string\">\"log!\"</span> : String</code>",
+ "<code><span class=\"literal string\">\"2026-08-21\"</span> : String</code>",
  "11314":
- "<code>withLogging.{u_1} {m : Type → Type u_1} {α : Type} [Monad m] [MonadLiftT IO m] (act : m α) : m α</code>",
- "11313": "<code>Nat.ne_of_gt {a b : Nat} (h : b &lt; a) : a ≠ b</code>",
- "11312":
- "<code><span class=\"literal string\">\"negative zero\"</span> : String</code>",
- "11311": "<code>describe (x : Float) : String</code>",
- "11310": "<code>nan : Float</code>",
+ "<code><span class=\"literal string\">\"use `demo.newOpt` instead\"</span> : String</code>",
+ "11313":
+ "<div class=\"docstring\"><p><code>types [T₁, ..., Tₙ]</code> restricts the structure and enum inductive analysis of the <code>bv_decide</code> family\nof tactics to <code>T₁, ..., Tₙ</code>. Every other structure or enum inductive is treated as an opaque\nvariable, even if the analysis would usually pick it up. This is useful to keep preprocessing\ntractable on goals that mention many types of which only a few matter for the proof.</p></div>",
+ "11312": "<code>Color</code>",
+ "11311": "<code>Pair</code>",
+ "11310": "<code>Pair.y (self : Pair) : BitVec 8</code>",
  "1131": "<code>ColdDrink.toString : ColdDrink → String</code>",
- "11309": "<code>x = 0#64 + 42#64</code>",
- "11308":
- "<code>autoTry.onEmptyProof</code><span class=\"sep\"></span><div class=\"docstring\"><p>run <code>try?</code> on empty proofs and empty subproofs and report any suggestions</p></div>",
- "11307": "<code>constantly (n : Nat) : Nat</code>",
+ "11309": "<code>Pair.x (self : Pair) : BitVec 8</code>",
+ "11308": "<code>Pair : Type</code>",
+ "11307": "<code>Color.blue : Color</code>",
  "11306":
- "<code>Bool.eq_false_of_ne_true {b : Bool} : ¬b = true → b = false</code>",
- "11305":
- "<code>Lean.Kernel.Environment : Type</code><span class=\"sep\"></span><div class=\"docstring\"><p>An environment stores declarations provided by the user. The kernel\ncurrently supports different kinds of declarations such as definitions, theorems,\nand inductive families. Each has a unique identifier (i.e., <code>Name</code>), and can be\nparameterized by a sequence of universe parameters.\nA constant in Lean is just a reference to a <code>ConstantInfo</code> object. The main task of\nthe kernel is to type check these declarations and refuse type incorrect ones. The\nkernel does not allow declarations containing metavariables and/or free variables\nto be added to an environment. Environments are never destructively updated.</p><p>The environment also contains a collection of extensions. For example, the <code>simp</code> theorems\ndeclared by users are stored in an environment extension. Users can declare new extensions\nusing meta-programming.</p></div>",
+ "<code>Vector.map.{u_1, u_2} {α : Type u_1} {β : Type u_2} {n : Nat} (f : α → β) (xs : Vector α n) : Vector β n</code><span class=\"sep\"></span><div class=\"docstring\"><p>Maps elements of a vector using the function <code>f</code>.</p></div>",
+ "11305": "<code>Fin 1000000007</code>",
  "11304":
- "<code>Nat.mod_eq_ite (x y : Nat) : x % y = if 0 &lt; y ∧ y ≤ x then (x - y) % y else x</code>",
- "11303":
- "<code>Nat.mod_eq (x y : Nat) : x % y = if 0 &lt; y ∧ y ≤ x then (x - y) % y else x</code>",
+ "<code>Nat.powMod (b e m : Nat) : Nat</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes <code>b ^ e % m</code> by square-and-multiply, reducing modulo <code>m</code> at each step so\nthat no intermediate value exceeds the square of the larger of <code>b</code> and <code>m</code>.</p><p>Because <code>Nat.mod</code> satisfies <code>n % 0 = n</code>, <code>powMod b e 0</code> is <code>b ^ e</code>. That case is\nthe exception to the bound above: there the intermediates are as large as the\nresult.</p><p><code>powMod</code> is not definitionally equal to <code>b ^ e % m</code>. Concrete exponents reduce in\n<code>O(log e)</code> steps under <code>decide</code>, which <code>b ^ e % m</code> could not, and <code>simp</code> evaluates\nclosed terms with the <code>Nat.reducePowMod</code> simproc. For symbolic reasoning, rewrite\nwith <code>powMod_def</code>, which is deliberately not <code>@[simp]</code>: it would turn a cheap\n<code>powMod</code> goal into an intractable <code>b ^ e % m</code> one.</p><p>Examples:</p><ul><li><code>powMod 3 4 5 = 1</code></li><li><code>powMod 2 10 1000 = 24</code></li><li><code>powMod 3 4 0 = 81</code></li></ul></div>",
+ "11303": "<code>plusOne (n : Nat) : Nat</code>",
  "11302":
- "<code>Nat.div_eq_ite (x y : Nat) : x / y = if 0 &lt; y ∧ y ≤ x then (x - y) / y + 1 else 0</code>",
+ "<code><span class=\"literal string\">\"2026-10-01\"</span> : String</code>",
  "11301":
- "<code>Nat.div_eq (x y : Nat) : x / y = if 0 &lt; y ∧ y ≤ x then (x - y) / y + 1 else 0</code>",
- "11300":
- "<code>dite_eq_right.{u} {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t : c → α} {e : ¬c → α} : dite c t e = e hnc</code>",
+ "<div class=\"docstring\"><p>The attribute <code>@[deprecated]</code> on a declaration indicates that the declaration\nis discouraged for use in new code, and/or should be migrated away from in\nexisting code. It may be removed in a future version of the library.</p><ul><li><code>@[deprecated myBetterDef]</code> means that <code>myBetterDef</code> is the suggested replacement.</li><li><code>@[deprecated myBetterDef \"use myBetterDef instead\"]</code> allows customizing the deprecation message.</li><li><code>@[deprecated myBetterDef +typeChanged]</code> indicates that the replacement intentionally has a\ndifferent type. <code>(typeChanged := true)</code> is an equivalent syntax.</li><li><code>@[deprecated (since := \"2024-04-21\")]</code> records when the deprecation was first applied.</li></ul><p>On a command that declares syntax, such as <code>syntax</code>, <code>macro</code>, <code>elab</code> or <code>notation</code>, the attribute\ndeprecates the syntax, like <code>deprecated_syntax</code>. It cannot name a replacement declaration there;\nuse <code>deprecated_syntax</code> to provide a replacement syntax.</p></div>",
+ "11300": "<code>addOne (n : Nat) : Int</code>",
  "1130": "<code>HotDrink.toString : HotDrink → String</code>",
  "113":
  "<div class=\"docstring\"><p><code>#reduce &lt;expression&gt;</code> reduces the expression <code>&lt;expression&gt;</code> to its normal form. This\ninvolves applying reduction rules until no further reduction is possible.</p><p>By default, proofs and types within the expression are not reduced. Use modifiers\n<code>(proofs := true)</code>  and <code>(types := true)</code> to reduce them.\nRecall that propositions are types in Lean.</p><p><strong>Warning:</strong> This can be a computationally expensive operation,\nespecially for complex expressions.</p><p>Consider using <code>#eval &lt;expression&gt;</code> for simple evaluation/execution\nof expressions.</p></div>",
- "11299":
- "<code>dite_eq_left.{u} {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t : c → α} {e : ¬c → α} : dite c t e = t hc</code>",
+ "11299": "<code>(n : Nat) → @n n → @n n.succ</code>",
  "11298":
- "<code>ite_eq_right.{u} {c : Prop} {h : Decidable c} (hnc : ¬c) {α : Sort u} {t e : α} : (if c then t else e) = e</code>",
+ "<div class=\"docstring\"><p><code>recall?</code> suggests a <code>recall</code> statement for a previous declaration.</p></div>",
  "11297":
- "<code>ite_eq_left.{u} {c : Prop} {h : Decidable c} (hc : c) {α : Sort u} {t e : α} : (if c then t else e) = t</code>",
- "11296":
- "<code>Int.toFloat (n : Int) : Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Converts an integer into the closest-possible 64-bit floating-point number, or positive or negative\ninfinite floating-point value if the range of <code>Float</code> is exceeded.</p></div>",
+ "<div class=\"docstring\"><p><code>recall</code> restates a previous declaration for illustrative purposes and checks that its type and\noptional value are definitionally equal to the original declaration.</p></div>",
+ "11296": "<code>Bool.Reflects decide p</code>",
  "11295":
- "<code>Float.inf : Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>The special floating-point value <code>+Inf</code>, short for positive infinity, used as a result for\noverflowing computations like <code>1 / 0</code>.</p></div>",
- "11294": "<code>stale : Nat</code>",
- "11293":
- "<code><span class=\"literal string\">\"use `fresh` instead\"</span> : String</code>",
- "11292": "<code>fresh : Nat</code>",
- "11291":
- "<code><span class=\"literal string\">\"use `42` instead\"</span> : String</code>",
- "11290":
- "<div class=\"docstring\"><p>Mark a syntax kind as deprecated. When this syntax is elaborated, a warning will be emitted.</p><pre><code>deprecated_syntax Lean.Parser.Term.let_fun \"use `have` instead\" (since := \"2026-03-18\")\n</code></pre><p>Syntax can also be deprecated where it is declared, using <code>@[deprecated \"...\" (since := \"...\")]</code>\non the <code>syntax</code>, <code>macro</code>, <code>elab</code> or <code>notation</code> command that declares it.</p><p>The deprecation can be followed by <code>macro_rules</code>-style alternatives that rewrite the deprecated\nsyntax into its replacement. When the user writes syntax matched by one of the alternatives, the\nwarning offers the result as a \"Try this\" suggestion. Only the first alternative whose pattern\nmatches is run; if it throws an exception (such as <code>Macro.throwUnsupported</code>), there is no\nsuggestion.</p><pre><code>deprecated_syntax Lean.Parser.Tactic.rwaAtLegacyLocation\n  \"use `rw [...] at ... &lt;;&gt; assumption` instead\" (since := \"2026-08-27\")\n  | `(tactic| rwa $rws:rwRuleSeq $loc:location) =&gt;\n    `(tactic| rw $rws:rwRuleSeq $loc:location &lt;;&gt; assumption)\n</code></pre><p>As with <code>macro_rules</code>, the patterns are syntax quotations of the deprecated syntax kind and the\nright-hand sides run in <code>MacroM</code>. Alternatively, a single alternative with an identifier pattern,\nsuch as <code>| stx =&gt; f stx</code> for some <code>f : Macro</code>, receives every use of the deprecated syntax. In a\nmodule, the function <code>f</code> should be marked as <code>meta</code>. A single alternative with the pattern <code>_</code>, such\nas <code>| _ =&gt; `(tactic| trivial)</code>, also receives every use, which is convenient for syntax without\narguments.</p><p>The result is printed as source text, so it should be syntax that can be kept in the source. There\nare some simple heuristics to ensure that the replacement parses correctly, but in more complex\ncases the result will need to be adjusted manually.</p><p>Suggestions are only offered for deprecated syntax written by the user, not for deprecated syntax\nproduced by a macro, and only if the syntax kind belongs to a single syntax category. A later\n<code>deprecated_syntax</code> command for the same syntax kind replaces the earlier one, including its\nalternatives.</p></div>",
+ "<code>Decidable.reflects_decide (p : Prop) [self : Decidable p] : (decide p).Reflects p</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>decide p</code> reflects <code>p</code>, i.e. <code>decide p</code> is equivalent to <code>p</code>. Reduces to a proof of <code>p</code> or <code>¬p</code>\ndepending on the value of <code>decide p</code>.</p></div>",
+ "11294": "<code>x.toNat &lt; 10</code>",
+ "11293": "<code>x.toNat &lt; 100</code>",
+ "11292": "<code>double n ≤ 10</code>",
+ "11291": "<code>double_def (n : Nat) : double n = 2 * n</code>",
+ "11290": "<code>double (n : Nat) : Nat</code>",
  "1129": "<code>ColdDrink.juice : ColdDrink</code>",
  "11289":
- "<code><span class=\"literal string\">\"oldThing\"</span> : String</code>",
- "11288": "<code>Lean.Options : Type</code>",
- "11287": "<code>readsOldOpt (o : Options) : Bool</code>",
+ "<code><span class=\"literal string\">\"hi�!\"</span> : String</code>",
+ "11288":
+ "<code>String.fromUTF8Lossy (b : ByteArray) : String</code><span class=\"sep\"></span><div class=\"docstring\"><p>Decodes a sequence of characters from their UTF-8 representation, replacing invalid byte\nsequences with <code>�</code> (<code>U+FFFD</code>, the Unicode replacement character). Whenever decoding fails at some\nbyte, that byte and all immediately following continuation bytes are replaced by a single <code>�</code>.</p><p>Examples:</p><ul><li><code>String.fromUTF8Lossy [0x4C, 0xE2, 0x88, 0x83, 0x4E].toByteArray = \"L∃N\"</code></li><li><code>String.fromUTF8Lossy [0x61, 0xFF, 0x62].toByteArray = \"a�b\"</code>, since <code>0xFF</code> never occurs in\nUTF-8.</li><li><code>String.fromUTF8Lossy [0x61, 0xE2, 0x88, 0x62].toByteArray = \"a�b\"</code>, since the three-byte\nsequence starting with <code>0xE2</code> is truncated.</li><li><code>String.fromUTF8Lossy [0x61, 0xED, 0xA0, 0x80, 0x62].toByteArray = \"a�b\"</code>, since\n<code>0xED 0xA0 0x80</code> would encode the surrogate code point <code>U+D800</code>, which is not a valid <code>Char</code>.</li><li><code>String.fromUTF8Lossy [0x61, 0x80, 0x80, 0x80, 0x62].toByteArray = \"a�b\"</code>, since a run of\nstray continuation bytes is replaced by a single <code>�</code>.</li><li><code>String.fromUTF8Lossy [0xFF, 0xFF].toByteArray = \"��\"</code></li></ul></div>",
+ "11287": "<code>notANumber : Float</code>",
  "11286":
- "<code><span class=\"literal string\">\"an old option\"</span> : String</code>",
- "11285": "<code>demo.oldOpt : Lean.Option Bool</code>",
+ "<code>Float.maximumNumber : Float → Float → Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the IEEE-754-2019 <code>maximumNumber</code> operation of two floats.</p><p>If one of the operands is <code>NaN</code> and the other is a number, then this\noperation will return that number.</p><p>See also <code>Float.maximum</code> for the variant that always propagates <code>NaN</code>.</p><p>This function has a logical model in terms of <code>Float.Model</code>. It is implemented in compiled code\nby a compiler intrinsic if available.</p></div>",
+ "11285":
+ "<code>Float.maximum : Float → Float → Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the IEEE-754-2019 <code>maximum</code> operation of two floats.</p><p>This operation returns <code>NaN</code> if one of the operands is <code>NaN</code>, and\nconsiders <code>-0</code> to be smaller than <code>+0</code>.</p><p>See also <code>Float.maximumNumber</code> for the variant that returns finite numbers\nover <code>NaN</code>.</p><p>This function has a logical model in terms of <code>Float.Model</code>. It is implemented in compiled code\nby a compiler intrinsic if available.</p></div>",
  "11284":
- "<code><span class=\"literal string\">\"2026-08-21\"</span> : String</code>",
+ "<code>Float.minimumNumber : Float → Float → Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the IEEE-754-2019 <code>minimumNumber</code> operation of two floats.</p><p>If one of the operands is <code>NaN</code> and the other is a number, then this\noperation will return that number.</p><p>See also <code>Float.minimum</code> for the variant that always propagates <code>NaN</code>.</p><p>This function has a logical model in terms of <code>Float.Model</code>. It is implemented in compiled code\nby a compiler intrinsic if available.</p></div>",
  "11283":
- "<code><span class=\"literal string\">\"use `demo.newOpt` instead\"</span> : String</code>",
+ "<code>Float.minimum : Float → Float → Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the IEEE-754-2019 <code>minimum</code> operation of two floats.</p><p>This operation returns <code>NaN</code> if one of the operands is <code>NaN</code>, and\nconsiders <code>-0</code> to be smaller than <code>+0</code>.</p><p>See also <code>Float.minimumNumber</code> for the variant that returns finite numbers\nover <code>NaN</code>.</p><p>This function has a logical model in terms of <code>Float.Model</code>. It is implemented in compiled code\nby a compiler intrinsic if available.</p></div>",
  "11282":
- "<div class=\"docstring\"><p><code>types [T₁, ..., Tₙ]</code> restricts the structure and enum inductive analysis of the <code>bv_decide</code> family\nof tactics to <code>T₁, ..., Tₙ</code>. Every other structure or enum inductive is treated as an opaque\nvariable, even if the analysis would usually pick it up. This is useful to keep preprocessing\ntractable on goals that mention many types of which only a few matter for the proof.</p></div>",
- "11281": "<code>Color</code>",
- "11280": "<code>Pair</code>",
+ "<code>Lean.Html.render (h : Lean.Html) : String</code><span class=\"sep\"></span><div class=\"docstring\"><p>Renders into a string to be consumed by browsers.\nThe input's structure is respected as much as possible:</p><ul><li><p>No whitespace is added or removed.</p></li><li><p>Tag names are not escaped.</p></li></ul><p>The output uses <a href=\"https://html.spec.whatwg.org/dev/syntax.html\">HTML5 syntax</a>.\nIt is not compatible with <a href=\"https://html.spec.whatwg.org/dev/xhtml.html\">XML syntax for HTML</a>.</p><h1>Details of the output syntax</h1><p>We make the following XML-compatible choices:</p><ul><li><p>Void elements with <code>isEmpty</code> children are rendered as self-closing tags.</p><ul><li>Void elements with non-<code>isEmpty</code> children are rendered like normal elements.\nSuch elements are forbidden by the HTML spec.</li></ul></li><li><p>Attribute values are always double-quoted.</p></li></ul><p>And the following incompatible choices:</p><ul><li>Attributes with empty values are <a href=\"https://www.w3.org/TR/xhtml1/#h-4.5\">minimized</a>.</li></ul></div>",
+ "11281":
+ "<code><span class=\"literal string\">\"&lt;proofs&gt;\"</span> : String</code>",
+ "11280": "<code><span class=\"literal string\">\"fp\"</span> : String</code>",
  "1128": "<code>ColdDrink.water : ColdDrink</code>",
- "11279": "<code>Pair.y (self : Pair) : BitVec 8</code>",
- "11278": "<code>Pair.x (self : Pair) : BitVec 8</code>",
- "11277": "<code>Pair : Type</code>",
- "11276": "<code>Color.blue : Color</code>",
- "11275":
- "<code>Vector.map.{u_1, u_2} {α : Type u_1} {β : Type u_2} {n : Nat} (f : α → β) (xs : Vector α n) : Vector β n</code><span class=\"sep\"></span><div class=\"docstring\"><p>Maps elements of a vector using the function <code>f</code>.</p></div>",
- "11274": "<code>Fin 1000000007</code>",
- "11273":
- "<code>Nat.powMod (b e m : Nat) : Nat</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes <code>b ^ e % m</code> by square-and-multiply, reducing modulo <code>m</code> at each step so\nthat no intermediate value exceeds the square of the larger of <code>b</code> and <code>m</code>.</p><p>Because <code>Nat.mod</code> satisfies <code>n % 0 = n</code>, <code>powMod b e 0</code> is <code>b ^ e</code>. That case is\nthe exception to the bound above: there the intermediates are as large as the\nresult.</p><p><code>powMod</code> is not definitionally equal to <code>b ^ e % m</code>. Concrete exponents reduce in\n<code>O(log e)</code> steps under <code>decide</code>, which <code>b ^ e % m</code> could not, and <code>simp</code> evaluates\nclosed terms with the <code>Nat.reducePowMod</code> simproc. For symbolic reasoning, rewrite\nwith <code>powMod_def</code>, which is deliberately not <code>@[simp]</code>: it would turn a cheap\n<code>powMod</code> goal into an intractable <code>b ^ e % m</code> one.</p><p>Examples:</p><ul><li><code>powMod 3 4 5 = 1</code></li><li><code>powMod 2 10 1000 = 24</code></li><li><code>powMod 3 4 0 = 81</code></li></ul></div>",
- "11272": "<code>plusOne (n : Nat) : Nat</code>",
- "11271":
- "<code><span class=\"literal string\">\"2026-10-01\"</span> : String</code>",
- "11270":
- "<div class=\"docstring\"><p>The attribute <code>@[deprecated]</code> on a declaration indicates that the declaration\nis discouraged for use in new code, and/or should be migrated away from in\nexisting code. It may be removed in a future version of the library.</p><ul><li><code>@[deprecated myBetterDef]</code> means that <code>myBetterDef</code> is the suggested replacement.</li><li><code>@[deprecated myBetterDef \"use myBetterDef instead\"]</code> allows customizing the deprecation message.</li><li><code>@[deprecated myBetterDef +typeChanged]</code> indicates that the replacement intentionally has a\ndifferent type. <code>(typeChanged := true)</code> is an equivalent syntax.</li><li><code>@[deprecated (since := \"2024-04-21\")]</code> records when the deprecation was first applied.</li></ul><p>On a command that declares syntax, such as <code>syntax</code>, <code>macro</code>, <code>elab</code> or <code>notation</code>, the attribute\ndeprecates the syntax, like <code>deprecated_syntax</code>. It cannot name a replacement declaration there;\nuse <code>deprecated_syntax</code> to provide a replacement syntax.</p></div>",
+ "11279":
+ "<code><span class=\"literal string\">\"Lean &amp; friends\"</span> : String</code>",
+ "11278": "<code>card (title : String) (tags : List String) : Lean.Html</code>",
+ "11277":
+ "<code><span class=\"literal string\">\"&lt;div class=\\\"card\\\"&gt;&lt;h2&gt;Lean &amp;amp; friends&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;fp&lt;/li&gt;&lt;li&gt;&amp;lt;proofs&amp;gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;\"</span> : String</code>",
+ "11276":
+ "<code><span class=\"literal string\">\"card\"</span> : String</code>",
+ "11275": "<code>card (title : String) (tags : List String) : Html</code>",
+ "11274": "<code>List RoseTree</code>",
+ "11273": "<code>RoseTree</code>",
+ "11272": "<code>RoseTree.contains (t : RoseTree) (k : Nat) : Bool</code>",
+ "11271": "<code>RoseTree.node : Nat → List RoseTree → RoseTree</code>",
+ "11270": "<code>RoseTree : Type</code>",
  "1127": "<code>ColdDrink : Type</code>",
- "11269": "<code>addOne (n : Nat) : Int</code>",
- "11268": "<code>(n : Nat) → @n n → @n n.succ</code>",
+ "11269": "<code>score_a : score 'a' = 1</code>",
+ "11268": "<code>score : Char → Nat</code>",
  "11267":
- "<div class=\"docstring\"><p><code>recall?</code> suggests a <code>recall</code> statement for a previous declaration.</p></div>",
- "11266":
- "<div class=\"docstring\"><p><code>recall</code> restates a previous declaration for illustrative purposes and checks that its type and\noptional value are definitionally equal to the original declaration.</p></div>",
- "11265": "<code>Bool.Reflects decide p</code>",
- "11264":
- "<code>Decidable.reflects_decide (p : Prop) [self : Decidable p] : (decide p).Reflects p</code><span class=\"sep\"></span><div class=\"docstring\"><p><code>decide p</code> reflects <code>p</code>, i.e. <code>decide p</code> is equivalent to <code>p</code>. Reduces to a proof of <code>p</code> or <code>¬p</code>\ndepending on the value of <code>decide p</code>.</p></div>",
- "11263": "<code>x.toNat &lt; 10</code>",
- "11262": "<code>x.toNat &lt; 100</code>",
- "11261": "<code>double n ≤ 10</code>",
- "11260": "<code>double_def (n : Nat) : double n = 2 * n</code>",
+ "<code>Lean.Elab.Tactic.BVDecide.BVDecideConfig.uf (self : Lean.Elab.Tactic.BVDecide.BVDecideConfig) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>Enable support for uninterpreted functions over <code>BitVec</code> and <code>Bool</code> by counterexample-guided\nabstraction refinement.</p></div>",
+ "11266": "<code>y &amp;&amp;&amp; x = y</code>",
+ "11265": "<code>x &amp;&amp;&amp; y = x</code>",
+ "11264": "<code>BitVec 8 → BitVec 8</code>",
+ "11263":
+ "<code><span class=\"literal string\">\"full\"</span> : String</code>",
+ "11262":
+ "<div class=\"docstring\"><p>The <code>requires P</code> precondition clause of a <code>def</code> contract. The form <code>requires s =&gt; P s</code> binds the\narguments of the assertion itself, such as the state of a state monad.</p></div>",
+ "11261":
+ "<div class=\"docstring\"><p>The <code>given xs</code> clause of a <code>def</code> contract. It binds logical variables and scopes them over the\n<code>requires</code> and <code>ensures</code> clauses. A logical variable belongs to the specification alone.</p></div>",
+ "11260":
+ "<code>push (x : Nat) : ExceptT String (StateM (List Nat)) Unit</code>",
  "1126":
  "<code><span class=\"literal string\">\"cocoa\"</span> : String</code>",
- "11259": "<code>double (n : Nat) : Nat</code>",
+ "11259":
+ "<code>safeDiv.spec (a b : Nat) : ⦃ ⊤ ⦄ safeDiv a b ⦃ fun r =&gt; r = a / b; fun e =&gt; e = \"division by zero\" ∧ b = 0 ⦄</code>",
  "11258":
- "<code><span class=\"literal string\">\"hi�!\"</span> : String</code>",
+ "<code><span class=\"literal string\">\"division by zero\"</span> : String</code>",
  "11257":
- "<code>String.fromUTF8Lossy (b : ByteArray) : String</code><span class=\"sep\"></span><div class=\"docstring\"><p>Decodes a sequence of characters from their UTF-8 representation, replacing invalid byte\nsequences with <code>�</code> (<code>U+FFFD</code>, the Unicode replacement character). Whenever decoding fails at some\nbyte, that byte and all immediately following continuation bytes are replaced by a single <code>�</code>.</p><p>Examples:</p><ul><li><code>String.fromUTF8Lossy [0x4C, 0xE2, 0x88, 0x83, 0x4E].toByteArray = \"L∃N\"</code></li><li><code>String.fromUTF8Lossy [0x61, 0xFF, 0x62].toByteArray = \"a�b\"</code>, since <code>0xFF</code> never occurs in\nUTF-8.</li><li><code>String.fromUTF8Lossy [0x61, 0xE2, 0x88, 0x62].toByteArray = \"a�b\"</code>, since the three-byte\nsequence starting with <code>0xE2</code> is truncated.</li><li><code>String.fromUTF8Lossy [0x61, 0xED, 0xA0, 0x80, 0x62].toByteArray = \"a�b\"</code>, since\n<code>0xED 0xA0 0x80</code> would encode the surrogate code point <code>U+D800</code>, which is not a valid <code>Char</code>.</li><li><code>String.fromUTF8Lossy [0x61, 0x80, 0x80, 0x80, 0x62].toByteArray = \"a�b\"</code>, since a run of\nstray continuation bytes is replaced by a single <code>�</code>.</li><li><code>String.fromUTF8Lossy [0xFF, 0xFF].toByteArray = \"��\"</code></li></ul></div>",
- "11256": "<code>notANumber : Float</code>",
- "11255":
- "<code>Float.maximumNumber : Float → Float → Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the IEEE-754-2019 <code>maximumNumber</code> operation of two floats.</p><p>If one of the operands is <code>NaN</code> and the other is a number, then this\noperation will return that number.</p><p>See also <code>Float.maximum</code> for the variant that always propagates <code>NaN</code>.</p><p>This function has a logical model in terms of <code>Float.Model</code>. It is implemented in compiled code\nby a compiler intrinsic if available.</p></div>",
+ "<div class=\"docstring\"><p>The <code>throws e =&gt; R</code> exception clause of a <code>def</code> contract, binding the raised exception <code>e</code>.\nAn ascription <code>throws (e : ε) =&gt; R</code> selects the exception layer of type <code>ε</code>.</p></div>",
+ "11256":
+ "<div class=\"docstring\"><p>The <code>ensures b =&gt; Q</code> postcondition clause of a <code>def</code> contract, binding the result <code>b</code>.</p></div>",
+ "11255": "<code>safeDiv (a b : Nat) : Except String Nat</code>",
  "11254":
- "<code>Float.maximum : Float → Float → Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the IEEE-754-2019 <code>maximum</code> operation of two floats.</p><p>This operation returns <code>NaN</code> if one of the operands is <code>NaN</code>, and\nconsiders <code>-0</code> to be smaller than <code>+0</code>.</p><p>See also <code>Float.maximumNumber</code> for the variant that returns finite numbers\nover <code>NaN</code>.</p><p>This function has a logical model in terms of <code>Float.Model</code>. It is implemented in compiled code\nby a compiler intrinsic if available.</p></div>",
+ "<code>Acc.rec.{u} {α : Sort u} {r : α → α → Prop} {motive : (a : α) → Acc r a → Prop}\n  (intro : ∀ (x : α) (h : ∀ (y : α), r y x → Acc r y), (∀ (y : α) (a : r y x), motive y ⋯) → motive x ⋯) {a✝ : α}\n  (t : Acc r a✝) : motive a✝ t</code>",
  "11253":
- "<code>Float.minimumNumber : Float → Float → Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the IEEE-754-2019 <code>minimumNumber</code> operation of two floats.</p><p>If one of the operands is <code>NaN</code> and the other is a number, then this\noperation will return that number.</p><p>See also <code>Float.minimum</code> for the variant that always propagates <code>NaN</code>.</p><p>This function has a logical model in terms of <code>Float.Model</code>. It is implemented in compiled code\nby a compiler intrinsic if available.</p></div>",
+ "<code>Acc.rec'.{v', u'} {α : Sort u'} {r : α → α → Prop} {motive : (a : α) → Acc r a → Sort v'}\n  (intro : (x : α) → (h : ∀ (y : α), r y x → Acc r y) → ((y : α) → (hy : r y x) → motive y ⋯) → motive x ⋯) {a : α}\n  (t : Acc r a) : motive a t</code><span class=\"sep\"></span><div class=\"docstring\"><p>A replacement for <code>Acc.rec</code> at motives that are not propositions.</p><p><code>Acc.rec</code> only eliminates into <code>Prop</code>, so that the kernel never has to reduce a proof.\n<code>Acc.rec'</code> has the signature <code>Acc.rec</code> would have with large elimination — any motive in\n<code>Sort v</code>, including one that mentions the accessibility proof — but obtains its result from\n<code>Classical.choice</code> rather than by recursion, and is <code>@[irreducible]</code>. Compiled code is unaffected:\nthe <code>@[csimp]</code> lemma <code>Acc.rec'_eq_recC</code> rewrites it to a directly recursive implementation.</p><p>What such a move costs is the iota rule: <code>Acc.rec' intro (Acc.intro x h)</code> is only propositionally\nequal to <code>intro x h …</code>, via <code>Acc.rec'_intro</code>. To port code that uses <code>Acc.rec</code> at a non-<code>Prop</code>\nmotive:</p><ul><li>rewrite <code>Acc.rec</code>, <code>Acc.recOn</code>, <code>Acc.ndrec</code> and <code>Acc.ndrecOn</code> to <code>Acc.rec'</code>, <code>Acc.recOn'</code>,\n<code>Acc.ndrec'</code> and <code>Acc.ndrecOn'</code>, and <code>induction h with | intro ..</code> to\n<code>induction h using Acc.rec' with | intro ..</code>;</li><li>prove unfolding equations with <code>Acc.rec'_eq</code> where <code>rfl</code> used to work. Since <code>rw</code> matches on\nthe head symbol, <code>Acc.recOn'</code> and friends have to be unfolded first, as in\n<code>rw [myDef, Acc.recOn', Acc.rec'_eq]</code>.</li></ul></div>",
  "11252":
- "<code>Float.minimum : Float → Float → Float</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the IEEE-754-2019 <code>minimum</code> operation of two floats.</p><p>This operation returns <code>NaN</code> if one of the operands is <code>NaN</code>, and\nconsiders <code>-0</code> to be smaller than <code>+0</code>.</p><p>See also <code>Float.minimumNumber</code> for the variant that returns finite numbers\nover <code>NaN</code>.</p><p>This function has a logical model in terms of <code>Float.Model</code>. It is implemented in compiled code\nby a compiler intrinsic if available.</p></div>",
+ "<code>Nat.trailingZeros (n : Nat) : Nat</code><span class=\"sep\"></span><div class=\"docstring\"><p>The number of zero bits below the least significant set bit of <code>n</code>, or zero if <code>n = 0</code>.</p><p>See <code>Nat.trailingZeros_def</code> for a simple recursive characterization.</p><p>The kernel skips zero 64-bit blocks, then counts bits in the first nonzero block.\nAt runtime this scans the low machine words without allocating or dividing the input.</p></div>",
  "11251":
- "<code>Lean.Html.render (h : Lean.Html) : String</code><span class=\"sep\"></span><div class=\"docstring\"><p>Renders into a string to be consumed by browsers.\nThe input's structure is respected as much as possible:</p><ul><li><p>No whitespace is added or removed.</p></li><li><p>Tag names are not escaped.</p></li></ul><p>The output uses <a href=\"https://html.spec.whatwg.org/dev/syntax.html\">HTML5 syntax</a>.\nIt is not compatible with <a href=\"https://html.spec.whatwg.org/dev/xhtml.html\">XML syntax for HTML</a>.</p><h1>Details of the output syntax</h1><p>We make the following XML-compatible choices:</p><ul><li><p>Void elements with <code>isEmpty</code> children are rendered as self-closing tags.</p><ul><li>Void elements with non-<code>isEmpty</code> children are rendered like normal elements.\nSuch elements are forbidden by the HTML spec.</li></ul></li><li><p>Attribute values are always double-quoted.</p></li></ul><p>And the following incompatible choices:</p><ul><li>Attributes with empty values are <a href=\"https://www.w3.org/TR/xhtml1/#h-4.5\">minimized</a>.</li></ul></div>",
+ "<code>UInt64.invMod? (a modulus : UInt64) : Option UInt64</code><span class=\"sep\"></span><div class=\"docstring\"><p>Returns the multiplicative inverse of <code>a</code> modulo <code>modulus</code>, or <code>none</code> if the inverse does not\nexist. When <code>modulus</code> is <code>0</code>, the result is <code>none</code>. For a nonzero modulus, an inverse exists exactly\nwhen <code>a</code> and <code>modulus</code> are coprime.</p></div>",
  "11250":
- "<code><span class=\"literal string\">\"&lt;proofs&gt;\"</span> : String</code>",
+ "<code>UInt64.powMod (base : UInt64) (exponent : Nat) (modulus : UInt64) : UInt64</code><span class=\"sep\"></span><div class=\"docstring\"><p>Raises a 64-bit unsigned integer to a natural-number power modulo <code>modulus</code>. When <code>modulus</code> is <code>0</code>,\nthe result is the wrapped power.</p></div>",
  "1125": "<code><span class=\"literal string\">\"tea\"</span> : String</code>",
- "11249": "<code><span class=\"literal string\">\"fp\"</span> : String</code>",
+ "11249":
+ "<code>UInt64.mulMod (a b modulus : UInt64) : UInt64</code><span class=\"sep\"></span><div class=\"docstring\"><p>Multiplies two 64-bit unsigned integers and reduces the result modulo <code>modulus</code> without losing the\nhigh half of the product. When <code>modulus</code> is <code>0</code>, the result is the wrapped product.</p><p>This function is overridden at runtime with an efficient implementation.</p></div>",
  "11248":
- "<code><span class=\"literal string\">\"Lean &amp; friends\"</span> : String</code>",
- "11247": "<code>card (title : String) (tags : List String) : Lean.Html</code>",
+ "<code>Nat.extendedGcd (a b : Nat) : Nat.ExtendedGcdResult</code><span class=\"sep\"></span><div class=\"docstring\"><p>Computes the greatest common divisor of <code>a</code> and <code>b</code> together with signed Bézout coefficients in\none pass of the extended Euclidean algorithm. The result <code>r</code> satisfies <code>r.gcd = Nat.gcd a b</code> and\n<code>(r.gcd : Int) = a * r.coeffA + b * r.coeffB</code>.</p><p>For a zero first input, the result is <code>⟨b, 0, 1⟩</code>, including <code>⟨0, 0, 1⟩</code> when both inputs are zero.\nFor a nonzero first input and a zero second input, the result is <code>⟨a, 1, 0⟩</code>.\nThe coefficients are not unique; no minimality or symmetry of the returned coefficients is\nspecified.</p><p>Examples:</p><ul><li><code>Nat.extendedGcd 240 46 = ⟨2, -9, 47⟩</code></li><li><code>Nat.extendedGcd 0 19 = ⟨19, 0, 1⟩</code></li><li><code>Nat.extendedGcd 19 0 = ⟨19, 1, 0⟩</code></li></ul></div>",
+ "11247":
+ "<code><span class=\"literal string\">\"4.37\"</span> : String</code>",
  "11246":
- "<code><span class=\"literal string\">\"&lt;div class=\\\"card\\\"&gt;&lt;h2&gt;Lean &amp;amp; friends&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;fp&lt;/li&gt;&lt;li&gt;&amp;lt;proofs&amp;gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;\"</span> : String</code>",
- "11245":
- "<code><span class=\"literal string\">\"card\"</span> : String</code>",
- "11244": "<code>card (title : String) (tags : List String) : Html</code>",
- "11243": "<code>List RoseTree</code>",
- "11242": "<code>RoseTree</code>",
- "11241": "<code>RoseTree.contains (t : RoseTree) (k : Nat) : Bool</code>",
- "11240": "<code>RoseTree.node : Nat → List RoseTree → RoseTree</code>",
+ "<div class=\"docstring\"><p><code>#html e</code> evaluates the HTML value <code>e</code> and renders it in the infoview.\n<code>e</code> must have a type supported by some <code>#html</code> elaborator:\ncore Lean supports <code>Lean.Html</code>, whereas other packages may support custom HTML types.</p><p>This command behaves similarly to <code>#eval</code>;\n<code>e</code> may also be a computation in any monad supported by <code>#eval</code>, e.g. <code>IO Html</code>.</p></div>",
+ "11245": "<code>offset (x : Nat) : Id Nat</code>",
+ "11244": "<code>1 = 1</code>",
+ "11243":
+ "<code><span class=\"literal string\">\"2026-10-19\"</span> : String</code>",
+ "11242":
+ "<code><span class=\"literal string\">\"use `exact` instead\"</span> : String</code>",
+ "11241":
+ "<div class=\"docstring\"><p>Mark a syntax kind as deprecated. When this syntax is elaborated, a warning will be emitted.</p><pre><code>deprecated_syntax Lean.Parser.Term.let_fun \"use `have` instead\" (since := \"2026-03-18\")\n</code></pre><p>Syntax can also be deprecated where it is declared, using <code>@[deprecated \"...\" (since := \"...\")]</code>\non the <code>syntax</code>, <code>macro</code>, <code>elab</code> or <code>notation</code> command that declares it.</p><p>The deprecation can be followed by <code>macro_rules</code>-style alternatives that rewrite the deprecated\nsyntax into its replacement. When the user writes syntax matched by one of the alternatives, the\nwarning offers the result as a \"Try this\" suggestion. Only the first alternative whose pattern\nmatches is run; if it throws an exception (such as <code>Macro.throwUnsupported</code>), there is no\nsuggestion.</p><pre><code>deprecated_syntax Lean.Parser.Tactic.rwaAtLegacyLocation\n  \"use `rw [...] at ... &lt;;&gt; assumption` instead\" (since := \"2026-08-27\")\n  | `(tactic| rwa $rws:rwRuleSeq $loc:location) =&gt;\n    `(tactic| rw $rws:rwRuleSeq $loc:location &lt;;&gt; assumption)\n</code></pre><p>As with <code>macro_rules</code>, the patterns are syntax quotations of the deprecated syntax kind and the\nright-hand sides run in <code>MacroM</code>. Alternatively, a single alternative with an identifier pattern,\nsuch as <code>| stx =&gt; f stx</code> for some <code>f : Macro</code>, receives every use of the deprecated syntax. In a\nmodule, the function <code>f</code> should be marked as <code>meta</code>. A single alternative with the pattern <code>_</code>, such\nas <code>| _ =&gt; `(tactic| trivial)</code>, also receives every use, which is convenient for syntax without\narguments.</p><p>The result is printed as source text, so it should be syntax that can be kept in the source. There\nare some simple heuristics to ensure that the replacement parses correctly, but in more complex\ncases the result will need to be adjusted manually.</p><p>Suggestions are only offered for deprecated syntax written by the user, not for deprecated syntax\nproduced by a macro, and only if the syntax kind belongs to a single syntax category. A later\n<code>deprecated_syntax</code> command for the same syntax kind replaces the earlier one, including its\nalternatives.</p></div>",
+ "11240":
+ "<code><span class=\"literal string\">\"old_exact \"</span> : String</code>",
  "1124":
  "<code><span class=\"literal string\">\"coffee\"</span> : String</code>",
- "11239": "<code>RoseTree : Type</code>",
- "11238": "<code>score_a : score 'a' = 1</code>",
- "11237": "<code>score : Char → Nat</code>",
- "11236":
- "<code>Lean.Elab.Tactic.BVDecide.BVDecideConfig.uf (self : Lean.Elab.Tactic.BVDecide.BVDecideConfig) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>Enable support for uninterpreted functions over <code>BitVec</code> and <code>Bool</code> by counterexample-guided\nabstraction refinement.</p></div>",
- "11235": "<code>y &amp;&amp;&amp; x = y</code>",
- "11234": "<code>x &amp;&amp;&amp; y = x</code>",
- "11233": "<code>BitVec 8 → BitVec 8</code>",
- "11232":
- "<code><span class=\"literal string\">\"full\"</span> : String</code>",
- "11231":
- "<div class=\"docstring\"><p>The <code>requires P</code> precondition clause of a <code>def</code> contract. The form <code>requires s =&gt; P s</code> binds the\narguments of the assertion itself, such as the state of a state monad.</p></div>",
+ "11239": "<code>oldExact : Lean.ParserDescr</code>",
+ "11238": "<code>x &lt; 3 → q</code>",
+ "11237": "<code>P b</code>",
+ "11236": "<code>∀ (x : α), P x → x = a</code>",
+ "11235":
+ "<div class=\"docstring\"><p>Extract the EPR (effectively propositional first order logic) components out of the goal and try\nto solve with a decision procedure for EPR.</p><p>Note: include <code>import Std.Tactic.BVDecide</code></p></div>",
+ "11234": "<code>p b ≠ p c</code>",
+ "11233": "<code>p a ≠ p c</code>",
+ "11232": "<code>∀ (x : α), x = a ∨ x = b</code>",
+ "11231": "<code>x % 2 = 1</code>",
  "11230":
- "<div class=\"docstring\"><p>The <code>given xs</code> clause of a <code>def</code> contract. It binds logical variables and scopes them over the\n<code>requires</code> and <code>ensures</code> clauses. A logical variable belongs to the specification alone.</p></div>",
+ "<code>x = 2 ∨ x = 4 ∨ x = 6 ∨ x = 8 ∨ x = 10 ∨ x = 12 ∨ x = 14 ∨ x = 16 ∨ x = 18 ∨ x = 20 ∨ x = 22</code>",
  "1123": "<code>HotDrink.ofString? : String → Option HotDrink</code>",
  "11229":
- "<code>push (x : Nat) : ExceptT String (StateM (List Nat)) Unit</code>",
+ "<code>Lean.Elab.Tactic.Do.VCGen.Config.jp (self : Lean.Elab.Tactic.Do.VCGen.Config) : Bool</code><span class=\"sep\"></span><div class=\"docstring\"><p>If <code>false</code> (the default), then we aggressively split <code>if</code> and <code>match</code> statements and inline join\npoints unconditionally. For some programs this causes exponential blowup of VCs.\nSet this flag to choose a more conservative (but slightly lossy) encoding that traverses\nevery join point only once and yields a formula the size of which is linear in the number of\ncontrol flow splits.</p></div>",
  "11228":
- "<code>safeDiv.spec (a b : Nat) : ⦃ ⊤ ⦄ safeDiv a b ⦃ fun r =&gt; r = a / b; fun e =&gt; e = \"division by zero\" ∧ b = 0 ⦄</code>",
+ "<code>∃ z, x✝ = x✝¹ + z ∧ (c = true ∧ z = 1 ∨ ¬c = true ∧ z = 2)</code>",
  "11227":
- "<code><span class=\"literal string\">\"division by zero\"</span> : String</code>",
- "11226":
- "<div class=\"docstring\"><p>The <code>throws e =&gt; R</code> exception clause of a <code>def</code> contract, binding the raised exception <code>e</code>.\nAn ascription <code>throws (e : ε) =&gt; R</code> selects the exception layer of type <code>ε</code>.</p></div>",
- "11225":
- "<div class=\"docstring\"><p>The <code>ensures b =&gt; Q</code> postcondition clause of a <code>def</code> contract, binding the result <code>b</code>.</p></div>",
- "11224": "<code>safeDiv (a b : Nat) : Except String Nat</code>",
+ "<code>∃ z, x✝¹ = n + z ∧ (b = true ∧ z = 1 ∨ ¬b = true ∧ z = 2)</code>",
+ "11226": "<code>¬b = true</code>",
+ "11225": "<code>¬c = true</code>",
+ "11224": "<code>twoIfs (b c : Bool) (n : Nat) : Id Nat</code>",
  "11223": "<code>size₂</code>",
  "11222": "<code>α₂</code>",
  "11221":
