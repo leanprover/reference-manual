@@ -1,6 +1,9 @@
 <!-- Generated from commit 99d359c145795d7d68c5b597fd088e643291fdfb at 2026-12-03T22:54:05Z -->
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-AsaUHx2GGwT8S2aVE13iSnSQSklcmChiPt86fLVkjuM=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
+<html><head>
+<meta name="robots" content="noindex">
+                        <link rel="canonical" href="https://lean-lang.org/doc/reference/4.37.0-rc2/The-Type-System/" />
+                        <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-AsaUHx2GGwT8S2aVE13iSnSQSklcmChiPt86fLVkjuM=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y=' 'sha256-TT3oY8XNMJqEW2A5vf+VxaqC7YS3g4X/pwu6V3hjab4='; base-uri 'self'"/><script>(function () {
     const {
         protocol: proto,
         host: hostName,
@@ -2870,34 +2873,25 @@ window.onload = async () => {
   }
 }
 
-function liveLinkUrlOfCodez(codez) {
+function liveLinkUrl(compressedCode) {
   if (window.metadata !== undefined && window.metadata.stable) {
-    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + codez;
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
   }
   if (window.metadata !== undefined && window.metadata.latest) {
-    return "https://live.lean-lang.org/#codez=" + codez;
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
   }
   return undefined;
 }
 
 function maybeShowLiveLinks() {
-  if (liveLinkUrlOfCodez('') !== undefined) {
-    const style = document.createElement('style');
-    style.textContent = `.live-link { display: initial !important; }`;
-    document.head.appendChild(style);
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
   }
-}
-
-function openLiveLink(codez) {
-  const url = liveLinkUrlOfCodez(codez);
-  if (url !== undefined) {
-    window.open(url, '_blank')
-  }
-  else {
-    // This case shouldn't be possible, because maybeShowLiveLinks returns undefined,
-    // then maybeShowLiveLinks wouldn't have ever shown the links in the first place.
-    // Just in case, throw up a dialog.
-    alert("Don't know which version of live to use. Please report this at https://github.com/leanprover/reference-manual/issues");
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
   }
 }
 
@@ -3078,5 +3072,5 @@ Because definitional equality includes reduction, types can result from computat
 </span><span class="text">but is expected to have type</span><span class="text">
   </span><span class="highlighted"><a href="The-Type-System/#LengthList-_LPAR_in-Computing-types_RPAR_" title="Definition of example"><span class="const token" data-binding="const-LengthList" data-verso-hover="309">LengthList</span></a><span class="inter-text"> </span><a href="Basic-Types/Strings/#String___ofByteArray" title="Documentation for String"><span class="const token" data-binding="const-String" data-verso-hover="19">String</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>3</span></span><span class="text"></span><span class="text">
 </span><span class="text"></span><span class="text">in the application</span><span class="text">
-  </span><span class="highlighted"><a href="Basic-Types/Tuples/#Prod___mk" title="Documentation for Prod.mk"><span class="const token" data-binding="const-Prod.mk" data-verso-hover="316">(</span></a><span class="literal string token" data-binding data-verso-hover="314">"number"</span><a href="Basic-Types/Tuples/#Prod___mk" title="Documentation for Prod.mk"><span class="const token" data-binding="const-Prod.mk" data-verso-hover="316">,</span></a><span class="inter-text"> </span><a href="Basic-Types/The-Unit-Type/#Unit___unit" title="Documentation for Unit.unit"><span class="const token" data-binding="const-Unit.unit" data-verso-hover="315">(</span></a><a href="Basic-Types/The-Unit-Type/#Unit___unit" title="Documentation for Unit.unit"><span class="const token" data-binding="const-Unit.unit" data-verso-hover="315">)</span></a><a href="Basic-Types/Tuples/#Prod___mk" title="Documentation for Prod.mk"><span class="const token" data-binding="const-Prod.mk" data-verso-hover="316">)</span></a></span><span class="text"></span></span></pre><div class="live-link"><a href="javascript:openLiveLink(&quot;CYUwZgBAMiB2DmAXAFlAlgZ0RAFIRuAIAuCAFQE8AHECAVwEoiIA5AQ20CTCUy6mgKAggAfCAAYIAXgB8EAAoBVWGkT8hEWBADUEAIwTpBAOvQ4SVJmwFYvXiAAeLALYUANtWIwEKdFggBJWNhihOK4dNZ2ji5uxp5mPgDKiABOaAgQAExE4io4AEQAEiDOzgD2uQA0ELkoIEkgFaF0QA&quot;)">Live ↪</a></div></div></details><p>The basic types in Lean are <a class="technical-term" href="The-Type-System/Universes/#--tech-term-universes">universes</a>, <a class="technical-term" href="The-Type-System/Functions/#--tech-term-Functions">function</a> types, the quotient former <code class="hl lean inline" data-lean-context="examples"><a href="The-Type-System/Quotients/#Quot" title="Documentation for Quot"><span class="const token" data-binding="const-Quot" data-verso-hover="317">Quot</span></a></code>, and <a class="technical-term" href="The-Type-System/Inductive-Types/#--tech-term-type-constructors">type constructors</a> of <a class="technical-term" href="The-Type-System/Inductive-Types/#--tech-term-Inductive-types">inductive types</a>.
+  </span><span class="highlighted"><a href="Basic-Types/Tuples/#Prod___mk" title="Documentation for Prod.mk"><span class="const token" data-binding="const-Prod.mk" data-verso-hover="316">(</span></a><span class="literal string token" data-binding data-verso-hover="314">"number"</span><a href="Basic-Types/Tuples/#Prod___mk" title="Documentation for Prod.mk"><span class="const token" data-binding="const-Prod.mk" data-verso-hover="316">,</span></a><span class="inter-text"> </span><a href="Basic-Types/The-Unit-Type/#Unit___unit" title="Documentation for Unit.unit"><span class="const token" data-binding="const-Unit.unit" data-verso-hover="315">(</span></a><a href="Basic-Types/The-Unit-Type/#Unit___unit" title="Documentation for Unit.unit"><span class="const token" data-binding="const-Unit.unit" data-verso-hover="315">)</span></a><a href="Basic-Types/Tuples/#Prod___mk" title="Documentation for Prod.mk"><span class="const token" data-binding="const-Prod.mk" data-verso-hover="316">)</span></a></span><span class="text"></span></span></pre><div class="live-link"><a data-live-code="CYUwZgBAMiB2DmAXAFlAlgZ0RAFIRuAIAuCAFQE8AHECAVwEoiIA5AQ20CTCUy6mgKAggAfCAAYIAXgB8EAAoBVWGkT8hEWBADUEAIwTpBAOvQ4SVJmwFYvXiAAeLALYUANtWIwEKdFggBJWNhihOK4dNZ2ji5uxp5mPgDKiABOaAgQAExE4io4AEQAEiDOzgD2uQA0ELkoIEkgFaF0QA">Live ↪</a></div></div></details><p>The basic types in Lean are <a class="technical-term" href="The-Type-System/Universes/#--tech-term-universes">universes</a>, <a class="technical-term" href="The-Type-System/Functions/#--tech-term-Functions">function</a> types, the quotient former <code class="hl lean inline" data-lean-context="examples"><a href="The-Type-System/Quotients/#Quot" title="Documentation for Quot"><span class="const token" data-binding="const-Quot" data-verso-hover="317">Quot</span></a></code>, and <a class="technical-term" href="The-Type-System/Inductive-Types/#--tech-term-type-constructors">type constructors</a> of <a class="technical-term" href="The-Type-System/Inductive-Types/#--tech-term-Inductive-types">inductive types</a>.
 <a class="technical-term" href="The-Type-System/#--tech-term-defined-constants">Defined constants</a>, applications of <a class="technical-term" href="The-Type-System/Inductive-Types/#--tech-term-recursor">recursors</a>, function application, <a class="technical-term" href="Axioms/#--tech-term-Axioms">axioms</a> or <a class="technical-term" href="Definitions/Definitions/#--tech-term-Opaque-constants">opaque constants</a> may additionally give types, just as they can give rise to terms in any other type.</p><ol class="section-toc"><li><a href="The-Type-System/Functions/#functions"><span class="number">4.1.</span> Functions</a></li><li><a href="The-Type-System/Propositions/#propositions"><span class="number">4.2.</span> Propositions</a></li><li><a href="The-Type-System/Universes/#The-Lean-Language-Reference--The-Type-System--Universes"><span class="number">4.3.</span> Universes</a></li><li><a href="The-Type-System/Inductive-Types/#inductive-types"><span class="number">4.4.</span> Inductive Types</a></li><li><a href="The-Type-System/Quotients/#quotients"><span class="number">4.5.</span> Quotients</a></li></ol></section><nav class="prev-next-buttons"><a class="local-button active" href="Interacting-with-Lean/#interaction" rel="prev" title="3. Interacting with Lean"><span class="arrow">←</span><span class="where">3. Interacting with Lean</span></a><a class="local-button active" href="The-Type-System/Functions/#functions" rel="next" title="4.1. Functions"><span class="where">4.1. Functions</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
