@@ -1,6 +1,9 @@
 <!-- Generated from commit 99d359c145795d7d68c5b597fd088e643291fdfb at 2026-12-03T22:54:05Z -->
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-AsaUHx2GGwT8S2aVE13iSnSQSklcmChiPt86fLVkjuM=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
+<html><head>
+<meta name="robots" content="noindex">
+                        <link rel="canonical" href="https://lean-lang.org/doc/reference/4.37.0-rc2/The--mvcgen--tactic/Proof-Mode/" />
+                        <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-AsaUHx2GGwT8S2aVE13iSnSQSklcmChiPt86fLVkjuM=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y=' 'sha256-TT3oY8XNMJqEW2A5vf+VxaqC7YS3g4X/pwu6V3hjab4='; base-uri 'self'"/><script>(function () {
     const {
         protocol: proto,
         host: hostName,
@@ -2870,34 +2873,25 @@ window.onload = async () => {
   }
 }
 
-function liveLinkUrlOfCodez(codez) {
+function liveLinkUrl(compressedCode) {
   if (window.metadata !== undefined && window.metadata.stable) {
-    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + codez;
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
   }
   if (window.metadata !== undefined && window.metadata.latest) {
-    return "https://live.lean-lang.org/#codez=" + codez;
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
   }
   return undefined;
 }
 
 function maybeShowLiveLinks() {
-  if (liveLinkUrlOfCodez('') !== undefined) {
-    const style = document.createElement('style');
-    style.textContent = `.live-link { display: initial !important; }`;
-    document.head.appendChild(style);
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
   }
-}
-
-function openLiveLink(codez) {
-  const url = liveLinkUrlOfCodez(codez);
-  if (url !== undefined) {
-    window.open(url, '_blank')
-  }
-  else {
-    // This case shouldn't be possible, because maybeShowLiveLinks returns undefined,
-    // then maybeShowLiveLinks wouldn't have ever shown the links in the first place.
-    // Just in case, throw up a dialog.
-    alert("Don't know which version of live to use. Please report this at https://github.com/leanprover/reference-manual/issues");
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
   }
 }
 
@@ -3086,4 +3080,4 @@ However, monad-polymorphic theorems can lead to stateful goals remaining.</p><de
 </span><span class="unknown token" data-binding>h✝</span><span class="inter-text"> </span><span class="unknown token" data-binding>:</span><span class="inter-text"> </span><span class="keyword token" data-binding>fun</span><span class="inter-text"> </span><span class="var token" data-binding="var-_subverso_delab.1" data-verso-hover="12">n</span><span class="inter-text"> </span><span class="unknown token" data-binding>=&gt;</span><span class="inter-text"> </span><a href="The--mvcgen--tactic/Predicate-Transformers/#Std___Do___SPred___pure" title="Documentation for Std.Do.SPred.pure"><span class="const token" data-binding="const-Std.Do.SPred.pure" data-verso-hover="4174">⌜</span></a><span class="var token" data-binding="var-_subverso_delab.1" data-verso-hover="12">n</span><span class="inter-text"> </span><a href="Basic-Propositions/Propositional-Equality/#Eq___refl" title="Documentation for Eq"><span class="const token" data-binding="const-Eq" data-verso-hover="23">=</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.346" data-verso-hover="12">k</span><a href="The--mvcgen--tactic/Predicate-Transformers/#Std___Do___SPred___pure" title="Documentation for Std.Do.SPred.pure"><span class="const token" data-binding="const-Std.Do.SPred.pure" data-verso-hover="4174">⌝</span></a><span class="inter-text">
 </span><span class="unknown token" data-binding>⊢ₛ</span><span class="inter-text"> </span><span class="const token" data-binding="const-Std.Do.PredTrans.apply" data-verso-hover="4216">wp⟦</span><a href="The--mvcgen--tactic/Proof-Mode/#bump-_LPAR_in-Stateful-Proofs_RPAR_" title="Definition of example"><span class="const token" data-binding="const-bump" data-verso-hover="4308">bump</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.345" data-verso-hover="12">i</span><span class="const token" data-binding="const-Std.Do.PredTrans.apply" data-verso-hover="4216">⟧</span><span class="inter-text"> </span><span class="unknown token" data-binding>(</span><a href="The--mvcgen--tactic/Predicate-Transformers/#Std___Do___PostCond___noThrow" title="Documentation for Std.Do.PostCond.noThrow"><span class="const token" data-binding="const-Std.Do.PostCond.noThrow" data-verso-hover="4208">PostCond.noThrow</span></a><span class="inter-text"> </span><span class="keyword token" data-binding>fun</span><span class="inter-text"> </span><span class="var token" data-binding="var-_subverso_delab.70" data-verso-hover="12">r</span><span class="inter-text"> </span><span class="var token" data-binding="var-_subverso_delab.71" data-verso-hover="12">n</span><span class="inter-text"> </span><span class="unknown token" data-binding>=&gt;</span><span class="inter-text"> </span><a href="The--mvcgen--tactic/Predicate-Transformers/#Std___Do___SPred___pure" title="Documentation for Std.Do.SPred.pure"><span class="const token" data-binding="const-Std.Do.SPred.pure" data-verso-hover="4174">⌜</span></a><span class="var token" data-binding="var-_subverso_delab.70" data-verso-hover="12">r</span><span class="inter-text"> </span><a href="Basic-Propositions/Propositional-Equality/#Eq___refl" title="Documentation for Eq"><span class="const token" data-binding="const-Eq" data-verso-hover="23">=</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_subverso_delab.71" data-verso-hover="12">n</span><span class="inter-text"> </span><a href="Basic-Propositions/Logical-Connectives/#And___intro" title="Documentation for And"><span class="const token" data-binding="const-And" data-verso-hover="135">∧</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_subverso_delab.71" data-verso-hover="12">n</span><span class="inter-text"> </span><a href="Basic-Propositions/Propositional-Equality/#Eq___refl" title="Documentation for Eq"><span class="const token" data-binding="const-Eq" data-verso-hover="23">=</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.346" data-verso-hover="12">k</span><span class="inter-text"> </span><a href="Type-Classes/Basic-Classes/#HAdd___mk" title="Documentation for HAdd.hAdd"><span class="const token" data-binding="const-HAdd.hAdd" data-verso-hover="22">+</span></a><span class="inter-text"> </span><span class="var token" data-binding="var-_uniq.345" data-verso-hover="12">i</span><a href="The--mvcgen--tactic/Predicate-Transformers/#Std___Do___SPred___pure" title="Documentation for Std.Do.SPred.pure"><span class="const token" data-binding="const-Std.Do.SPred.pure" data-verso-hover="4174">⌝</span></a><span class="unknown token" data-binding>)</span></span></span></span></span></span><span class="inter-text">
   </span><span class="tactic"><label for="tactic-state-7-38230-38245-2384"><a href="Tactic-Proofs/Tactic-Reference/#simp_all" title="Documentation for tactic"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Tactic.simpAll-38230" data-verso-hover="850">simp_all</span></a><span class="inter-text"> </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Tactic.simpAll-38230">[</span><a href="The--mvcgen--tactic/Proof-Mode/#bump-_LPAR_in-Stateful-Proofs_RPAR_" title="Definition of example"><span class="const token" data-binding="const-bump" data-verso-hover="4308">bump</span></a><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Tactic.simpAll-38230">]</span></label><input type="checkbox" class="tactic-toggle" id="tactic-state-7-38230-38245-2384"/><span class="tactic-state">All goals completed! 🐙</span></span><span class="inter-text">
-</span><span class="unknown token" data-binding></span></code><div class="live-link"><a href="javascript:openLiveLink(&quot;JYWwDg9gTgLgBAZRgEwHQBEIChSVolVAFQEMBjGYMjbLCMAUwDsC1MssBnBmAfXsoQWAG2BMYDKKmQMwUBmRIS0nAJ7iSADzgAzEsO4cAbiSjASAI2EM4AbQCyQksjggAunYDqABUdNnrnBgnG5YMjpwFgCu4HAAFCwAXHAAckoAlHDJSEoMRKlKgWnwiQC8cMjYcK4QyMA6qkQAFjbF8QDtcADUcEzpWNUA5jzNrUocMC3QDCCRMWC8ZNDyFFkD1RuAwZS6USwspQB8cIA4xPtwANaAuMRwgCGU6xtzsXGzZa6ZwPdbcIDLhHBQvXBDid/uUWIByIgB5XO3TgwGuNyy5QsqnWIDEMCgEF6vAYAEdeOd1rsdBBhC5ouAiUwSWSanUGqNUZxGGQmSzUWAovJeOjMeslkxOBiohRoOtUHAMcAjOZhOK4JxcLx9HKsJMGNNZhSFksoCsYAByNYPbY6XaQo6nQEXeGfbXxF7lEDvT7bX7/faWkEAiFnaE9OG3RGRFHVNHiTFwXjrRXgZXCYR2bVuIA&quot;)">Live ↪</a></div></div></details></section><nav class="prev-next-buttons"><a class="local-button active" href="The--mvcgen--tactic/Enabling--mvcgen--For-Monads/#The-Lean-Language-Reference--The--mvcgen--tactic--Enabling--mvcgen--For-Monads" rel="prev" title="18.4. Enabling mvcgen For Monads"><span class="arrow">←</span><span class="where">18.4. Enabling mvcgen For Monads</span></a><a class="local-button active" href="Functors___-Monads-and--do--Notation/#monads-and-do" rel="next" title="19. Functors, Monads and do-Notation"><span class="where">19. Functors, Monads and do-Notation</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+</span><span class="unknown token" data-binding></span></code><div class="live-link"><a data-live-code="JYWwDg9gTgLgBAZRgEwHQBEIChSVolVAFQEMBjGYMjbLCMAUwDsC1MssBnBmAfXsoQWAG2BMYDKKmQMwUBmRIS0nAJ7iSADzgAzEsO4cAbiSjASAI2EM4AbQCyQksjggAunYDqABUdNnrnBgnG5YMjpwFgCu4HAAFCwAXHAAckoAlHDJSEoMRKlKgWnwiQC8cMjYcK4QyMA6qkQAFjbF8QDtcADUcEzpWNUA5jzNrUocMC3QDCCRMWC8ZNDyFFkD1RuAwZS6USwspQB8cIA4xPtwANaAuMRwgCGU6xtzsXGzZa6ZwPdbcIDLhHBQvXBDid/uUWIByIgB5XO3TgwGuNyy5QsqnWIDEMCgEF6vAYAEdeOd1rsdBBhC5ouAiUwSWSanUGqNUZxGGQmSzUWAovJeOjMeslkxOBiohRoOtUHAMcAjOZhOK4JxcLx9HKsJMGNNZhSFksoCsYAByNYPbY6XaQo6nQEXeGfbXxF7lEDvT7bX7/faWkEAiFnaE9OG3RGRFHVNHiTFwXjrRXgZXCYR2bVuIA">Live ↪</a></div></div></details></section><nav class="prev-next-buttons"><a class="local-button active" href="The--mvcgen--tactic/Enabling--mvcgen--For-Monads/#The-Lean-Language-Reference--The--mvcgen--tactic--Enabling--mvcgen--For-Monads" rel="prev" title="18.4. Enabling mvcgen For Monads"><span class="arrow">←</span><span class="where">18.4. Enabling mvcgen For Monads</span></a><a class="local-button active" href="Functors___-Monads-and--do--Notation/#monads-and-do" rel="next" title="19. Functors, Monads and do-Notation"><span class="where">19. Functors, Monads and do-Notation</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
