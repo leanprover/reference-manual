@@ -1,6 +1,9 @@
 <!-- Generated from commit 7014a80c19af372fcee9d5165e3c14dc527d34e0 at 2026-12-15T14:43:39Z -->
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y='; base-uri 'self'"/><script>(function () {
+<html><head>
+<meta name="robots" content="noindex">
+                        <link rel="canonical" href="https://lean-lang.org/doc/reference/4.37.0/The-Simplifier/Terminal-vs-Non-Terminal-Positions/" />
+                        <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://plausible.io 'sha256-+Fr7+DxftNUa1tWIyp3IY5G2vt47Na/H3JYqNenT0kk=' 'sha256-3Ej+uTUd0zE1i+D08i4W08T+Jmd2byhiIsyadM56rUQ=' 'sha256-41Jspjl0QcJtoZT9bkus76dBWzQelY2tackT+pfKkc8=' 'sha256-EUeEs0vM2jwKP8vLslvIssdeoBjV+jCmrSgAOxlY9S4=' 'sha256-fJ6RIJtSCfiT3J0WImbE5R77hoATgimTEYVol/3Qq+M=' 'sha256-kDG6AonwVHxGcjBNvc4di2Oq/H24iQ1vilZu3D99LhM=' 'sha256-s3GjtVo80AO5y21xNb09L193qY2mDVWzcLbCiBHrn4s=' 'sha256-sTWi6r7uaI39gEsZLMAJe9zNxT5frLHh0nuukmh4B+o=' 'sha256-u2NcCvsfPpP8Jgt2jqLLM0qtLh4wjBgZKy6yfAj6m4Y=' 'sha256-TT3oY8XNMJqEW2A5vf+VxaqC7YS3g4X/pwu6V3hjab4='; base-uri 'self'"/><script>(function () {
     const {
         protocol: proto,
         host: hostName,
@@ -2517,34 +2520,25 @@ a.technical-term:hover {
   }
 }
 
-function liveLinkUrlOfCodez(codez) {
+function liveLinkUrl(compressedCode) {
   if (window.metadata !== undefined && window.metadata.stable) {
-    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + codez;
+    return "https://live.lean-lang.org/#project=mathlib-stable&codez=" + compressedCode;
   }
   if (window.metadata !== undefined && window.metadata.latest) {
-    return "https://live.lean-lang.org/#codez=" + codez;
+    return "https://live.lean-lang.org/#codez=" + compressedCode;
   }
   return undefined;
 }
 
 function maybeShowLiveLinks() {
-  if (liveLinkUrlOfCodez('') !== undefined) {
-    const style = document.createElement('style');
-    style.textContent = `.live-link { display: initial !important; }`;
-    document.head.appendChild(style);
+  if (liveLinkUrl('') === undefined) return;
+  for (const link of document.querySelectorAll('.live-link a[data-live-code]')) {
+    link.href = liveLinkUrl(link.dataset.liveCode);
+    link.target = '_blank';
+    link.rel = 'noopener';
   }
-}
-
-function openLiveLink(codez) {
-  const url = liveLinkUrlOfCodez(codez);
-  if (url !== undefined) {
-    window.open(url, '_blank')
-  }
-  else {
-    // This case shouldn't be possible, because maybeShowLiveLinks returns undefined,
-    // then maybeShowLiveLinks wouldn't have ever shown the links in the first place.
-    // Just in case, throw up a dialog.
-    alert("Don't know which version of live to use. Please report this at https://github.com/leanprover/reference-manual/issues");
+  for (const container of document.querySelectorAll('.live-link')) {
+    container.style.display = 'initial';
   }
 }
 
@@ -3129,4 +3123,4 @@ non-dependent hypotheses. It has many variants:
     </span><span class="const token" data-binding="const-Nat.zero_add" data-verso-hover="3174">Nat.zero_add</span><span class="punctuation separator token" data-binding="kw-occ-Lean.Parser.Tactic.simp-15964">,</span><span class="inter-text"> </span><span class="const token" data-binding="const-Nat.reduceAdd" data-verso-hover="3175">Nat.reduceAdd</span><span class="inter-text">
   </span><span class="punctuation bracket token" data-binding="kw-occ-Lean.Parser.Tactic.simp-15964">]</span></label><input type="checkbox" class="tactic-toggle" id="tactic-state-1760435520704984355-15964-16069-1264"/><span class="tactic-state"><span class="goal"><span class="labeled-case" checked="checked"><label class="case-label"><input type="checkbox" id="--verso-unique-1265" checked="checked"/><span for="--verso-unique-1265" class="goal-name">h₁</span></label><span class="hypotheses"><span class="hypothesis"><span class="name"><span class="var token" data-binding="var-_cmd.12600592978053473092._uniq.3" data-verso-hover="3169">xs</span></span><span class="colon">:</span><span class="type"><span class="inter-text"></span><a href="Basic-Types/Arrays/#Array___mk" title="Documentation for Array"><span class="const token" data-binding="const-Array" data-verso-hover="322">Array</span></a><span class="inter-text"> </span><a href="Basic-Types/The-Unit-Type/#Unit" title="Documentation for Unit"><span class="const token" data-binding="const-Unit" data-verso-hover="7">Unit</span></a></span></span><span class="hypothesis"><span class="name"><span class="var token" data-binding="var-_cmd.12600592978053473092._uniq.45" data-verso-hover="3170">a✝</span></span><span class="colon">:</span><span class="type"><span class="inter-text"></span><span class="var token" data-binding="var-_cmd.12600592978053473092._uniq.3" data-verso-hover="3169">xs</span><span class="inter-text"></span><span class="unknown token" data-binding>.</span><a href="Basic-Types/Arrays/#Array___size" title="Documentation for Array.size"><span class="const token" data-binding="const-Array.size" data-verso-hover="324">size</span></a><span class="inter-text"> </span><a href="Basic-Propositions/Propositional-Equality/#Eq___refl" title="Documentation for Eq"><span class="const token" data-binding="const-Eq" data-verso-hover="23">=</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>2</span></span></span></span><span class="conclusion"><span class="prefix">⊢ </span><span class="type"><span class="inter-text"></span><span class="var token" data-binding="var-_cmd.12600592978053473092._uniq.3" data-verso-hover="3169">xs</span><span class="inter-text"></span><span class="unknown token" data-binding>.</span><a href="Basic-Types/Arrays/#Array___size" title="Documentation for Array.size"><span class="const token" data-binding="const-Array.size" data-verso-hover="324">size</span></a><span class="inter-text"> </span><a href="Basic-Propositions/Propositional-Equality/#Eq___refl" title="Documentation for Eq"><span class="const token" data-binding="const-Eq" data-verso-hover="23">=</span></a><span class="inter-text"> </span><span class="unknown token" data-binding>2</span></span></span></span></span></span></span><span class="inter-text">
   </span><span class="tactic"><label for="tactic-state-7-16072-16082-1266"><a href="Tactic-Proofs/Tactic-Reference/#assumption" title="Documentation for tactic"><span class="keyword token" data-binding="kw-occ-Lean.Parser.Tactic.assumption-16072" data-verso-hover="1268">assumption</span></a></label><input type="checkbox" class="tactic-toggle" id="tactic-state-7-16072-16082-1266"/><span class="tactic-state">All goals completed! 🐙</span></span><span class="inter-text">
-</span><span class="unknown token" data-binding></span></code><div class="live-link"><a href="javascript:openLiveLink(&quot;KYDwhgtgDgNsAEAKEBneAueBBATjsAnvAKoB2AlgC4CUG8qAdCuQF4IC88ATPIEmE9aTgGIA2omoAaJNQC6GTgCMCAKHjxypSjgD2KVfFCV9zaAH59YFCgCu0SuW2lly0JFgJkaTLnxEyVWkxGZjZ4Th5+VDD4UXEpcTl0RRU1DS1dfUNjcmh4RxgiEX01ABlyFEomVmAAfUptH0IpMoqGOFIAc0oACxqAY0cUZvLK9q7eihgJYvgAOTBKth0asAATVal5ypxgVes+4Cx1/RkLK1soe0cgA&quot;)">Live ↪</a></div></div></details></section><nav class="prev-next-buttons"><a class="local-button active" href="The-Simplifier/Simp-Normal-Forms/#simp-normal-forms" rel="prev" title="15.4. Simp Normal Forms"><span class="arrow">←</span><span class="where">15.4. Simp Normal Forms</span></a><a class="local-button active" href="The-Simplifier/Configuring-Simplification/#simp-config" rel="next" title="15.6. Configuring Simplification"><span class="where">15.6. Configuring Simplification</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
+</span><span class="unknown token" data-binding></span></code><div class="live-link"><a data-live-code="KYDwhgtgDgNsAEAKEBneAueBBATjsAnvAKoB2AlgC4CUG8qAdCuQF4IC88ATPIEmE9aTgGIA2omoAaJNQC6GTgCMCAKHjxypSjgD2KVfFCV9zaAH59YFCgCu0SuW2lly0JFgJkaTLnxEyVWkxGZjZ4Th5+VDD4UXEpcTl0RRU1DS1dfUNjcmh4RxgiEX01ABlyFEomVmAAfUptH0IpMoqGOFIAc0oACxqAY0cUZvLK9q7eihgJYvgAOTBKth0asAATVal5ypxgVes+4Cx1/RkLK1soe0cgA">Live ↪</a></div></div></details></section><nav class="prev-next-buttons"><a class="local-button active" href="The-Simplifier/Simp-Normal-Forms/#simp-normal-forms" rel="prev" title="15.4. Simp Normal Forms"><span class="arrow">←</span><span class="where">15.4. Simp Normal Forms</span></a><a class="local-button active" href="The-Simplifier/Configuring-Simplification/#simp-config" rel="next" title="15.6. Configuring Simplification"><span class="where">15.6. Configuring Simplification</span><span class="arrow">→</span></a></nav></div></main></div></body></html>
