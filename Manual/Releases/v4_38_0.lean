@@ -13,7 +13,7 @@ open Verso.Genre
 open Verso.Genre.Manual
 open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Lean 4.38.0-rc1 (2026-12-17)" =>
+#doc (Manual) "Lean 4.38.0-rc2 (2026-12-19)" =>
 %%%
 tag := "release-v4.38.0"
 file := "v4.38.0"
@@ -24,18 +24,21 @@ These release notes describe a _release candidate_, not the final release.
 They may be incomplete and are subject to change.
 :::
 
-For this release, 251 changes landed.
+For this release, 250 changes landed.
 In addition to the 62 feature additions
 and 97 fixes listed below,
 there were 5 refactoring changes,
 2 documentation improvements,
 49 performance improvements,
 2 improvements to the test suite,
-and 34 other changes.
+and 33 other changes.
 
 # Language
 
 ```markdown
+
+- [#17271](https://github.com/leanprover/lean4/pull/17271)
+  makes the `ControlInfo` handlers of custom `do` elements share the `ControlInfoCache` of their `do` block. On `n` nested custom elements, the handlers now run `n - 1` times instead of `n * (n - 1) / 2` times.
 
 - [#16919](https://github.com/leanprover/lean4/pull/16919)
   adds raw terms `raw⟦ … ⟧`: a fully explicit input format for terms that is parsed directly into an `Expr`. It avoids `Syntax` trees, namespace resolution, macro expansion, unification, typeclass resolution, coercions or numeral elaboration, and is in particular suited for large data and tool-generated terms and proofs. Holes can explicitly invoke type class resolution or other tactics. The term/tactic `show_raw_term e` shows the raw representation of the elaboration of `e`; use this (for now) to explore the syntax. In `sym` mode the idiom `sym => refine raw⟦ … ⟧` is a fast path that efficiently handles many holes under the same binder.
@@ -601,6 +604,9 @@ and 34 other changes.
 
 ```markdown
 
+- [#17287](https://github.com/leanprover/lean4/pull/17287)
+  fixes a regression from #17120 that caused applications of fvars to no longer have terminfo from the delaborator. This caused proof states to render with missing hovers in the InfoView and in Verso documents.
+
 - [#15330](https://github.com/leanprover/lean4/pull/15330)
   fixes a pretty printing bug where instance binder names that are used in later binders of `fun` notation were not being included, which affected the correctness of output when `pp.funBinderTypes` was enabled.
 
@@ -682,14 +688,8 @@ and 34 other changes.
 - [#16950](https://github.com/leanprover/lean4/pull/16950)
   lets Lake upload to the cache with temporary credentials (for example, AWS STS or Cloudflare R2 temporary credentials). Such credentials include a session token. The new environment variable `LAKE_CACHE_SESSION_TOKEN` sets this token. Lake sends the token in the `x-amz-security-token` header of each upload: the single-file upload and the batch upload. `curl --aws-sigv4` includes this header in the request signature, as temporary credentials require.
 
-- [#13519](https://github.com/leanprover/lean4/pull/13519)
-  refactors `Lake.BuildTrace.inputs`  into a `List` in reverse order. Profiling indicated that significant time in a no-op build was spent copying the `inputs` array (due to its use across threads). A `List` avoids this cost.
-
 - [#16903](https://github.com/leanprover/lean4/pull/16903)
   temporarily stops bundling the lean4lean and nanoda checkers with release toolchains, and `lake check --paranoid` and `lake comparator --paranoid` no longer run them. They are disabled until they have caught up with the kernel renovation (#14977); con-leche, con-ron and `leanchecker-paranoid` are still bundled and run.
-
-- [#16518](https://github.com/leanprover/lean4/pull/16518)
-  fixes a "missing data file for module" error that the language server reported when opening a file while the Lake artifact cache was in use. The error occurred when a dependency of the file imported another module privately and there were no suitable oleans in the build directory from a e.g. a prior non-cached build.
 
 ```
 
@@ -720,9 +720,6 @@ and 34 other changes.
 
 - [#16961](https://github.com/leanprover/lean4/pull/16961)
   makes `.olean` files independent of the directory a package is built in when a module produces linter warnings. Previously, the warnings stored for `lake lint` embedded the absolute path of the source file. `lake lint` now also reports the current location of the source file after a project is moved, instead of the location at build time.
-
-- [#16915](https://github.com/leanprover/lean4/pull/16915)
-  updates bundled Lean Beam with improved diagnostic handling, speculative command checks, and toolchain setup.
 
 - [#16894](https://github.com/leanprover/lean4/pull/16894)
   makes `Kernel.Environment.replay` (and thus `leanchecker`) treat constants marked `unsafe` or `partial` as absent from the replayed constants. Previously they were only skipped, so a safe inductive type could list a constructor marked `unsafe` whose stored content was never compared with the constructor the kernel generates, and a recursor marked `unsafe` likewise escaped comparison. Now such a constructor is reported as missing, and such a recursor is ignored like any omitted recursor.
