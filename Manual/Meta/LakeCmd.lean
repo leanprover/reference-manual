@@ -187,7 +187,7 @@ def lakeCommand.descr : BlockDescr where
 
       return html%{
         <div class="namedocs" {...idAttr}>
-          {permalink id xref false}
+          {← permalink id (inline := false)}
           <span class="label">Lake command</span>
           <pre class="signature hl lean block" data-lean-context={name}>
             {← (Highlighted.seq #[lakeTok, .text " ", nameTok, .text " ", spec]).toHtml (g := Verso.Genre.Manual)}

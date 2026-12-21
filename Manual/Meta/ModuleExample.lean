@@ -9,8 +9,10 @@ public import Verso.Doc.Elab
 
 public meta import Manual.Meta.Basic
 public import Verso.Log
-public meta import VersoManual.InlineLean.Outputs
-import VersoManual.InlineLean
+public meta import VersoStem.InlineLean.Outputs
+public meta import VersoManual.Compat
+import VersoStem.InlineLean
+import VersoManual.Basic
 
 public section
 
