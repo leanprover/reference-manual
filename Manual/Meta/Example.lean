@@ -12,10 +12,13 @@ public meta import Verso.Doc.PointOfInterest
 public import VersoManual.Basic
 import Manual.Meta.LzCompress
 import VersoManual.Imports
-import VersoManual.InlineLean
-meta import VersoManual.InlineLean
+import VersoStem.InlineLean
+import VersoManual.Basic
+meta import VersoStem.InlineLean
+meta import VersoManual.Basic
 public import Verso.Doc.Elab
-public meta import VersoManual.InlineLean
+public meta import VersoStem.InlineLean
+public meta import VersoManual.Basic
 
 public section
 

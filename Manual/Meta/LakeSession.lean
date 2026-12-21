@@ -6,7 +6,8 @@ Author: David Thrane Christiansen
 
 module
 public import Manual.Meta.ModuleExample
-import VersoManual.InlineLean -- shake: keep
+import VersoStem.InlineLean -- shake: keep
+import VersoManual.Basic -- shake: keep
 public meta import Manual.Meta.ExpectString
 public meta import Manual.Meta.LakeToml.Toml
 public meta import Manual.Meta.LakeManifest

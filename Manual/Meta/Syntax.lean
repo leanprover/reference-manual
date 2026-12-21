@@ -13,11 +13,14 @@ public meta import Verso.Doc.Elab.Inline
 public meta import Verso.Doc.PointOfInterest
 public import VersoManual.Basic
 import Verso.Doc.Elab
-import VersoManual.HighlightedCode
-meta import VersoManual.InlineLean.Scopes
+import VersoStem.HighlightedCode
+import VersoManual.Compat
+meta import VersoStem.InlineLean.Scopes
+meta import VersoManual.Compat
 public import Verso.Doc.Elab
-public meta import VersoManual.InlineLean.Scopes
-import VersoManual.InlineLean -- shake: keep
+public meta import VersoStem.InlineLean.Scopes
+public meta import VersoManual.Compat
+import VersoStem.InlineLean -- shake: keep
 
 public section
 
@@ -600,7 +603,7 @@ window.addEventListener("load", () => {
 "#
 
 open Verso.Output Verso.Doc.Html HtmlT in
-private def nonTermHtmlOf (kind : Name) (doc? : Option String) (rendered : Html) : HtmlT Manual (ReaderT Multi.AllRemotes (ReaderT ExtensionImpls (BuildLogT IO))) Html := do
+private def nonTermHtmlOf (kind : Name) (doc? : Option String) (rendered : Html) : HtmlT AnyStem (ReaderT Multi.AllRemotes (BuildLogT IO)) Html := do
   let xref ← match (← state).resolveDomainObject syntaxKindDomain kind.toString with
     | .error _ =>
       pure none
@@ -646,7 +649,7 @@ def noLook (ctx : GrammarHtmlContext) : GrammarHtmlContext :=
 end GrammarHtmlContext
 
 open Verso.Output Verso.Doc.Html in
-abbrev GrammarHtmlM := ReaderT GrammarHtmlContext (HtmlT Manual (ReaderT Multi.AllRemotes (ReaderT ExtensionImpls (BuildLogT IO))))
+abbrev GrammarHtmlM := ReaderT GrammarHtmlContext (HtmlT AnyStem (ReaderT Multi.AllRemotes (BuildLogT IO)))
 
 private def lookingAt (k : Name) : GrammarHtmlM α → GrammarHtmlM α := withReader (·.look k)
 
@@ -739,7 +742,7 @@ where
       let inner ← go
       if let some k := (← read).lookingAt then
         unless k == nullKind do
-          if let some tgt := ((← HtmlT.state (genre := Manual) (m := ReaderT Multi.AllRemotes (ReaderT ExtensionImpls (BuildLogT IO)))).localTargets.keyword k none)[0]? then
+          if let some tgt := ((← HtmlT.state (genre := AnyStem) (m := ReaderT Multi.AllRemotes (BuildLogT IO))).localTargets.keyword k none)[0]? then
             return html%{<a href={tgt.href}><span class="keyword">{inner}</span></a>}
       return html%{<span class="keyword">{inner}</span>}
     | .nonterminal k doc? => do

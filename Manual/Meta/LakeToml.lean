@@ -300,7 +300,7 @@ dl.toml-table-field-spec {
       let mut sorted := #[]
       let mut notFields := #[]
       for f in flattenBlocks contents do
-        if let Block.other {name:=`Manual.Block.tomlField, data, .. : Genre.Manual.Block} .. := f then
+        if let Block.other {name:=`Manual.Block.tomlField, data, .. : Genre.AnyStem.Block} .. := f then
           if let .ok (sort?, _, field) := FromJson.fromJson? (α := Option Nat × Name × Toml.Field Empty) data then
             if let some sort := sort? then
               sorted := sorted.push (sort, f, field.name)
@@ -309,7 +309,7 @@ dl.toml-table-field-spec {
         else notFields := notFields.push f
 
       -- Next, find all the categories and the names that they expect
-      let mut categorized : Std.HashMap String (Array (Block Genre.Manual)) := {}
+      let mut categorized : Std.HashMap String (Array (Block Genre.AnyStem)) := {}
       let mut uncategorized := #[]
       for (f, fieldName) in fields do
         if let some title := category? fieldName then
