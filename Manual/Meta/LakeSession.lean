@@ -383,7 +383,7 @@ def lakeSession : DirectiveExpander
         -- `{name}` roles in the surrounding prose refer to names defined in the source files.
         let allHl : Highlighted := highlights.fold (init := .empty) fun acc _ hl => acc ++ hl
         let prose := items.filterMap fun | .passthrough block => some block | _ => none
-        let (prose, wrapNames) ← resolveNameRoles prose allHl
+        let prose ← resolveNameRoles prose allHl
         let mut next := 0
         let mut resolved : Array SessionItem := #[]
         for item in items do
@@ -394,7 +394,7 @@ def lakeSession : DirectiveExpander
             resolved := resolved.push item
         let items := resolved
         let body ← items.mapM (renderItem highlights leanConfigHl)
-        pure #[← wrapNames (← `(Verso.Doc.Block.concat #[$body,*]))]
+        pure #[← `(Verso.Doc.Block.concat #[$body,*])]
       else
         pure #[]
 

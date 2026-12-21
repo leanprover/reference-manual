@@ -256,13 +256,27 @@ meta instance : FromArgs IdentRefConfig m where
   fromArgs := IdentRefConfig.mk <$> .positional' `name
 end
 
+/--
+The terms of the placeholders that `leanModules` and `lakeSession` put into their contents, by the
+placeholders' names.
+-/
+meta initialize identRefTerms : EnvExtension (NameMap Term) ← registerEnvExtension (pure {})
+
+/-- The term of the placeholder `x`, or `x` itself when it has none. -/
+meta def identRefTerm (x : Ident) : DocElabM Term := do
+  return (identRefTerms.getState (← getEnv)).find? x.getId |>.getD x
+
+/-- Records `term` as the term of the placeholder `x`. -/
+meta def setIdentRefTerm (x : Name) (term : Term) : DocElabM Unit :=
+  modifyEnv (identRefTerms.modifyState · (·.insert x term))
+
 @[code_block]
 meta def identRef : CodeBlockExpanderOf IdentRefConfig
-  | { name := x }, _ => pure x
+  | { name := x }, _ => identRefTerm x
 
 @[role identRef]
 meta def identRefRole : RoleExpanderOf IdentRefConfig
-  | { name := x }, _ => pure x
+  | { name := x }, _ => identRefTerm x
 
 structure ModulesConfig where
   server : Bool
@@ -328,14 +342,12 @@ partial def getQuotes (stx : Syntax) : StateT (NameMap VersoCode) DocElabM Synta
 /--
 Rewrites the `{name}` roles in `blocks` to refer to names defined in `code`.
 
-Returns the rewritten blocks together with a function that wraps a term elaborated from them in the
-bindings that the rewritten roles expect. A name that `code` does not define is reported as an
-error and rendered as plain code.
+Returns the rewritten blocks, and records the terms of the rewritten roles. A name that `code` does
+not define is reported as an error and rendered as plain code.
 -/
 def resolveNameRoles (blocks : Array Syntax) (code : SubVerso.Highlighting.Highlighted) :
-    DocElabM (Array Syntax × (Term → DocElabM Term)) := do
+    DocElabM (Array Syntax) := do
   let (blocks, quotes) ← blocks.mapM getQuotes |>.run {}
-  let mut wrap : Term → DocElabM Term := pure
   for (x, q) in quotes do
     let inline ←
       if let some tok := code.matchingName? q.getVersoCode then
@@ -346,8 +358,8 @@ def resolveNameRoles (blocks : Array Syntax) (code : SubVerso.Highlighting.Highl
       else
         logErrorAt q m!"Not found in the example's code: {q.getVersoCode.quote}"
         `(Verso.Doc.Inline.code $(quote q.getVersoCode))
-    wrap := wrap >=> fun stx => `(let $(mkIdent x) := $inline; $stx)
-  return (blocks, wrap)
+    setIdentRefTerm x inline
+  return blocks
 
 def getRoot (mods : NameMap (ModuleConfig × α)) : Option Name :=
   mods.foldl (init := none) fun
@@ -429,7 +441,6 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
       else
         logBuild "lake build" out
 
-      let mut addLets : Term → DocElabM Term := fun stx => pure stx
       let mut hasError := false
       let mut allHl := .empty
 
@@ -480,18 +491,16 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
         let filename : System.FilePath := (modName.toStringWithSep "/" false : System.FilePath).addExtension "lean"
         let hlBlk ← ``(Verso.Doc.Block.other (Verso.Genre.Manual.InlineLean.Block.lean $(quote hl) $(quote filename)) #[])
         let hlBlk ← ``(Verso.Doc.Block.other (Verso.Genre.Manual.InlineLean.Block.exampleLeanFile $(quote filename.toString)) #[$hlBlk])
-        addLets := addLets >=> fun stx => do
-          `(let $(mkIdent x) := $hlBlk; $stx)
+        setIdentRefTerm x hlBlk
 
       if error && !hasError then
         logError "Error expected in code block, but none detected."
       if !error && hasError then
         logError "No error expected in code block, but one occurred."
 
-      let (blocks, wrapNames) ← resolveNameRoles blocks allHl
+      let blocks ← resolveNameRoles blocks allHl
       let body ← blocks.mapM (elabBlock <| ⟨·⟩)
-      let body ← `(Verso.Doc.Block.concat #[$body,*])
-      addLets (← wrapNames body)
+      `(Verso.Doc.Block.concat #[$body,*])
 
 
 where
