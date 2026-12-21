@@ -247,37 +247,6 @@ def leanModule : CodeBlockExpanderOf ModuleConfig
 
 end
 
-structure IdentRefConfig where
-  name : Ident
-
-section
-variable [Monad m] [MonadError m]
-meta instance : FromArgs IdentRefConfig m where
-  fromArgs := IdentRefConfig.mk <$> .positional' `name
-end
-
-/--
-The terms of the placeholders that `leanModules` and `lakeSession` put into their contents, by the
-placeholders' names.
--/
-meta initialize identRefTerms : EnvExtension (NameMap Term) ← registerEnvExtension (pure {})
-
-/-- The term of the placeholder `x`, or `x` itself when it has none. -/
-meta def identRefTerm (x : Ident) : DocElabM Term := do
-  return (identRefTerms.getState (← getEnv)).find? x.getId |>.getD x
-
-/-- Records `term` as the term of the placeholder `x`. -/
-meta def setIdentRefTerm (x : Name) (term : Term) : DocElabM Unit :=
-  modifyEnv (identRefTerms.modifyState · (·.insert x term))
-
-@[code_block]
-meta def identRef : CodeBlockExpanderOf IdentRefConfig
-  | { name := x }, _ => identRefTerm x
-
-@[role identRef]
-meta def identRefRole : RoleExpanderOf IdentRefConfig
-  | { name := x }, _ => identRefTerm x
-
 structure ModulesConfig where
   server : Bool
   moduleRoots : List Ident
@@ -291,53 +260,9 @@ end
 
 meta section
 
-partial def getBlocks (block : Syntax) :
-    StateT (NameMap (ModuleConfig × VersoCodeBlock × Syntax)) DocElabM Syntax := do
-  if let some { openFence, name? := some x, args, content := s, closeFence, .. } :=
-      CodeBlockView.of ⟨block⟩ then
-    try
-      let x' ← Elab.realizeGlobalConstNoOverloadWithInfo x
-      if x' == ``leanModule then
-        let n ← mkFreshUserName `code
-        let blame := mkNullNode <| #[x.raw] ++ args.map (·.raw)
-        let argVals ← parseArgs args
-        let cfg ← fromArgs.run argVals
-        modify (·.insert n (cfg, s, blame))
-        let x := mkIdentFrom block n
-        return ← `(Lean.Doc.Parser.Block.codeblock|
-          $openFence:codeBlockFence identRef $x:ident
-          $(mkVersoCodeBlockFrom s ""):versoCodeBlock $closeFence:codeBlockFence)
-    catch
-    | _ => pure ()
-
-  match block with
-  | .node i k xs => do
-    let args ← xs.mapM getBlocks
-    return Syntax.node i k args
-  | _ => return block
-
-partial def getQuotes (stx : Syntax) : StateT (NameMap VersoCode) DocElabM Syntax := do
-  if let some { name := x, args, content := inls, .. } := RoleView.of ⟨stx⟩ then
-    try
-      let x' ← Elab.realizeGlobalConstNoOverloadWithInfo x
-      if x' == ``Verso.Genre.Manual.InlineLean.name then
-        unless args.isEmpty do
-          logErrorAt (mkNullNode (args.map (·.raw))) m!"No arguments expected here"
-        let some code ← oneCodeStr? inls
-          | return ((← `(.empty)) : Syntax)
-
-        let n ← mkFreshUserName `name
-        modify (·.insert n code)
-        let x := mkIdentFrom stx n
-        return ((← `(Lean.Doc.Parser.Inline.role|{identRef $x:ident}[])) : Syntax)
-    catch
-    | _ => pure ()
-
-  match stx with
-  | .node i k xs => do
-    let args ← xs.mapM getQuotes
-    return Syntax.node i k args
-  | _ => return stx
+/-- Whether the role `v` is `{name}`. -/
+def isNameRole (v : RoleView) : CallbackM Bool :=
+  return (← CallbackM.resolveConst? v.name) == some ``Verso.Genre.Manual.InlineLean.name
 
 /--
 The token `tok` as an occurrence that refers to its name. A constant's token links to the name's
@@ -349,32 +274,28 @@ def nameReference (tok : SubVerso.Highlighting.Token) : SubVerso.Highlighting.To
   | _ => tok
 
 /--
-Rewrites the `{name}` roles in `blocks` to refer to names defined in `code`.
-
-Returns the rewritten blocks, and records the terms of the rewritten roles. A name that `code` does
-not define is reported as an error and rendered as plain code.
+Elaborates the `{name}` role `v`, which refers to the name in its code in `code`. A name that
+`code` does not define is reported as an error and rendered as plain code.
 -/
-def resolveNameRoles (blocks : Array Syntax) (code : SubVerso.Highlighting.Highlighted) :
-    DocElabM (Array Syntax) := do
-  let (blocks, quotes) ← blocks.mapM getQuotes |>.run {}
-  for (x, q) in quotes do
-    let inline ←
-      if let some tok := code.matchingName? q.getVersoCode then
-        let hl : Term := quote (SubVerso.Highlighting.Highlighted.token (nameReference tok))
-        `(Verso.Doc.Inline.other
-            {Verso.Genre.Manual.InlineLean.Inline.name with data := ToJson.toJson $hl}
-            #[Verso.Doc.Inline.code $(quote q.getVersoCode)])
-      else
-        logErrorAt q m!"Not found in the example's code: {q.getVersoCode.quote}"
-        `(Verso.Doc.Inline.code $(quote q.getVersoCode))
-    setIdentRefTerm x inline
-  return blocks
+def elabNameRole (code : SubVerso.Highlighting.Highlighted) (v : RoleView) : DocElabM Term := do
+  unless v.args.isEmpty do
+    logErrorAt (mkNullNode (v.args.map (·.raw))) m!"No arguments expected here"
+  let some q ← oneCodeStr? v.content
+    | ``(Verso.Doc.Inline.empty)
+  if let some tok := code.matchingName? q.getVersoCode then
+    let hl : Term := quote (SubVerso.Highlighting.Highlighted.token (nameReference tok))
+    `(Verso.Doc.Inline.other
+        {Verso.Genre.Manual.InlineLean.Inline.name with data := ToJson.toJson $hl}
+        #[Verso.Doc.Inline.code $(quote q.getVersoCode)])
+  else
+    logErrorAt q m!"Not found in the example's code: {q.getVersoCode.quote}"
+    `(Verso.Doc.Inline.code $(quote q.getVersoCode))
 
-def getRoot (mods : NameMap (ModuleConfig × α)) : Option Name :=
+def getRoot (mods : Array (ModuleConfig × α)) : Option Name :=
   mods.foldl (init := none) fun
-    | none, _, ({ moduleName, .. }, _) => moduleName.map (·.getId)
-    | some y, _, ({moduleName := some x, ..}, _) => prefix? y x.getId
-    | some y, _, ({moduleName := none, ..}, _) => some y
+    | none, ({ moduleName, .. }, _) => moduleName.map (·.getId)
+    | some y, ({moduleName := some x, ..}, _) => prefix? y x.getId
+    | some y, ({moduleName := none, ..}, _) => some y
 
 where
   prefix? x y :=
@@ -384,17 +305,59 @@ where
 
 end
 
-@[directive]
-meta def leanModules : DirectiveExpanderOf ModulesConfig
-  | { server, moduleRoots, error }, blocks => do
-    let (blocks, codeBlocks) ← blocks.mapM getBlocks {}
+namespace LeanModules
+
+/-- The modules of a `leanModules` and, after their build, their highlighted code. -/
+meta structure State where
+  /-- The modules in source order, with the syntax that their messages blame. -/
+  modules : Array (ModuleConfig × VersoCodeBlock × Syntax) := #[]
+  /-- The highlighted code of all the modules, which the `{name}` roles refer to. -/
+  code : SubVerso.Highlighting.Highlighted := .empty
+deriving TypeName
+
+/--
+Selects the `leanModule` code blocks, which come before the build, and the `{name}` roles, which
+come after it.
+-/
+meta def select : Incremental.ContentView → CallbackM (Option Nat)
+  | .block (.codeblock v) => do
+    let some x := v.name? | return none
+    return if (← CallbackM.resolveConst? x) == some ``leanModule then some 1 else none
+  | .inline (.role v) => return if ← isNameRole v then some 0 else none
+  | _ => return none
+
+/--
+Records a module in the state and returns its block, which is in the result of the build, the
+first of `results`. A `{name}` role refers to the modules' highlighted code in the state.
+-/
+meta def elabExtracted (results : Array Ident) :
+    Incremental.ContentView → StateT State DocElabM Term
+  | .block (.codeblock v) => do
+    let some built := (results[0]? : Option Ident)
+      | throwError "A `leanModules` has the step that builds its modules"
+    let some x := v.name? | Elab.throwUnsupportedSyntax
+    let cfg ← fromArgs.run (← parseArgs v.args)
+    let blame := mkNullNode <| #[x.raw] ++ v.args.map (·.raw)
+    let k := (← get).modules.size
+    modify fun s => { s with modules := s.modules.push (cfg, v.content, blame) }
+    ``(Array.getD $built $(quote k) Verso.Doc.Block.empty)
+  | .inline (.role v) => do elabNameRole (← get).code v
+  | _ => Elab.throwUnsupportedSyntax
+
+/--
+Builds the modules and extracts their highlighted code, and returns the array of the modules'
+blocks in source order.
+-/
+meta def run : ModulesConfig → StateT State DocElabM Term
+  | { server, moduleRoots, error } => do
+    let codeBlocks := (← get).modules
     let moduleRoots ←
       if !moduleRoots.isEmpty then pure <| moduleRoots.map (·.getId)
       else if let some root := getRoot codeBlocks then pure [root]
       else
         if codeBlocks.isEmpty then throwError m!"No `{.ofConstName ``leanModule}` blocks in example"
         else
-          let mods := codeBlocks.values.filterMap fun ({moduleName, ..}, _) => moduleName
+          let mods := codeBlocks.toList.filterMap fun ({moduleName, ..}, _) => moduleName
           if mods.isEmpty then
             let msg := m!"No named modules in example." ++ (← m!"Use the named argument `moduleName` to specify a name.".hint #[])
             throwError msg
@@ -414,7 +377,7 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
       let dirname := dirname / u
       IO.FS.createDirAll dirname
       let mut mods := #[]
-      for (x, modConfig, s, blame) in codeBlocks do
+      for ((modConfig, s, blame), x) in codeBlocks.zipIdx do
         let some modName := modConfig.moduleName
           | logErrorAt blame "Explicit module name required"
         let modName := modName.getId
@@ -450,6 +413,9 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
       else
         logBuild "lake build" out
 
+      -- A module without a name has an empty block.
+      let empty ← ``(Verso.Doc.Block.empty)
+      let mut moduleBlocks : Array Term := Array.replicate codeBlocks.size empty
       let mut hasError := false
       let mut allHl := .empty
 
@@ -500,17 +466,15 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
         let filename : System.FilePath := (modName.toStringWithSep "/" false : System.FilePath).addExtension "lean"
         let hlBlk ← ``(Verso.Doc.Block.other (Verso.Genre.Manual.InlineLean.Block.lean $(quote hl) $(quote filename)) #[])
         let hlBlk ← ``(Verso.Doc.Block.other (Verso.Genre.Manual.InlineLean.Block.exampleLeanFile $(quote filename.toString)) #[$hlBlk])
-        setIdentRefTerm x hlBlk
+        moduleBlocks := moduleBlocks.set! x hlBlk
 
       if error && !hasError then
         logError "Error expected in code block, but none detected."
       if !error && hasError then
         logError "No error expected in code block, but one occurred."
 
-      let blocks ← resolveNameRoles blocks allHl
-      let body ← blocks.mapM (elabBlock <| ⟨·⟩)
-      `(Verso.Doc.Block.concat #[$body,*])
-
+      modify ({ · with code := allHl })
+      ``((#[$moduleBlocks,*] : Array (Verso.Doc.Block Verso.Genre.Manual)))
 
 where
   lakefile (roots : List Name) : String := Id.run do
@@ -524,3 +488,13 @@ where
   mkImports (root : Name) (mods : Array Name) : String :=
     "module\n" ++
     String.join (mods |>.filter (root.isPrefixOf ·) |>.toList |>.map (s!"import {·}\n"))
+
+end LeanModules
+
+@[directive]
+meta def leanModules : IncrementalDirectiveExpanderOf ModulesConfig
+  | cfg, blocks =>
+    return Incremental.extractThen blocks LeanModules.select {} LeanModules.elabExtracted
+      (steps := #[{ priority := 1, run := LeanModules.run cfg }])
+      fun _ blocks =>
+        return Incremental.elabChildrenThen blocks fun xs => ``(Verso.Doc.Block.concat $xs)

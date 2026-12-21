@@ -52,7 +52,7 @@ open Verso.Doc.Elab
 open Verso.Log
 open Lean Elab
 open SubVerso.Highlighting (Highlighted)
-open Lean.Doc (CodeBlockView VersoBlock VersoCodeBlock)
+open Lean.Doc (ArgView CodeBlockView VersoBlock VersoCodeBlock)
 
 namespace Manual
 
@@ -306,11 +306,73 @@ private def extractLakefileHighlighting (exe dir : System.FilePath) :
   | .ok mod => return some (mod.items.foldl (init := .empty) fun hl v => hl ++ v.code)
   | .error _ => return none
 
+/--
+The selected blocks of a `lakeSession` and, after its run, its source files' highlighted code.
+-/
+private structure SessionState where
+  /-- The configuration files, source files, data files and commands in source order. -/
+  items : Array SessionItem := #[]
+  /-- The highlighted code of all the source files, which the `{name}` roles refer to. -/
+  code : Highlighted := .empty
+deriving TypeName
+
 @[directive_expander lakeSession]
-def lakeSession : DirectiveExpander
+def lakeSession : IncrementalDirectiveExpander
   | args, contents => do
     let cfg ← LakeSessionConfig.parse.run args
-    let items ← contents.mapM classifySessionBlock
+    return Incremental.extractThen contents (select cfg) {} elabExtracted
+      (steps := #[{ priority := 1, run := run cfg }])
+      fun _ blocks =>
+        return if cfg.show then
+          Incremental.elabChildrenThen blocks fun xs => ``(Verso.Doc.Block.concat $xs)
+        else Incremental.elabChildrenThen #[] fun _ => ``(Verso.Doc.Block.empty)
+
+where
+  /--
+  Selects the configuration files, the source files, the data files and the commands, which come
+  before the session's run, and, when the session is shown, the `{name}` roles, which come after
+  it. A `lean` block is selected when it has the flag `+lakefile` or the argument `file`.
+  -/
+  select (cfg : LakeSessionConfig) : Incremental.ContentView → CallbackM (Option Nat)
+    | .block (.codeblock v) => do
+      let some name := v.name? | return none
+      match name.getId with
+      | `toml | `lakeCmd | `json => return some 1
+      | `lean => return if v.args.any isProjectFileArg then some 1 else none
+      | _ => return none
+    | .inline (.role v) => return if cfg.show && (← isNameRole v) then some 0 else none
+    | _ => return none
+
+  /-- Whether the argument `arg` is the flag `+lakefile` or the named argument `file`. -/
+  isProjectFileArg (arg : TSyntax ``Lean.Doc.Parser.arg) : Bool :=
+    match ArgView.of arg with
+    | some (.flag (name := x) (isOn := true) ..) => x.getId == `lakefile
+    | some (.named (name := x) ..) => x.getId == `file
+    | _ => false
+
+  /--
+  Records a configuration file, a source file, a data file or a command in the state and returns
+  its block, which is in the result of the session's run, the first of `results`. A `{name}` role
+  refers to the source files' highlighted code in the state.
+  -/
+  elabExtracted (results : Array Ident) :
+      Incremental.ContentView → StateT SessionState DocElabM Term
+    | v@(.block _) => do
+      let some session := (results[0]? : Option Ident)
+        | throwError "A `lakeSession` has the step that runs its session"
+      let item ← classifySessionBlock ⟨v.stx⟩
+      let k := (← get).items.size
+      modify fun s => { s with items := s.items.push item }
+      ``(Array.getD $session $(quote k) Verso.Doc.Block.empty)
+    | .inline (.role v) => do elabNameRole (← get).code v
+    | _ => throwUnsupportedSyntax
+
+  /--
+  Writes the project, runs the commands in order and checks them, extracts the source files'
+  highlighted code, and returns the array of the selected blocks in source order.
+  -/
+  run (cfg : LakeSessionConfig) : StateT SessionState DocElabM Term := do
+    let items := (← get).items
 
     let configs := items.filter fun | .tomlConfig .. | .leanConfig .. => true | _ => false
     if configs.size > 1 then
@@ -322,7 +384,7 @@ def lakeSession : DirectiveExpander
     let subverso? ← if hasSources then some <$> findSubverso else pure none
     let extractLakefile? ← if cfg.show && hasLeanConfig then some <$> findExtractLakefile else pure none
 
-    let rendered ← IO.FS.withTempDir fun dir => do
+    let (highlights, leanConfigHl) ← IO.FS.withTempDir fun dir => do
       let dir := dir / toString (← IO.monoMsNow)
       IO.FS.createDirAll dir
 
@@ -377,33 +439,16 @@ def lakeSession : DirectiveExpander
       let mut leanConfigHl : Option Highlighted := none
       if let some exe := extractLakefile? then
         leanConfigHl := (← extractLakefileHighlighting exe dir).map dropBlanks
+      pure (highlights, leanConfigHl)
 
-      -- Render, preserving document order.
-      if cfg.show then
-        -- `{name}` roles in the surrounding prose refer to names defined in the source files.
-        let allHl : Highlighted := highlights.fold (init := .empty) fun acc _ hl => acc ++ hl
-        let prose := items.filterMap fun | .passthrough block => some block | _ => none
-        let prose ← resolveNameRoles prose allHl
-        let mut next := 0
-        let mut resolved : Array SessionItem := #[]
-        for item in items do
-          if let .passthrough _ := item then
-            resolved := resolved.push (.passthrough prose[next]!)
-            next := next + 1
-          else
-            resolved := resolved.push item
-        let items := resolved
-        let body ← items.mapM (renderItem highlights leanConfigHl)
-        pure #[← `(Verso.Doc.Block.concat #[$body,*])]
-      else
-        pure #[]
-
+    -- Render, preserving document order.
+    let mut blocks := #[]
     if cfg.show then
-      return rendered
-    else
-      return #[← ``(Verso.Doc.Block.empty)]
+      -- `{name}` roles in the surrounding prose refer to names defined in the source files.
+      modify ({ · with code := highlights.fold (init := .empty) fun acc _ hl => acc ++ hl })
+      blocks ← items.mapM (liftM <| renderItem highlights leanConfigHl ·)
+    ``((#[$blocks,*] : Array (Verso.Doc.Block Verso.Genre.Manual)))
 
-where
   /--
   Report the messages from elaborating a source file at the lines of the code block `block` that
   they belong to. Errors are reported as errors unless the file is marked `+error`, in which case
