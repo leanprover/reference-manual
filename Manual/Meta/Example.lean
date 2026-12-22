@@ -61,56 +61,47 @@ meta instance : FromArgs ExampleConfig m where
   fromArgs := ExampleConfig.parse
 end
 
-private meta def prioritizedElab [Monad m] (prioritize : α → m Bool) (act : α  → m β) (xs : Array α) : m (Array β) := do
-  let mut out := #[]
-  let mut later := #[]
-  for h:i in [0:xs.size] do
-    let x := xs[i]
-    if ← prioritize x then
-      out := out.push (i, (← act x))
-    else later := later.push (i, x)
-  for (i, x) in later do
-    out := out.push (i, (← act x))
-  out := out.qsort (fun (i, _) (j, _) => i < j)
-  return out.map (·.2)
-
-private meta def isLeanBlock (blk : VersoBlock) : CoreM Bool := do
+/--
+The priority of a block among the children of {name}`leanFirst` and {name}`example`: 1 for a Lean
+code block and 0 for any other block, so that Lean code blocks are elaborated first.
+-/
+private meta def leanBlocksFirst (blk : VersoBlock) : CallbackM Nat := do
   let some { name? := some nameStx, .. } := CodeBlockView.of blk
-    | return false
-  let name ← realizeGlobalConstNoOverload nameStx
-  return name == ``Verso.Genre.Manual.InlineLean.lean
-
-private structure LeanBlockContent where
-  content : Option String
-  shouldElab : Bool
+    | return 0
+  let name ← CallbackM.resolveConst? nameStx
+  return if name == some ``Verso.Genre.Manual.InlineLean.lean then 1 else 0
 
 meta section
 
-private def getLeanBlockContents? (blk : VersoBlock) :
-    DocElabM LeanBlockContent := do
+/--
+The code of {name}`blk` for the example's link to the live editor: the code of an {lit}`imports`
+block, or of a Lean code block that keeps its definitions and isn't expected to fail.
+-/
+private def getLeanBlockContents? (blk : VersoBlock) : DocElabM (Option String) := do
   let some { name? := some nameStx, args, content := contents, .. } := CodeBlockView.of blk
-    | return { content := none, shouldElab := false }
+    | return none
   let name ← realizeGlobalConstNoOverload nameStx
   if name == ``Verso.Genre.Manual.imports then
-    return { content := some contents.getVersoCodeBlock, shouldElab := false }
+    return some contents.getVersoCodeBlock
   if name != ``Verso.Genre.Manual.InlineLean.lean then
-    return { content := none, shouldElab := false }
+    return none
   let args ← Verso.Doc.Elab.parseArgs args
   let args ← parseThe InlineLean.LeanBlockConfig args
   if !args.keep || args.error then
-    return { content := none, shouldElab := true }
-  pure <| { content := some contents.getVersoCodeBlock, shouldElab := true }
+    return none
+  pure <| some contents.getVersoCodeBlock
 
 /--
 Elaborates all Lean blocks first, enabling local forward references
 -/
 @[directive_expander leanFirst]
-def leanFirst : DirectiveExpander
+def leanFirst : IncrementalDirectiveExpander
   | args, contents => do
     let () ← ArgParse.done.run args
 
     -- Elaborate Lean blocks first, so inlines in prior blocks can refer to them
-    prioritizedElab (isLeanBlock ·) elabBlock contents
+    return Incremental.elabChildrenThen contents (priority := leanBlocksFirst) fun blocks =>
+      ``(Block.concat $blocks)
 
 /-- Turn a list of lean blocks into one string with the appropriate amount of whitespace -/
 private def renderExampleContent (exampleBlocks : List String) : String :=
@@ -160,7 +151,7 @@ private def examplesDomainMapper : DomainMapper := {
   : DomainMapper }.setFont { family := .structure }
 
 @[directive]
-meta def «example» : DirectiveExpanderOf ExampleConfig
+meta def «example» : IncrementalDirectiveExpanderOf ExampleConfig
   | cfg, contents => do
     let description ← cfg.description.mapM elabInline
     let descriptionString := inlinesToString (← getEnv) cfg.description
@@ -169,25 +160,18 @@ meta def «example» : DirectiveExpanderOf ExampleConfig
       (kind := Lsp.SymbolKind.interface)
       (detail? := some "Example")
 
-    let accumulate b : StateT (List String) DocElabM Bool := do
-      let {content, shouldElab} ← getLeanBlockContents? b
-      if let some x := content then
-        modify (· ++ [x])
-      pure shouldElab
+    let acc ← contents.filterMapM getLeanBlockContents?
+    let liveLinkContent := if acc.isEmpty then none else some (renderExampleContent acc.toList)
 
-    -- Elaborate Lean blocks first, so inlines in prior blocks can refer to them
-    -- Also accumulate text of lean blocks.
-    let exampleCode := prioritizedElab accumulate (elabBlock ·) contents
-      |>.run []
-    let (blocks, acc) ←
-      if cfg.keep then exampleCode
-      else withoutModifyingEnv <| exampleCode
-    let liveLinkContent := if acc = [] then none else some (renderExampleContent acc)
-
+    -- Elaborate Lean blocks first, so inlines in prior blocks can refer to them.
     -- Examples are represented using the first block to hold the description. Storing it in the JSON
     -- entails repeated (de)serialization.
-    ``(Block.other (Block.example $(quote descriptionString) $(quote cfg.tag) (opened := $(quote cfg.opened)) $(quote liveLinkContent))
-         #[Block.para #[$description,*], $blocks,*])
+    return Incremental.elabChildrenThen contents (withoutModifyingEnv := !cfg.keep)
+      (priority := leanBlocksFirst) fun blocks =>
+        ``(Block.other
+            (Block.example $(quote descriptionString) $(quote cfg.tag)
+              (opened := $(quote cfg.opened)) $(quote liveLinkContent))
+            (#[Block.para #[$description,*]] ++ $blocks))
 
 /--
 The name under which an example is registered in the {name}`examples` domain. This is the
@@ -402,11 +386,12 @@ def Block.keepEnv : Block where
 
 -- TODO rename to `withoutModifyingEnv` or something more clear
 @[directive_expander keepEnv]
-meta def keepEnv : DirectiveExpander
+meta def keepEnv : IncrementalDirectiveExpander
   | args, contents => do
     let () ← ArgParse.done.run args
     PointOfInterest.save (← getRef) "keepEnv" (kind := .package)
-    withoutModifyingEnv <| withSaveInfoContext <| contents.mapM elabBlock
+    return Incremental.elabChildrenThen contents (withoutModifyingEnv := true) fun blocks =>
+      ``(Block.concat $blocks)
 
 
 @[block_extension keepEnv]

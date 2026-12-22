@@ -192,253 +192,38 @@ where
 
 open Command
 
--- TODO: This code would be much nicer if genres could impose custom elaboration contexts as well.
--- As things are, this seems to require hygiene-bending and environment mutation (basically the
--- fluid-let trick, in the absence of syntax parameters), which is icky and tricky and error-prone.
-
-structure TacticExampleContext where
-  goal : Option Expr := none
-  setup : Option Syntax := none
-  pre : Option VersoCodeBlock := none
-  preName : Ident
-  tactic : Option Syntax := none
-  tacticName : Ident
-  post : Option VersoCodeBlock := none
-  postName : Ident
-  output : Option (VersoCodeBlock × TacticOutputConfig) := none
-  outputSeverityName : Ident
-
-meta section
-
-initialize tacticExampleCtx : Lean.EnvExtension (Option TacticExampleContext) ←
-  Lean.registerEnvExtension (pure none)
-
-def startExample [Monad m] [MonadEnv m] [MonadError m] [MonadQuotation m] [MonadRef m] : m Unit := do
-  match tacticExampleCtx.getState (← getEnv) with
-  | some _ => throwError "Can't initialize - already in a context"
-  | none =>
-    let preName ← mkFreshIdent (← getRef)
-    let tacticName ← mkFreshIdent (← getRef)
-    let postName ← mkFreshIdent (← getRef)
-    let outputSeverityName ← mkFreshIdent (← getRef)
-    modifyEnv fun env =>
-      tacticExampleCtx.setState env (some {preName, tacticName, postName, outputSeverityName})
-
-private def saveGoal [Monad m] [MonadEnv m] [MonadError m] (goal : Expr) : m Unit := do
-  match tacticExampleCtx.getState (← getEnv) with
-  | none => throwError "Can't set goal - not in a tactic example"
-  | some st =>
-    match st.goal with
-    | none => modifyEnv fun env => tacticExampleCtx.setState env (some {st with goal := goal})
-    | some _ => throwError "Goal already specified"
-
-private def saveSetup [Monad m] [MonadEnv m] [MonadError m] (setup : Syntax) : m Unit := do
-  match tacticExampleCtx.getState (← getEnv) with
-  | none => throwError "Can't set setup - not in a tactic example"
-  | some st =>
-    match st.setup with
-    | none => modifyEnv fun env => tacticExampleCtx.setState env (some {st with setup := setup})
-    | some _ => throwError "Setup already specified"
-
-private def saveTactic [Monad m] [MonadEnv m] [MonadError m] (tactic : Syntax) : m Ident := do
-  match tacticExampleCtx.getState (← getEnv) with
-  | none => throwError "Can't set tactic step - not in a tactic example"
-  | some st =>
-    match st.tactic with
-    | some _ => throwError "Tactic step already specified"
-    | none =>
-      modifyEnv fun env => tacticExampleCtx.setState env (some {st with tactic := tactic})
-      return st.tacticName
-
-private def savePre [Monad m] [MonadEnv m] [MonadLog m] [MonadRef m] [MonadError m] [AddMessageContext m] [MonadOptions m] (pre : VersoCodeBlock) : m Ident := do
-  match tacticExampleCtx.getState (← getEnv) with
-  | none => throwError "Can't set pre-state - not in a tactic example"
-  | some st =>
-    match st.pre with
-    | none =>
-      modifyEnv fun env => tacticExampleCtx.setState env (some {st with pre := pre})
-    | some _ =>
-      logErrorAt (← getRef) "Pre-state already specified"
-    return st.preName
-
-private def saveOutput [Monad m] [MonadEnv m] [MonadLog m] [MonadRef m] [MonadError m] [AddMessageContext m] [MonadOptions m] (output : VersoCodeBlock) (options : TacticOutputConfig) : m Ident := do
-  match tacticExampleCtx.getState (← getEnv) with
-  | none => throwError "Can't set expected output - not in a tactic example"
-  | some st =>
-    match st.output with
-    | none =>
-      modifyEnv fun env => tacticExampleCtx.setState env (some {st with output := (output, options)})
-    | some _ =>
-      logErrorAt (← getRef) "Expected output already specified"
-    return st.outputSeverityName
-
-
-def savePost [Monad m] [MonadEnv m] [MonadLog m] [MonadRef m] [MonadError m] [AddMessageContext m] [MonadOptions m] (post : VersoCodeBlock) : m Ident := do
-  match tacticExampleCtx.getState (← getEnv) with
-  | none => throwError "Can't set post-state - not in a tactic example"
-  | some st =>
-    match st.post with
-    | none =>
-      modifyEnv fun env => tacticExampleCtx.setState env (some {st with post := post})
-    | some _ =>
-      logErrorAt (← getRef) "Post-state already specified"
-    return st.postName
-
-
-def endExample (body : TSyntax `term) : DocElabM (TSyntax `term) := do
-  match tacticExampleCtx.getState (← getEnv) with
-  | none => throwErrorAt body "Can't end examples - never started"
-  | some { goal, setup, pre, preName, tactic := tac, tacticName, post, postName, output, outputSeverityName } =>
-    modifyEnv fun env =>
-      tacticExampleCtx.setState env none
-    let some goal := goal
-      | throwErrorAt body "No goal specified"
-    let some setup := setup
-      | throwErrorAt body "No setup specified"
-    let some pre := pre
-      | throwErrorAt body "No pre-state specified"
-    let some tac := tac
-      | throwErrorAt body "No tactic specified"
-    let some post := post
-      | throwErrorAt body "No post-state specified"
-
-    let (hlPre, hlPost, hlTactic, outputSeverity) ← checkTacticExample' goal setup tac pre post output
-
-    `(let $preName : Array (Highlighted.Goal Highlighted) := $(quote hlPre)
-      let $postName : Array (Highlighted.Goal Highlighted) := $(quote hlPost)
-      let $tacticName : Highlighted := $(quote hlTactic)
-      let $outputSeverityName : MessageSeverity := $(quote outputSeverity)
-      $body)
-
-@[directive_expander tacticExample]
-def tacticExample : DirectiveExpander
- | args, blocks => do
-    ArgParse.done.run args
-    startExample
-    let body ← blocks.mapM elabBlock
-    let body' ← `(Verso.Doc.Block.concat #[$body,*]) >>= endExample
-    pure #[body']
-
-end
-
-
 structure TacticGoalConfig where
   «show» : Bool
 
 meta def TacticGoalConfig.parse [Monad m] [MonadInfoTree m] [MonadLiftT CoreM m] [MonadEnv m] [MonadError m] : ArgParse m TacticGoalConfig :=
   TacticGoalConfig.mk <$> (.flag `show true)
 
+/-- The goal of a `tacticExample`, as a term. -/
 @[role_expander goal]
 meta def goal : RoleExpander
-  | args, inlines => do
-    let config ← TacticGoalConfig.parse.run args
-    let #[arg] := inlines
-      | throwError "Expected exactly one argument"
-    let some { content := term, .. } := CodeView.of arg
-      | throwErrorAt arg "Expected code literal with the example name"
-    let altStr ← parserInputString term
-
-    match Parser.runParserCategory (← getEnv) `term altStr (← getFileName) with
-    | .error e => throwErrorAt term e
-    | .ok stx =>
-      let (newMsgs, tree) ← elabInlineLean `leanInline (← getRef) fun _ => do
-        let initMsgs ← Core.getMessageLog
-        try
-          Core.resetMessageLog
-          let goalExpr ← Elab.Term.elabTerm stx none
-          saveGoal goalExpr
-          Core.getMessageLog
-        finally
-          Core.setMessageLog initMsgs
-
-
-      for msg in newMsgs.toArray do
-        logMessage msg
-
-      -- TODO msgs
-      let hls := (← highlight stx #[] (PersistentArray.empty.push tree))
-
-      if config.show then
-        -- Just emit a normal Lean node - no need to do anything special with the rendered result
-        pure #[← ``(Inline.other (Verso.Genre.Manual.InlineLean.Inline.lean $(quote hls)) #[Inline.code $(quote term.getVersoCode)])]
-      else
-        pure #[]
-
+  | _, _ => throwError "`goal` is used only inside `tacticExample`"
 
 meta section
 
-open Lean.Parser in
+/-- The tactics that set up the proof state of a `tacticExample`. -/
 @[code_block_expander setup]
 def setup : CodeBlockExpander
-  | args, str => do
-    let () ← ArgParse.done.run args
+  | _, _ => throwError "`setup` is used only inside `tacticExample`"
 
-    let altStr ← parserInputString str
-
-    let p := andthen ⟨{}, whitespace⟩ <| andthen {fn := (fun _ => (·.pushSyntax (mkIdent `tacticSeq)))} (parserOfStack 0)
-    match runParser (← getEnv) (← getOptions) p altStr (← getFileName) with
-    | .error es =>
-      for (pos, msg) in es do
-        log (severity := .error) (mkErrorStringWithPos  "<setup>" pos msg)
-      throwErrorAt str "Failed to parse setup"
-    | .ok stx =>
-      saveSetup stx
-      pure #[]
-
-
-open Lean.Parser in
+/-- The expected messages of the tactic step of a `tacticExample`. -/
 @[code_block_expander tacticOutput]
 def tacticOutput : CodeBlockExpander
-  | args, str => do
-    let opts ← TacticOutputConfig.parser.run args
-    let outputSeverityName ← saveOutput str opts
+  | _, _ => throwError "`tacticOutput` is used only inside `tacticExample`"
 
-    if opts.show then
-      return #[← `(Block.other {Verso.Genre.Manual.InlineLean.Block.leanOutput with data := ToJson.toJson (Highlighted.Message.ofSeverityString $outputSeverityName $(quote str.getVersoCodeBlock), $(quote opts.summarize), ($(quote opts.expandTraces) : List Lean.Name))} #[Block.code $(quote str.getVersoCodeBlock)])]
-    else
-      return #[]
-
-
-open Lean.Parser in
+/-- The tactic step of a `tacticExample`. -/
 @[code_block_expander tacticStep]
 def tacticStep : CodeBlockExpander
-  | args, str => do
-    let () ← ArgParse.done.run args
+  | _, _ => throwError "`tacticStep` is used only inside `tacticExample`"
 
-    let altStr ← parserInputString str
-
-    let p := andthen ⟨{}, whitespace⟩ <| andthen {fn := (fun _ => (·.pushSyntax (mkIdent `tacticSeq)))} (parserOfStack 0)
-    match runParser (← getEnv) (← getOptions) p altStr (← getFileName) with
-    | .error es =>
-      for (pos, msg) in es do
-        log (severity := .error) (mkErrorStringWithPos  "<setup>" pos msg)
-      throwErrorAt str "Failed to parse tactic step"
-    | .ok stx =>
-      let hlTac ← saveTactic stx
-      pure #[← ``(Block.other (Verso.Genre.Manual.InlineLean.Block.lean $hlTac) #[Block.code $(quote str.getVersoCodeBlock)])]
-
-open Lean.Parser in
+/-- The tactic step of a `tacticExample`. -/
 @[role_expander tacticStep]
 def tacticStepInline : RoleExpander
-  | args, inlines => do
-    let () ← ArgParse.done.run args
-    let #[arg] := inlines
-      | throwError "Expected exactly one argument"
-    let some { content := tacStr, .. } := CodeView.of arg
-      | throwErrorAt arg "Expected code literal with the example name"
-
-    let altStr ← parserInputString tacStr
-
-    let p := andthen ⟨{}, whitespace⟩ <| andthen {fn := (fun _ => (·.pushSyntax (mkIdent `tacticSeq)))} (parserOfStack 0)
-    match runParser (← getEnv) (← getOptions) p altStr (← getFileName) with
-    | .error es =>
-      for (pos, msg) in es do
-        log (severity := .error) (mkErrorStringWithPos  "<setup>" pos msg)
-      throwErrorAt arg "Failed to parse tactic step"
-    | .ok stx =>
-      let hlTac ← saveTactic stx
-
-      pure #[← ``(Inline.other (Verso.Genre.Manual.InlineLean.Inline.lean $hlTac) #[Inline.code $(quote tacStr.getVersoCode)])]
+  | _, _ => throwError "`tacticStep` is used only inside `tacticExample`"
 
 end
 
@@ -588,29 +373,199 @@ meta section
 def StateConfig.parse [Monad m] [MonadInfoTree m] [MonadLiftT CoreM m] [MonadEnv m] [MonadError m] : ArgParse m StateConfig :=
   StateConfig.mk <$> .named `tag .string true <*> (.flag `show true)
 
+/-- The proof state of a `tacticExample` before its tactic step. -/
 @[code_block_expander pre]
 def pre : CodeBlockExpander
-  | args, str => do
-    let opts ← StateConfig.parse.run args
-    let hlPre ← savePre str
-    -- The quote step here is to prevent the editor from showing document AST internals when the
-    -- cursor is on the code block
-    if opts.show then
-      pure #[← `(Block.other {Block.proofState with data := ToJson.toJson (α := Option String × Array (Highlighted.Goal Highlighted)) ($(quote opts.tag), $(hlPre))} #[Block.code $(quote str.getVersoCodeBlock)])]
-    else
-      pure #[]
+  | _, _ => throwError "`pre` is used only inside `tacticExample`"
 
-
+/-- The proof state of a `tacticExample` after its tactic step. -/
 @[code_block_expander post]
 def post : CodeBlockExpander
-  | args, str => do
-    let opts ← StateConfig.parse.run args
-    let hlPost ← savePost str
-    -- The quote step here is to prevent the editor from showing document AST internals when the
-    -- cursor is on the code block
-    if opts.show then
-      pure #[← `(Block.other {Block.proofState with data := ToJson.toJson (α := Option String × Array (Highlighted.Goal Highlighted)) ($(quote opts.tag), $(hlPost))} #[Block.code $(quote str.getVersoCodeBlock)])]
-    else
-      pure #[]
+  | _, _ => throwError "`post` is used only inside `tacticExample`"
 
 end
+
+/-- What the pieces of a `tacticExample` show from the run of its tactic step. -/
+structure TacticExampleResult where
+  pre : Array (Highlighted.Goal Highlighted)
+  post : Array (Highlighted.Goal Highlighted)
+  tactic : Highlighted
+  outputSeverity : MessageSeverity
+
+namespace TacticExample
+
+/-- What the pieces of a `tacticExample` give its tactic step. -/
+meta structure State where
+  goal : Option Expr := none
+  setup : Option Syntax := none
+  pre : Option VersoCodeBlock := none
+  tactic : Option Syntax := none
+  post : Option VersoCodeBlock := none
+  output : Option (VersoCodeBlock × TacticOutputConfig) := none
+deriving TypeName
+
+/--
+Selects the roles `goal`, before everything else, and `tacticStep`, and the code blocks
+`setup`, `pre`, `post`, `tacticStep` and `tacticOutput`.
+-/
+meta def select : Incremental.ContentView → CallbackM (Option Nat)
+  | .inline (.role v) => do
+    match ← CallbackM.resolveConst? v.name with
+    | some ``goal => return some 1
+    | some ``tacticStep => return some 0
+    | _ => return none
+  | .block (.codeblock v) => do
+    let some x := v.name? | return none
+    let extracted := #[``setup, ``pre, ``post, ``tacticStep, ``tacticOutput]
+    return if (← CallbackM.resolveConst? x).any extracted.contains then some 0 else none
+  | _ => return none
+
+open Lean.Parser in
+/--
+Parses the tactics `str`, which are `what` in the messages. A parse error is reported at
+`blame`.
+-/
+meta def parseTactics [Verso.Literal k] (str : TSyntax k) (blame : Syntax) (what : String) :
+    DocElabM Syntax := do
+  let altStr ← parserInputString str
+  let p := andthen ⟨{}, whitespace⟩ <|
+    andthen {fn := (fun _ => (·.pushSyntax (mkIdent `tacticSeq)))} (parserOfStack 0)
+  match runParser (← getEnv) (← getOptions) p altStr (← getFileName) with
+  | .error es =>
+    for (pos, msg) in es do
+      log (severity := .error) (mkErrorStringWithPos  "<setup>" pos msg)
+    throwErrorAt blame s!"Failed to parse {what}"
+  | .ok stx => pure stx
+
+/-- The term of the proof state `goals` with the tag `tag`, shown as `str`. -/
+meta def proofStateTerm (tag : Option String) (goals : Term) (str : VersoCodeBlock) :
+    DocElabM Term := do
+  let data ← `(ToJson.toJson (α := Option String × Array (Highlighted.Goal Highlighted))
+    ($(quote tag), $goals))
+  `(Block.other {Block.proofState with data := $data} #[Block.code $(quote str.getVersoCodeBlock)])
+
+/--
+Records a piece of a `tacticExample` in the state and returns its term. The terms of the proof
+states, the tactic step and the output refer to the result of the step, the first of
+`results`.
+-/
+meta def elabExtracted (results : Array Ident) :
+    Incremental.ContentView → StateT State DocElabM Term
+  | .inline (.role v) => do
+    let some result := (results[0]? : Option Ident)
+      | throwError "A `tacticExample` has the step that runs its tactic"
+    let #[arg] := v.content
+      | throwError "Expected exactly one argument"
+    let some { content := code, .. } := CodeView.of arg
+      | throwErrorAt arg "Expected code literal with the example name"
+    match ← realizeGlobalConstNoOverload v.name with
+    | ``goal =>
+      let config ← TacticGoalConfig.parse.run (← parseArgs v.args)
+      let altStr ← parserInputString code
+      match Parser.runParserCategory (← getEnv) `term altStr (← getFileName) with
+      | .error e => throwErrorAt code e
+      | .ok stx =>
+        let ((newMsgs, goalExpr), tree) ← elabInlineLean `leanInline (← getRef) fun _ => do
+          let initMsgs ← Core.getMessageLog
+          try
+            Core.resetMessageLog
+            let goalExpr ← Elab.Term.elabTerm stx none
+            pure (← Core.getMessageLog, goalExpr)
+          finally
+            Core.setMessageLog initMsgs
+        if (← get).goal.isSome then throwError "Goal already specified"
+        modify ({ · with goal := some goalExpr })
+        for msg in newMsgs.toArray do
+          logMessage msg
+        let hls := (← highlight stx #[] (PersistentArray.empty.push tree))
+        if config.show then
+          -- Just emit a normal Lean node - no need to do anything special with the rendered result
+          ``(Inline.other (Verso.Genre.Manual.InlineLean.Inline.lean $(quote hls))
+              #[Inline.code $(quote code.getVersoCode)])
+        else
+          ``(Inline.concat #[])
+    | ``tacticStep =>
+      let () ← ArgParse.done.run (← parseArgs v.args)
+      let stx ← parseTactics code arg "tactic step"
+      if (← get).tactic.isSome then throwError "Tactic step already specified"
+      modify ({ · with tactic := some stx })
+      ``(Inline.other
+          (Verso.Genre.Manual.InlineLean.Inline.lean (TacticExampleResult.tactic $result))
+          #[Inline.code $(quote code.getVersoCode)])
+    | _ => throwUnsupportedSyntax
+  | .block (.codeblock v) => do
+    let some result := (results[0]? : Option Ident)
+      | throwError "A `tacticExample` has the step that runs its tactic"
+    let some x := v.name? | throwUnsupportedSyntax
+    let args ← parseArgs v.args
+    let str := v.content
+    match ← realizeGlobalConstNoOverload x with
+    | ``setup =>
+      let () ← ArgParse.done.run args
+      let stx ← parseTactics str str "setup"
+      if (← get).setup.isSome then throwError "Setup already specified"
+      modify ({ · with setup := some stx })
+      ``(Block.concat #[])
+    | ``tacticStep =>
+      let () ← ArgParse.done.run args
+      let stx ← parseTactics str str "tactic step"
+      if (← get).tactic.isSome then throwError "Tactic step already specified"
+      modify ({ · with tactic := some stx })
+      ``(Block.other (Verso.Genre.Manual.InlineLean.Block.lean (TacticExampleResult.tactic $result))
+          #[Block.code $(quote str.getVersoCodeBlock)])
+    | ``pre =>
+      let opts ← StateConfig.parse.run args
+      if (← get).pre.isSome then logErrorAt (← getRef) "Pre-state already specified"
+      else modify ({ · with pre := some str })
+      if opts.show then proofStateTerm opts.tag (← ``(TacticExampleResult.pre $result)) str
+      else ``(Block.concat #[])
+    | ``post =>
+      let opts ← StateConfig.parse.run args
+      if (← get).post.isSome then logErrorAt (← getRef) "Post-state already specified"
+      else modify ({ · with post := some str })
+      if opts.show then proofStateTerm opts.tag (← ``(TacticExampleResult.post $result)) str
+      else ``(Block.concat #[])
+    | ``tacticOutput =>
+      let opts ← TacticOutputConfig.parser.run args
+      if (← get).output.isSome then logErrorAt (← getRef) "Expected output already specified"
+      else modify ({ · with output := some (str, opts) })
+      if opts.show then
+        let data ← `(ToJson.toJson
+          (Highlighted.Message.ofSeverityString (TacticExampleResult.outputSeverity $result)
+            $(quote str.getVersoCodeBlock), $(quote opts.summarize),
+           ($(quote opts.expandTraces) : List Lean.Name)))
+        `(Block.other {Verso.Genre.Manual.InlineLean.Block.leanOutput with data := $data}
+          #[Block.code $(quote str.getVersoCodeBlock)])
+      else ``(Block.concat #[])
+    | _ => throwUnsupportedSyntax
+  | _ => throwUnsupportedSyntax
+
+/-- Runs the tactic step on the goal after the setup, and returns what the pieces show. -/
+meta def run : StateT State DocElabM Term := do
+  let { goal, setup, pre, tactic, post, output } ← get
+  let some goal := goal | throwError "No goal specified"
+  let some setup := setup | throwError "No setup specified"
+  let some pre := pre | throwError "No pre-state specified"
+  let some tactic := tactic | throwError "No tactic specified"
+  let some post := post | throwError "No post-state specified"
+  let (hlPre, hlPost, hlTactic, outputSeverity) ←
+    checkTacticExample' goal setup tactic pre post output
+  ``(TacticExampleResult.mk $(quote hlPre) $(quote hlPost) $(quote hlTactic)
+      $(quote outputSeverity))
+
+end TacticExample
+
+/--
+A tactic step with the proof states before and after it, which are checked. The roles `goal`
+and `tacticStep` and the code blocks `setup`, `pre`, `post`,
+`tacticStep` and `tacticOutput` inside it give the goal, the setup, the proof states,
+the tactic step and its expected messages.
+-/
+@[directive_expander tacticExample]
+meta def tacticExample : IncrementalDirectiveExpander
+  | args, blocks => do
+    ArgParse.done.run args
+    return Incremental.extractThen blocks TacticExample.select {} TacticExample.elabExtracted
+      (steps := #[{ run := TacticExample.run }])
+      fun _ blocks =>
+        return Incremental.elabChildrenThen blocks fun xs => ``(Verso.Doc.Block.concat $xs)
