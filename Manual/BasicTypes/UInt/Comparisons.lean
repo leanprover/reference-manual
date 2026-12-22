@@ -46,45 +46,45 @@ open Lean Elab Command in
 ```
 
 
-{docstring USize.le}
+{docstring USize.LE}
 
-{docstring ISize.le}
+{docstring ISize.LE}
 
-{docstring UInt8.le}
+{docstring UInt8.LE}
 
-{docstring Int8.le}
+{docstring Int8.LE}
 
-{docstring UInt16.le}
+{docstring UInt16.LE}
 
-{docstring Int16.le}
+{docstring Int16.LE}
 
-{docstring UInt32.le}
+{docstring UInt32.LE}
 
-{docstring Int32.le}
+{docstring Int32.LE}
 
-{docstring UInt64.le}
+{docstring UInt64.LE}
 
-{docstring Int64.le}
+{docstring Int64.LE}
 
-{docstring USize.lt}
+{docstring USize.LT}
 
-{docstring ISize.lt}
+{docstring ISize.LT}
 
-{docstring UInt8.lt}
+{docstring UInt8.LT}
 
-{docstring Int8.lt}
+{docstring Int8.LT}
 
-{docstring UInt16.lt}
+{docstring UInt16.LT}
 
-{docstring Int16.lt}
+{docstring Int16.LT}
 
-{docstring UInt32.lt}
+{docstring UInt32.LT}
 
-{docstring Int32.lt}
+{docstring Int32.LT}
 
-{docstring UInt64.lt}
+{docstring UInt64.LT}
 
-{docstring Int64.lt}
+{docstring Int64.LT}
 
 {docstring USize.decEq}
 

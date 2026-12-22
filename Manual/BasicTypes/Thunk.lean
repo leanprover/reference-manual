@@ -43,7 +43,7 @@ tag := "Thunk-runtime"
 %%%
 
 :::figure "Memory layout of thunks" (tag := "thunkffi")
-```diagram
+```diagram (alt := "Memory layout of thunks")
 open Illuminate in
 open Manual.Diagram in
 layoutDiagram [

@@ -56,7 +56,7 @@ The amortized overhead scales linearly with the size of the array.
 The values in the array are represented as described in the {ref "inductive-types-ffi"}[section on the foreign function interface].
 
 :::figure "Memory layout of arrays" (tag := "arrayffi")
-```diagram
+```diagram (alt := "Memory layout of arrays")
 open Illuminate in
 open Manual.Diagram in
 layoutDiagram [

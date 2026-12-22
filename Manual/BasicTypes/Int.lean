@@ -199,8 +199,8 @@ example (i j : Int) : Decidable (i < j) := inferInstance
 example (i j : Int) : Decidable (i = j) := inferInstance
 ```
 
-{docstring Int.le}
+{docstring Int.LE}
 
-{docstring Int.lt}
+{docstring Int.LT}
 
 {docstring Int.decEq}

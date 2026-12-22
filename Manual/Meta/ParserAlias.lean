@@ -134,7 +134,7 @@ def parserAlias.descr : BlockDescr where
 
       return html%{
         <div class="namedocs" {...idAttr}>
-          {permalink id xref false}
+          {← permalink id (inline := false)}
           <span class="label">parser alias</span>
           <pre class="signature hl lean block">{← (Highlighted.seq #[x, args]).toHtml (g := Verso.Genre.Manual)}</pre>
           <div class="text">

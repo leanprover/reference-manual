@@ -185,7 +185,7 @@ Ordering of optional values typically uses the {inst}`DecidableEq (Option α)`, 
 
 {docstring Option.max}
 
-{docstring Option.lt}
+{docstring Option.LT}
 
 {docstring Option.decidableEqNone}
 

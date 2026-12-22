@@ -107,7 +107,7 @@ Roughly speaking, Lean's processing of a source file can be divided into the fol
 
 
 :::figure "The Lean Pipeline" (tag := "pipeline-overview")
-```diagram
+```diagram (alt := "The Lean Pipeline")
 pipelineDiagram
 ```
 :::

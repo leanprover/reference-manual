@@ -33,8 +33,8 @@ set_option pp.rawOnError true
 
 {docstring List.isSuffixOf?}
 
-{docstring List.le}
+{docstring List.LE}
 
-{docstring List.lt}
+{docstring List.LT}
 
 {docstring List.lex}

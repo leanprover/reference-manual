@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# Check that the Verso branch in lakefile.lean is a bump branch that matches
-# the Lean version of the nightly in lean-toolchain
+# Check that the Verso branch in lakefile.lean is either `main` or the bump
+# branch that matches the Lean version of the nightly in lean-toolchain
 #
 # Usage: check-verso-bump-branch.sh
 
@@ -21,15 +21,15 @@ version=$(lean --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1) || {
 }
 expected="bump/v$version"
 
-pinned=$(grep -E '^require verso from' lakefile.lean | grep -oE 'bump/v4\.[0-9]+\.[0-9]+' | sort -u || true)
+pinned=$(grep -E '^require verso from' lakefile.lean | grep -oE '@"[^"]*"' | sed -E 's/^@"(.*)"$/\1/' | sort -u || true)
 if [ -z "$pinned" ]; then
-    echo "::error file=lakefile.lean::Verso should be required from '$expected', but it isn't required from a bump branch."
+    echo "::error file=lakefile.lean::Verso should be required from 'main' or '$expected', but lakefile.lean doesn't name a Verso branch."
     exit 1
 fi
-if [ "$pinned" != "$expected" ]; then
-    echo "::error file=lakefile.lean::Verso is required from '${pinned//$'\n'/, }', but $toolchain needs '$expected'."
+if [ "$pinned" != "main" ] && [ "$pinned" != "$expected" ]; then
+    echo "::error file=lakefile.lean::Verso is required from '${pinned//$'\n'/, }', but $toolchain needs 'main' or '$expected'."
     echo "Update the requirement in lakefile.lean and run 'lake --keep-toolchain update verso'."
     exit 1
 fi
 
-echo "Verso is required from $pinned, which matches $toolchain."
+echo "Verso is required from $pinned, which is allowed for $toolchain."

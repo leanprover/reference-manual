@@ -6,7 +6,8 @@ Author: Joachim Breitner
 
 module
 public meta import Manual.Meta.Instances
-public import VersoManual.InlineLean
+public import VersoStem.InlineLean
+public import VersoManual.Basic
 import VersoManual.Table
 import Manual.Meta.CustomStyle -- shake: keep
 
