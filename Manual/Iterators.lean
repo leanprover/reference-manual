@@ -329,7 +329,7 @@ end
 ```
 ```lean
 instance [Pure m] : Productive Nats m where
-  wf := .intro <| fun _ => .intro _ nofun
+  wellFounded := .intro <| fun _ => .intro _ nofun
 ```
 Because there are infinitely many {name}`Nat`s, the iterator is not finite.
 :::
@@ -547,7 +547,7 @@ theorem acc_fst [Pure m] :
       cases h'' <;> grind [IterStep.successor_yield]
 
 instance [Pure m] : Finite (TripleIterator α) m where
-  wf := .intro <| fun
+  wellFounded := .intro <| fun
     | { internalState := { triple, pos } } => by
       cases pos <;> grind
 ```

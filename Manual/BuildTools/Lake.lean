@@ -87,7 +87,7 @@ Workspaces typically have the following layout:
 :::
 
 :::figure "Workspace Layout" (tag :="workspace-layout")
-```diagram
+```diagram (alt := "Workspace Layout")
 open Illuminate in
   let txt (s : String) (size : Float := 10) : Diagram SVG :=
     .text s { fontSize := size, anchor := TextAnchor.start }

@@ -629,7 +629,7 @@ def two : EvenPrime where
   val := 2
   isPrime := by
     intros
-    repeat' (cases ‹Nat.le _ _›)
+    repeat' (cases ‹Nat.LE _ _›)
     all_goals omega
 
 def printEven (num : EvenNumber) : IO Unit :=

@@ -1279,7 +1279,7 @@ The specific rules governing the ordering of instances in the chain (namely, tha
 :::
 
 :::figure "Auxiliary Classes for Coercions" (tag := "coe-aux-classes")
-```diagram
+```diagram (alt := "Auxiliary Classes for Coercions")
 coeChainDiagram
 ```
 :::

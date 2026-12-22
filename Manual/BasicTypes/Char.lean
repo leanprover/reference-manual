@@ -172,9 +172,9 @@ tag := "char-api-classes"
 
 ## Comparisons
 
-{docstring Char.le}
+{docstring Char.LE}
 
-{docstring Char.lt}
+{docstring Char.LT}
 
 ## Unicode
 

@@ -244,9 +244,9 @@ tag := "nat-api-deceq"
 tag := "nat-api-predicates"
 %%%
 
-{docstring Nat.le}
+{docstring Nat.LE}
 
-{docstring Nat.lt}
+{docstring Nat.LT}
 
 ## Iteration
 %%%

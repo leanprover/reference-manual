@@ -163,7 +163,7 @@ def grindTactic.descr : BlockDescr := withHighlighting {
 
       return html%{
         <div class="namedocs" {...idAttr}>
-          {permalink id xref false}
+          {← permalink id (inline := false)}
           <span class="label">grind tactic</span>
           <pre class="signature hl lean block">{← x.toHtml (g := Verso.Genre.Manual)}</pre>
           <div class="text">

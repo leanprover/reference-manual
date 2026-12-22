@@ -63,8 +63,8 @@ macro_rules
       | skip)
 
 example : 0 ≤ 4 := by
-  rep (apply Nat.le.step)
-  apply Nat.le.refl
+  rep (apply Nat.LE.step)
+  apply Nat.LE.refl
 ```
 :::
 ::::

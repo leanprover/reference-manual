@@ -39,6 +39,7 @@ Implicitly, well-typed terms can stand in for the derivations that demonstrate t
 Lean's type theory is explicit enough that derivations can be reconstructed from well-typed terms, which greatly reduces the overhead that would be incurred from storing a complete derivation, while still being expressive enough to represent modern research mathematics.
 This means that proof terms are sufficient evidence of the truth of a theorem and are amenable to independent verification.
 
+:::paragraph
 In addition to having types, terms are also related by {deftech}_definitional equality_.
 This is the mechanically-checkable relation that syntactically equates terms modulo their computational behavior.
 Definitional equality includes the following forms of {deftech}[reduction]:
@@ -57,6 +58,10 @@ Definitional equality includes the following forms of {deftech}[reduction]:
 
  : {deftech}[ζ] (zeta)
 
+     Reduction of let-bindings by substitution of the value for the bound variable
+
+ : {deftech}[ζ-δ] (zeta-delta)
+
      Replacement of let-bound variables by their defined values
 
  : Quotient reduction
@@ -64,6 +69,42 @@ Definitional equality includes the following forms of {deftech}[reduction]:
    {ref "quotient-model"}[Reduction of the quotient type's function lifting operator] when applied to an element of a quotient
 
 Terms in which all possible reductions have been carried out are in {deftech}_normal form_.
+:::
+
+The difference between ζ-reduction and ζ-δ-reduction is that the former applies to entire let-terms, while the latter applies only to variables that are in a context in which they are let-bound.
+Internally, Lean distinguishes between dependent and non-dependent let-bindings.
+{tech}[ζ-δ]-reduction applies only to dependent let-bindings.
+Variables bound with {keywordOf Lean.Parser.Term.let}`let` are elaborated to dependent let-bindings when needed, while variables bound with {keywordOf Lean.Parser.Term.have}`have` are always elaborated to non-dependent bindings.
+
+:::example "ζ-δ-Reduction"
+Placing a {name}`rfl` inside the scope of a local definition reveals the difference between dependent and non-dependent let (that is, between {keywordOf Lean.Parser.Term.let}`let` and {keywordOf Lean.Parser.Term.have}`have`).
+Using a {keywordOf Lean.Parser.Term.let}`let` binding, this example is accepted:
+```lean
+example : String :=
+  let x := 5
+  have : x = 5 := rfl
+  "Yes"
+```
+Replacing the local definition with a {keywordOf Lean.Parser.Term.have}`have` results in an error:
+```lean +error (name := zetaDelta)
+example : String :=
+  have x := 5
+  have : x = 5 := rfl
+  "No"
+```
+```leanOutput zetaDelta
+Type mismatch
+  rfl
+has type
+  ?m.9 = ?m.9
+but is expected to have type
+  x = 5
+```
+:::
+
+```lean -show
+example : (have x := 5; x) = 5 := rfl
+```
 
 ::::keepEnv
 ```lean -show

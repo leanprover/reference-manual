@@ -185,7 +185,7 @@ def elanCommand.descr : BlockDescr := withHighlighting {
 
       return html%{
         <div class="namedocs" {...idAttr}>
-          {permalink id xref false}
+          {← permalink id (inline := false)}
           <span class="label">Elan command</span>
           <pre class="signature hl lean block" data-lean-context={name.replace " "  "~~"}>
             {← (Highlighted.seq #[elanTok, .text " ", nameTok, .text " ", spec]).toHtml (g := Verso.Genre.Manual)}

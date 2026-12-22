@@ -449,6 +449,8 @@ There are 90 four-digit palindromes.
 
 {docstring IO.Process.Child.tryWait}
 
+{docstring IO.Process.Child.exitCode}
+
 {docstring IO.Process.Child.kill}
 
 {docstring IO.Process.Child.takeStdin}
