@@ -340,6 +340,15 @@ partial def getQuotes (stx : Syntax) : StateT (NameMap VersoCode) DocElabM Synta
   | _ => return stx
 
 /--
+The token `tok` as an occurrence that refers to its name. A constant's token links to the name's
+definition and doesn't define the name.
+-/
+def nameReference (tok : SubVerso.Highlighting.Token) : SubVerso.Highlighting.Token :=
+  match tok.kind with
+  | .const x sig docs _ fmt => { tok with kind := .const x sig docs false fmt }
+  | _ => tok
+
+/--
 Rewrites the `{name}` roles in `blocks` to refer to names defined in `code`.
 
 Returns the rewritten blocks, and records the terms of the rewritten roles. A name that `code` does
@@ -351,7 +360,7 @@ def resolveNameRoles (blocks : Array Syntax) (code : SubVerso.Highlighting.Highl
   for (x, q) in quotes do
     let inline ←
       if let some tok := code.matchingName? q.getVersoCode then
-        let hl : Term := quote (SubVerso.Highlighting.Highlighted.token tok)
+        let hl : Term := quote (SubVerso.Highlighting.Highlighted.token (nameReference tok))
         `(Verso.Doc.Inline.other
             {Verso.Genre.Manual.InlineLean.Inline.name with data := ToJson.toJson $hl}
             #[Verso.Doc.Inline.code $(quote q.getVersoCode)])
