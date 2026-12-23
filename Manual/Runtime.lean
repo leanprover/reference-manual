@@ -515,14 +515,10 @@ void lean_finalize_thread();
 
 A Lean value that is reachable from more than one thread must be marked as multi-threaded, so that its reference count is updated atomically.
 The runtime marks the values that it passes between threads itself, such as the closures that tasks run and the values that resolve tasks and promises.
-Code that makes a value reachable from another thread in any other way, for example by storing it where a callback on another thread will find it, must first call
-```C
-void lean_mark_mt(lean_object * o);
-```
-while no other thread can reach the value yet.
+Code that makes a value reachable from another thread in any other way, for example by storing it where a callback on another thread will find it, must first call {C}`lean_mark_mt` on it, while no other thread can reach the value yet.
 The argument is {tech}[borrowed]: {C}`lean_mark_mt` does not consume a reference.
 Marking applies to the value and to everything reachable from it, including the Lean objects held by external objects, which {C}`lean_mark_mt` visits through their class's `foreach` function.
-{name}`IO.Promise` values are not marked when they are created, so C code that hands a promise to another thread to resolve must mark it first.
+{name}`IO.Promise` values are not marked when they are created, so C code that hands a promise to another thread to resolve must first mark it as multithreaded.
 From Lean code, {name}`Runtime.markMultiThreaded` marks a value in the same way.
 
 ## `@[extern]` in the Interpreter
