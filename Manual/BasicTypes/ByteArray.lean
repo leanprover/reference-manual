@@ -69,6 +69,46 @@ There is no literal syntax for byte arrays.
 
 {docstring ByteArray.extract}
 
+{docstring ByteArray.getBitVecLE}
+
+{docstring ByteArray.getBitVecBE}
+
+{docstring ByteArray.getUInt16LE}
+
+{docstring ByteArray.getUInt16LE!}
+
+{docstring ByteArray.ugetUInt16LE}
+
+{docstring ByteArray.getUInt16BE}
+
+{docstring ByteArray.getUInt16BE!}
+
+{docstring ByteArray.ugetUInt16BE}
+
+{docstring ByteArray.getUInt32LE}
+
+{docstring ByteArray.getUInt32LE!}
+
+{docstring ByteArray.ugetUInt32LE}
+
+{docstring ByteArray.getUInt32BE}
+
+{docstring ByteArray.getUInt32BE!}
+
+{docstring ByteArray.ugetUInt32BE}
+
+{docstring ByteArray.getUInt64LE}
+
+{docstring ByteArray.getUInt64LE!}
+
+{docstring ByteArray.ugetUInt64LE}
+
+{docstring ByteArray.getUInt64BE}
+
+{docstring ByteArray.getUInt64BE!}
+
+{docstring ByteArray.ugetUInt64BE}
+
 ## Conversions
 
 {docstring ByteArray.toList}
@@ -94,6 +134,46 @@ There is no literal syntax for byte arrays.
 {docstring ByteArray.uset}
 
 {docstring ByteArray.set!}
+
+{docstring ByteArray.setBitVecLE}
+
+{docstring ByteArray.setBitVecBE}
+
+{docstring ByteArray.setUInt16LE}
+
+{docstring ByteArray.setUInt16LE!}
+
+{docstring ByteArray.usetUInt16LE}
+
+{docstring ByteArray.setUInt16BE}
+
+{docstring ByteArray.setUInt16BE!}
+
+{docstring ByteArray.usetUInt16BE}
+
+{docstring ByteArray.setUInt32LE}
+
+{docstring ByteArray.setUInt32LE!}
+
+{docstring ByteArray.usetUInt32LE}
+
+{docstring ByteArray.setUInt32BE}
+
+{docstring ByteArray.setUInt32BE!}
+
+{docstring ByteArray.usetUInt32BE}
+
+{docstring ByteArray.setUInt64LE}
+
+{docstring ByteArray.setUInt64LE!}
+
+{docstring ByteArray.usetUInt64LE}
+
+{docstring ByteArray.setUInt64BE}
+
+{docstring ByteArray.setUInt64BE!}
+
+{docstring ByteArray.usetUInt64BE}
 
 ## Iteration
 
