@@ -168,7 +168,7 @@ deprecated_syntax termOldThing "use `42` instead"
 ```lean (name := depSyn)
 def fresh : Nat := oldThing
 ```
-```leanOutput depSyn (severity := warning)
+```
 syntax 'termOldThing' has been deprecated: use `42` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`

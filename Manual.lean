@@ -170,7 +170,7 @@ file := some "the-index"
 %%%
 number := false
 draft := true
-file := some "the-index"
+file := some "progress"
 %%%
 
 

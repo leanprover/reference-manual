@@ -662,6 +662,9 @@ The companion tactics {grindTactic}`show_asserted`, {grindTactic}`show_true`, {g
 :::grindTactic "show_local_thms"
 :::
 
+:::grindTactic "show_patterns"
+:::
+
 :::grindTactic "show_goals"
 :::
 

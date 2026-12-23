@@ -73,6 +73,10 @@ Instead, implement a suitable model, prove the equivalence of the its operations
 
 {docstring Float32.Model.unpack}
 
+{docstring Float32.Model.toFloat}
+
+{docstring Float.Model.toFloat32}
+
 {docstring Float.Model.UnpackedFloat}
 
 ## Model Operations
@@ -113,6 +117,8 @@ Other primitive operators are represented by opaque functions and do not reduce 
 {docstring Float.Model.UnpackedFloat.ofInt}
 
 {docstring Float.Model.UnpackedFloat.ofScientific}
+
+{docstring Float.Model.UnpackedFloat.convert}
 
 {docstring Float.Model.UnpackedFloat.toInt8}
 
